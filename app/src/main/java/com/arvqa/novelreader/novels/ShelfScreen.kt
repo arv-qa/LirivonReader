@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -69,8 +70,10 @@ import com.arvqa.novelreader.data.NovelCounts
 import com.arvqa.novelreader.data.NovelStatus
 import com.arvqa.novelreader.home.HomeBanner
 import com.arvqa.novelreader.library.ReadingStatus
+import com.arvqa.novelreader.library.SelectionBar
 import com.arvqa.novelreader.library.matches
 import com.arvqa.novelreader.library.searchWords
+import com.arvqa.novelreader.library.toggled
 import com.arvqa.novelreader.offline.SavedChapter
 import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +138,8 @@ fun ShelfScreen(
     // What to search for, or null while the search is closed.
     var query by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<ReadingStatus?>(null) }
+    // The keys of the novels selected to remove, or none while the reader isn't selecting.
+    var selected by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val menu = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -169,7 +174,9 @@ fun ShelfScreen(
         Surface(Modifier.fillMaxSize()) {
             Column {
                 val words = query
-                if (words != null) {
+                if (section == ShelfSection.Novels && selected.isNotEmpty()) {
+                    // The list shows the bar of the selection instead.
+                } else if (words != null) {
                     SearchBar(words, "Search by title or address", onChange = { query = it }, onClose = { query = null })
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(64.dp).padding(horizontal = 4.dp)) {
@@ -190,7 +197,7 @@ fun ShelfScreen(
                     }
                 }
                 when (section) {
-                    ShelfSection.Novels -> NovelsList(items, database, settings, query.orEmpty(), status, actions)
+                    ShelfSection.Novels -> NovelsList(items, database, settings, query.orEmpty(), status, selected, onSelect = { selected = it }, actions)
                     ShelfSection.Bookmarks -> BookmarksList(database, query.orEmpty(), actions)
                     ShelfSection.History -> HistoryList(database, settings, query.orEmpty(), actions)
                     ShelfSection.Downloads -> DownloadsList(novels.orEmpty(), offline, query.orEmpty(), actions)
@@ -219,17 +226,47 @@ private fun FilterButton(settings: Settings, status: ReadingStatus?, onStatus: (
     }
 }
 
+/** The novels that match [query] and [status]. While some are [selected], by key, a tap selects more and a bar removes them. */
 @Composable
-private fun NovelsList(all: List<ShelfItem>?, database: AppDatabase, settings: Settings, query: String, status: ReadingStatus?, actions: ShelfActions) {
+private fun NovelsList(
+    all: List<ShelfItem>?,
+    database: AppDatabase,
+    settings: Settings,
+    query: String,
+    status: ReadingStatus?,
+    selected: Set<String>,
+    onSelect: (Set<String>) -> Unit,
+    actions: ShelfActions,
+) {
     val everything = query.isBlank() && status == null
     val items = shown(all.orEmpty(), query, status, settings.novelSort)
     val last = all.orEmpty().filter { it.readAt != null && it.chapterUrl != null }.maxByOrNull { it.readAt!! }
+    val selecting = selected.isNotEmpty()
+    val toggle = { item: ShelfItem -> onSelect(selected.toggled(item.key)) }
+    val scope = rememberCoroutineScope()
+    if (selecting) {
+        val chosen = items.filter { it.key in selected }
+        SelectionBar(
+            chosen.size, "novel", "Your places in them and their saved chapters are deleted. Bookmarks, history and highlights stay.",
+            onAll = { onSelect(items.map { it.key }.toSet()) },
+            onRemove = {
+                scope.launch { chosen.forEach { remove(it, database, actions) } }
+                onSelect(emptySet())
+            },
+            onClose = { onSelect(emptySet()) },
+        )
+    }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
         if (everything) {
             item(key = "banner") { HomeBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(88.dp)) }
             if (last != null) {
                 item(key = "continue") {
-                    NovelRow(last, listOf(last.chapter, "${(last.percent * 100).toInt()}% of the chapter"), database, actions, onClick = { actions.onContinue(last) }) {
+                    NovelRow(
+                        last, listOf(last.chapter, "${(last.percent * 100).toInt()}% of the chapter"), database, actions,
+                        onClick = { if (selecting) toggle(last) else actions.onContinue(last) },
+                        onSelect = { toggle(last) },
+                        picked = (last.key in selected).takeIf { selecting },
+                    ) {
                         FilledTonalButton(onClick = { actions.onContinue(last) }) { Text("Continue") }
                     }
                     HorizontalDivider()
@@ -245,30 +282,51 @@ private fun NovelsList(all: List<ShelfItem>?, database: AppDatabase, settings: S
             }
         }
         items(items, key = { it.key }) { item ->
-            NovelRow(item, listOf(item.site, item.line), database, actions, onClick = { item.counts?.let { actions.onNovel(it.novel.id) } ?: actions.onContinue(item) }) {
+            NovelRow(
+                item, listOf(item.site, item.line), database, actions,
+                onClick = { if (selecting) toggle(item) else item.counts?.let { actions.onNovel(it.novel.id) } ?: actions.onContinue(item) },
+                onSelect = { toggle(item) },
+                picked = (item.key in selected).takeIf { selecting },
+            ) {
                 if (item.counts == null) OutlinedButton(onClick = { actions.onAdd(item) }) { Text("Find index") }
             }
         }
     }
 }
 
-/** A novel with [lines] under its title and [button] at its end. Pressing and holding it shows its menu. */
+/** A novel with [lines] under its title and [button] at its end. Pressing and holding it shows its menu. [picked] is null unless novels are being selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NovelRow(item: ShelfItem, lines: List<String>, database: AppDatabase, actions: ShelfActions, onClick: () -> Unit, button: @Composable () -> Unit) {
+private fun NovelRow(
+    item: ShelfItem,
+    lines: List<String>,
+    database: AppDatabase,
+    actions: ShelfActions,
+    onClick: () -> Unit,
+    onSelect: () -> Unit,
+    picked: Boolean?,
+    button: @Composable () -> Unit,
+) {
     var menu by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = { menu = true }, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = { if (picked == null) menu = true else onSelect() }, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         NovelTile(item.title)
         Column(Modifier.weight(1f)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Select") },
+                    onClick = {
+                        menu = false
+                        onSelect()
+                    },
+                )
                 item.chapterUrl?.let { url ->
                     DropdownMenuItem(
                         text = { Text("Open in a new tab") },
@@ -298,21 +356,22 @@ private fun NovelRow(item: ShelfItem, lines: List<String>, database: AppDatabase
                 )
             }
         }
-        button()
+        if (picked == null) button() else Checkbox(picked, onCheckedChange = null)
     }
     if (removing) {
         RemoveDialog(item.title, onDismiss = { removing = false }) {
             removing = false
-            val listed = item.counts
-            val read = item.progress
-            if (listed != null) actions.onRemove(listed.novel.id)
-            if (read != null) {
-                scope.launch {
-                    database.chapterProgress().deleteNovel(read.siteDomain, read.novelTitle)
-                    database.novelStatuses().delete(read.siteDomain, read.novelTitle.orEmpty())
-                }
-            }
+            scope.launch { remove(item, database, actions) }
         }
+    }
+}
+
+/** Takes [item] off the shelf. */
+private suspend fun remove(item: ShelfItem, database: AppDatabase, actions: ShelfActions) {
+    item.counts?.let { actions.onRemove(it.novel.id) }
+    item.progress?.let {
+        database.chapterProgress().deleteNovel(it.siteDomain, it.novelTitle)
+        database.novelStatuses().delete(it.siteDomain, it.novelTitle.orEmpty())
     }
 }
 

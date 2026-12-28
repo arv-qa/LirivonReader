@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -92,8 +93,10 @@ import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.HISTORY_DAYS
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.library.ReadingStatus
+import com.arvqa.novelreader.library.SelectionBar
 import com.arvqa.novelreader.library.matches
 import com.arvqa.novelreader.library.searchWords
+import com.arvqa.novelreader.library.toggled
 import com.arvqa.novelreader.settings.Settings
 import java.io.File
 import java.time.LocalDate
@@ -297,6 +300,8 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
     var category by rememberSaveable { mutableStateOf<Long?>(null) }
     // A deleted category filters nothing.
     val picked = category?.takeIf { id -> categories.any { it.id == id } }
+    // The ids of the books selected to remove, or none while the reader isn't selecting.
+    var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
     val menu = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -325,7 +330,9 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
         Surface(Modifier.fillMaxSize()) {
             Column {
                 val words = query
-                if (words != null) {
+                if (selected.isNotEmpty()) {
+                    // The list shows the bar of the selection instead.
+                } else if (words != null) {
                     SearchBar(words, "Search by title or author", onChange = { query = it }, onClose = { query = null })
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(64.dp).padding(horizontal = 4.dp)) {
@@ -348,7 +355,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                     Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 }
                 when (section) {
-                    Section.Library -> BooksList(all, categories, library, settings, query.orEmpty(), status, picked, onOpen = { onOpen(it.id, null) })
+                    Section.Library -> BooksList(all, categories, library, settings, query.orEmpty(), status, picked, selected, onSelect = { selected = it }, onOpen = { onOpen(it.id, null) })
                     Section.History -> HistoryList(all.orEmpty(), library, settings, onOpen)
                     Section.Bookmarks -> BookmarksList(all.orEmpty(), library, onOpen)
                 }
@@ -502,7 +509,10 @@ internal fun <T> Options(title: String, options: List<T>, picked: T, onPick: (T)
     }
 }
 
-/** The books that match [query], [status] and the category with id [picked], with [all] null until they have loaded. */
+/**
+ * The books that match [query], [status] and the category with id [picked], with [all] null until
+ * they have loaded. While some are [selected], by id, a tap selects more and a bar removes them.
+ */
 @Composable
 private fun BooksList(
     all: List<Book>?,
@@ -512,6 +522,8 @@ private fun BooksList(
     query: String,
     status: ReadingStatus?,
     picked: Long?,
+    selected: Set<Long>,
+    onSelect: (Set<Long>) -> Unit,
     onOpen: (Book) -> Unit,
 ) {
     val links by remember { library.shelf.categoryLinks() }.collectAsState(emptyList())
@@ -520,8 +532,23 @@ private fun BooksList(
     val books = sorted(chosen(all.orEmpty(), links, status, picked).filter { matches(words, it.title, it.author) }, settings.bookSort)
     val everything = query.isBlank() && status == null && picked == null
     val last = all.orEmpty().filter { it.lastReadAt != null }.maxByOrNull { it.lastReadAt!! }
+    val selecting = selected.isNotEmpty()
+    val toggle = { book: Book -> onSelect(selected.toggled(book.id)) }
+    val onTap = if (selecting) toggle else onOpen
 
     Column {
+        if (selecting) {
+            val chosen = books.filter { it.id in selected }
+            SelectionBar(
+                chosen.size, "book", lostWith(chosen),
+                onAll = { onSelect(books.map { it.id }.toSet()) },
+                onRemove = {
+                    chosen.forEach(library::remove)
+                    onSelect(emptySet())
+                },
+                onClose = { onSelect(emptySet()) },
+            )
+        }
         if (all != null && books.isEmpty()) {
             Text(
                 if (everything) "Tap + to choose books on your phone (EPUB, PDF, Kindle, MOBI, FB2 or CBZ), which stay where they are, or to paste a link to one." else "No books match.",
@@ -537,11 +564,16 @@ private fun BooksList(
         ) {
             if (last != null && everything) {
                 item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
-                    BookRow(last, library, onOpen, onOrganise = { organising = last.id }) { FilledTonalButton(onClick = { onOpen(last) }) { Text("Continue") } }
+                    BookRow(last, library, onTap, onOrganise = { organising = last.id }, onSelect = toggle, picked = (last.id in selected).takeIf { selecting }) { FilledTonalButton(onClick = { onOpen(last) }) { Text("Continue") } }
                 }
             }
             items(books, key = { it.id }) { book ->
-                if (settings.booksAsList) BookRow(book, library, onOpen, onOrganise = { organising = book.id }) {} else BookCell(book, library, onOpen, onOrganise = { organising = book.id })
+                val ticked = (book.id in selected).takeIf { selecting }
+                if (settings.booksAsList) {
+                    BookRow(book, library, onTap, onOrganise = { organising = book.id }, onSelect = toggle, picked = ticked) {}
+                } else {
+                    BookCell(book, library, onTap, onOrganise = { organising = book.id }, onSelect = toggle, picked = ticked)
+                }
             }
         }
     }
@@ -682,37 +714,50 @@ private fun LinkDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
-/** A book in the grid. Pressing and holding it shows its menu. */
+/** A book in the grid. Pressing and holding it shows its menu. [picked] is null unless books are being selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookCell(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, onOrganise: () -> Unit) {
+private fun BookCell(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, onOrganise: () -> Unit, onSelect: (Book) -> Unit, picked: Boolean?) {
     var menu by remember { mutableStateOf(false) }
-    Column(Modifier.combinedClickable(onLongClick = { menu = true }, onClick = { onOpen(book) })) {
-        Cover(book, library, Modifier.fillMaxWidth())
+    Column(Modifier.combinedClickable(onLongClick = { if (picked == null) menu = true else onSelect(book) }, onClick = { onOpen(book) })) {
+        Box {
+            Cover(book, library, Modifier.fillMaxWidth())
+            if (picked != null) {
+                Surface(Modifier.align(Alignment.TopEnd).padding(4.dp), shape = RoundedCornerShape(4.dp)) { Checkbox(picked, onCheckedChange = null, Modifier.padding(4.dp)) }
+            }
+        }
         Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(percentRead(book), style = MaterialTheme.typography.bodySmall)
-        BookMenu(book, library, menu, onOrganise, onClose = { menu = false })
+        BookMenu(book, library, menu, onOrganise, onSelect = { onSelect(book) }, onClose = { menu = false })
     }
 }
 
-/** A book in the list, with [button] at its end. Pressing and holding it shows its menu. */
+/** A book in the list, with [button] at its end. Pressing and holding it shows its menu. [picked] is null unless books are being selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookRow(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, onOrganise: () -> Unit, button: @Composable () -> Unit) {
+private fun BookRow(
+    book: Book,
+    library: BookLibrary,
+    onOpen: (Book) -> Unit,
+    onOrganise: () -> Unit,
+    onSelect: (Book) -> Unit,
+    picked: Boolean?,
+    button: @Composable () -> Unit,
+) {
     var menu by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = { menu = true }, onClick = { onOpen(book) }),
+        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = { if (picked == null) menu = true else onSelect(book) }, onClick = { onOpen(book) }),
     ) {
         Cover(book, library, Modifier.width(56.dp))
         Column(Modifier.weight(1f)) {
             Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             book.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Text(percentRead(book), style = MaterialTheme.typography.bodySmall)
-            BookMenu(book, library, menu, onOrganise, onClose = { menu = false })
+            BookMenu(book, library, menu, onOrganise, onSelect = { onSelect(book) }, onClose = { menu = false })
         }
-        button()
+        if (picked == null) button() else Checkbox(picked, onCheckedChange = null)
     }
 }
 
@@ -745,10 +790,17 @@ private const val COVER_SHAPE = 2f / 3f
 private fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.path)?.asImageBitmap()
 
 @Composable
-private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise: () -> Unit, onClose: () -> Unit) {
+private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise: () -> Unit, onSelect: () -> Unit, onClose: () -> Unit) {
     var removing by remember { mutableStateOf(false) }
     val locate = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { library.locate(book, it) } }
     DropdownMenu(expanded = open, onDismissRequest = onClose) {
+        DropdownMenuItem(
+            text = { Text("Select") },
+            onClick = {
+                onClose()
+                onSelect()
+            },
+        )
         DropdownMenuItem(
             text = { Text("Status and categories") },
             onClick = {
