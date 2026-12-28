@@ -193,4 +193,17 @@ class ChapterExtractorTest {
         )
         assertTrue(ChapterExtractor.outline(page, "https://n.example/c/2", "div.story").startsWith("Rule: Site pick (div.story)"))
     }
+
+    @Test
+    fun aChapterNumberTooLongToCountIsReadLikeAnyPage() {
+        val url = "https://n.example/novel/chapter-99999999999999999999"
+        assertTrue(ChapterExtractor.extract("<html><body><p>Hello there.</p></body></html>", url) !is ExtractionResult.Success)
+    }
+
+    @Test
+    fun aPageThatIsTooLongIsNotRead() {
+        val page = "<html><body><p>" + "a".repeat(MAX_PAGE_CHARS) + "</p></body></html>"
+        assertTrue(ChapterExtractor.extract(page, "https://n.example/c/2") is ExtractionResult.Failed)
+        assertTrue(ChapterExtractor.outline(page, "https://n.example/c/2").startsWith("Result: page too long"))
+    }
 }

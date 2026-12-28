@@ -12,6 +12,7 @@ import com.arvqa.novelreader.books.BookLibrary
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.logDiagnostics
+import com.arvqa.novelreader.novels.Shelf
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.storage.AppFolder
@@ -33,6 +34,8 @@ class NovelReaderApp : Application() {
     val autoBackup by lazy { AutoBackup(this, database, settings) }
 
     val downloads by lazy { Downloads(this) }
+
+    val shelf by lazy { Shelf(database.offline(), downloads.load) { work -> database.runInTransaction(work) } }
 
     val books by lazy { BookLibrary(this, database.books(), database.bookShelf(), settings, folder) }
 

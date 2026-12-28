@@ -32,7 +32,7 @@ class Discovered(
 
 const val MAX_INDEX_PAGES = 100
 private const val MAX_INDEX_MILLIS = 5 * 60 * 1000L
-private const val MIN_CHAPTERS = 3
+internal const val MIN_CHAPTERS = 3
 
 /**
  * Reads the chapter list at [indexUrl], following its Next links for at most [maxPages]
@@ -98,6 +98,7 @@ private val CHAPTER_ADDRESS = Regex("chapter|episode", RegexOption.IGNORE_CASE)
 private val CHAPTER_COUNT = Regex("(\\d[\\d,]*)\\s*chapters|chapters\\s*[:：]?\\s*(\\d[\\d,]*)", RegexOption.IGNORE_CASE)
 private const val MAX_INFERRED = 10_000
 private val CONTENTS_TEXT = Regex("table of contents|chapter list|all chapters|目录|目錄|目次", RegexOption.IGNORE_CASE)
+private val INDEX_TEXT = Regex("index|contents|toc|chapters", RegexOption.IGNORE_CASE)
 private val CONTENTS_ADDRESS = Regex("/(catalog|toc|chapters)/?$", RegexOption.IGNORE_CASE)
 
 object ChapterIndex {
@@ -156,6 +157,22 @@ object ChapterIndex {
             .firstOrNull { (text, url) ->
                 hostOf(url) == hostOf(here) && url != here && (CONTENTS_TEXT.containsMatchIn(text) || CONTENTS_ADDRESS.containsMatchIn(url))
             }?.second
+
+    /**
+     * The address of the index of the novel that the chapter page at [url] belongs to, or null:
+     * a link that says so, or one to the folder that the chapter's address is in, unless that is an archive by date.
+     */
+    fun indexOf(html: String, url: String): String? {
+        val doc = Jsoup.parse(html, url)
+        val here = normalizeUrl(url)
+        contentsLink(doc, here)?.let { return it }
+        val links = doc.select("a[href]").filter { it.absUrl("href").startsWith("http") }
+            .map { it.text().trim() to normalizeUrl(it.absUrl("href")) }
+            .filter { (_, link) -> hostOf(link) == hostOf(here) && link != here && URI(link).path.trim('/').isNotEmpty() }
+        return links.firstOrNull { (text, _) -> INDEX_TEXT.matches(text) }?.second
+            ?: links.map { it.second }.filter { here.startsWith(it.substringBefore('?').removeSuffix("/") + "/") && '?' !in it && it.removeSuffix("/").substringAfterLast('/').any(Char::isLetter) }
+                .maxByOrNull { it.length }
+    }
 
     private fun listed(doc: Document, here: String): IndexPage {
         val links = doc.select("a[href]").mapNotNull { a ->

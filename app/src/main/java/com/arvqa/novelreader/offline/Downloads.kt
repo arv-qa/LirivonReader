@@ -11,6 +11,7 @@ import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.feedback.SessionLog
+import com.arvqa.novelreader.novels.adoptProgress
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
@@ -22,7 +23,8 @@ import kotlin.concurrent.thread
 class Downloads(private val app: NovelReaderApp) {
     val dao = app.database.offline()
     private val files by lazy { ChapterFiles(app.folder.novels, dao) }
-    private val load = PacedLoader(PageLoader(app)::load)
+    /** Renders a page out of sight, one at a time and paced, however many ask. */
+    val load = PacedLoader(PageLoader(app)::load)
     private val fetcher = ChapterFetcher(load, app.settings::readerSelectorFor)
     private val network = app.getSystemService(ConnectivityManager::class.java)
     private val downloader by lazy {
@@ -43,21 +45,21 @@ class Downloads(private val app: NovelReaderApp) {
 
     /**
      * Reads the chapter list at [indexUrl] and tries a few of its chapters, then keeps the
-     * report and the list. A novel already in the library is checked only when asked [again],
-     * which also finds its new chapters. [title] names a novel new to the library.
+     * report and the list. A novel checked before is checked only when asked [again],
+     * which also finds its new chapters.
      */
-    fun check(indexUrl: String, title: String?, again: Boolean) {
+    fun check(indexUrl: String, again: Boolean) {
         val key = normalizeUrl(indexUrl)
         if (checking != null) return
         checking = key
         thread(name = "feasibility") {
             try {
-                if (again || dao.novelAt(key) == null) {
+                if (again || dao.novelAt(key)?.report == null) {
                     val check = checkFeasibility(indexUrl, load, fetcher)
                     val now = System.currentTimeMillis()
                     app.database.runInTransaction {
                         val id = dao.novelAt(key)?.id
-                            ?: dao.insertNovel(OfflineNovel(title = title, siteDomain = hostOf(key).orEmpty(), indexUrl = key, updatedAt = now))
+                            ?: dao.insertNovel(OfflineNovel(title = null, siteDomain = hostOf(key).orEmpty(), indexUrl = key, updatedAt = now))
                         dao.setReport(id, check.report.encode(), now)
                         val (new, known) = mergeChapters(id, dao.chaptersOf(id), check).partition { it.id == 0L }
                         dao.insertChapters(new)
@@ -99,11 +101,25 @@ class Downloads(private val app: NovelReaderApp) {
         dao.unchoose(id)
     }
 
-    /** Removes novel [id] and its saved chapters from the phone. */
-    fun delete(id: Long) = background {
+    /** Deletes novel [id]'s saved chapters from the phone. The novel, its list and the reader's place stay. */
+    fun deleteSaved(id: Long) = afterDownloading(id) {
         val urls = dao.chapterUrls(id)
+        dao.forgetSaved(id)
+        files.delete(urls)
+    }
+
+    /** Takes novel [id] off the shelf, with its list, saved chapters and the reader's place in it. */
+    fun remove(id: Long) = afterDownloading(id) {
+        val urls = dao.chapterUrls(id)
+        dao.forgetProgress(id)
         dao.deleteNovel(id)
         files.delete(urls)
+    }
+
+    /** Stops novel [id]'s download, then runs [work] once the chapter being loaded is done with. */
+    private fun afterDownloading(id: Long, work: () -> Unit) = background {
+        dao.setIntent(id, DownloadIntent.None, null, System.currentTimeMillis())
+        queue.execute(work)
     }
 
     /** The database is never used on the main thread. */
@@ -117,11 +133,12 @@ class Downloads(private val app: NovelReaderApp) {
     }
 
     /**
-     * Call when the app opens: puts right what a crash or restart left half done, then
+     * Call when the app opens: gives novels from before version 7 their place, puts right what a crash or restart left half done, then
      * carries on with a download that was running. A paused or cancelled one stays so.
      */
     fun resumeOnOpen() = queue.execute {
         try {
+            dao.adoptProgress()
             files.reconcile(System.currentTimeMillis())
             if (dao.runningNovel() != null) app.startForegroundService(Intent(app, DownloadService::class.java))
         } catch (e: Exception) {
@@ -154,9 +171,11 @@ class Downloads(private val app: NovelReaderApp) {
      * The saved text of the chapter at [url], or null when it isn't downloaded. Its
      * Previous and Next lead through the novel's chapter list, saved or not.
      */
-    fun open(url: String): Chapter? {
-        val chapter = files.open(url) ?: return null
-        val row = dao.chapter(normalizeUrl(url)) ?: return chapter
+    fun open(url: String): Chapter? = files.open(url)?.let(::alongList)
+
+    /** [chapter] with its Previous and Next from the novel's chapter list, when a novel lists it. */
+    fun alongList(chapter: Chapter): Chapter {
+        val row = dao.chapter(normalizeUrl(chapter.url)) ?: return chapter
         return chapter.copy(
             prevUrl = dao.previous(row.novelId, row.listOrder) ?: chapter.prevUrl,
             nextUrl = dao.next(row.novelId, row.listOrder) ?: chapter.nextUrl,

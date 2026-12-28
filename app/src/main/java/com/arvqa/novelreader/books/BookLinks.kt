@@ -45,7 +45,7 @@ private fun with(address: String, option: String): String {
     return address.substringBefore('?') + "?" + (rest + "$option=1").joinToString("&")
 }
 
-/** Whether a download in the browser is an EPUB, by its [type], its [disposition] header or its [url]. */
+/** Whether a web page's download is an EPUB, by its [type], its [disposition] header or its [url]. */
 internal fun isEpubDownload(url: String, disposition: String?, type: String?): Boolean =
     type?.substringBefore(';')?.trim().equals(EPUB_TYPE, ignoreCase = true) ||
         disposition.orEmpty().contains(".epub", ignoreCase = true) ||
@@ -64,8 +64,8 @@ internal fun answer(status: Int, type: String?, start: ByteArray): Answer = when
 }
 
 /**
- * Asks for [address] as the browser would, with its [agent] and [cookies], and goes where the
- * site sends it. Android allows only https here, as it does in the browser.
+ * Asks for [address] as the web pages do, with its [agent] and [cookies], and goes where the
+ * site sends it. Android allows only https here, as it does in web pages.
  */
 internal fun connect(address: String, agent: String, cookies: (url: String) -> String?): HttpURLConnection {
     // Some sites give a cookie on the way and refuse the file without it.

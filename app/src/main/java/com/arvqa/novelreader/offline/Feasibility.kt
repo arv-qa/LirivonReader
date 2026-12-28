@@ -123,19 +123,27 @@ internal fun samplesOf(chapters: List<ChapterLink>): List<ChapterLink> {
  * to the list are added, not yet chosen for download. Rows no longer in the list are left alone.
  */
 fun mergeChapters(novelId: Long, existing: List<OfflineChapter>, check: Check): List<OfflineChapter> {
-    val rows = existing.associateBy { it.url }
     val samples = check.report.samples.associateBy { it.url }
-    return check.chapters.mapIndexed { order, link ->
-        val sample = samples[link.url]
-        (rows[link.url] ?: OfflineChapter(novelId = novelId, url = link.url, listOrder = order, title = link.title, state = ChapterState.Skipped)).copy(
-            listOrder = order,
-            title = link.title,
-            discovery = if (link.offSite) Discovery.Excluded else Discovery.Discovered,
+    return mergeChapters(novelId, existing, check.chapters).map { row ->
+        val sample = samples[row.url]
+        row.copy(
             sample = when {
                 sample == null -> SampleResult.NotTested
                 sample.error == null -> SampleResult.Passed
                 else -> SampleResult.Failed
             },
+        )
+    }
+}
+
+/** As above, for a list read without trying any of its chapters. */
+fun mergeChapters(novelId: Long, existing: List<OfflineChapter>, chapters: List<ChapterLink>): List<OfflineChapter> {
+    val rows = existing.associateBy { it.url }
+    return chapters.mapIndexed { order, link ->
+        (rows[link.url] ?: OfflineChapter(novelId = novelId, url = link.url, listOrder = order, title = link.title, state = ChapterState.Skipped)).copy(
+            listOrder = order,
+            title = link.title,
+            discovery = if (link.offSite) Discovery.Excluded else Discovery.Discovered,
         )
     }
 }

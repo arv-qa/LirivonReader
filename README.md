@@ -1,6 +1,6 @@
 # NovelReader
 
-An ad-free Android browser for reading web novels, with a Books section for EPUB files. The [user guide](readme.html) covers every feature.
+An ad-free Android app for reading web novels: a shelf of novels, each added by the page that lists its chapters, with the reader's place kept in every mode. A Books section reads EPUB files. The [user guide](readme.html) covers every feature.
 
 ## Modes
 

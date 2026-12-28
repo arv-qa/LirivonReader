@@ -63,13 +63,13 @@ internal fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f MB"
 
 /** What stopped a download, and what the reader can do about it. [reason] is a [PauseReason]'s name. */
 fun pauseText(reason: String?): String = when (reason?.let { name -> PauseReason.entries.find { it.name == name } }) {
-    PauseReason.SignIn -> "The site asks you to sign in. Sign in on the site in the browser, then resume."
-    PauseReason.Captcha -> "The site asks to check that you are human. Open a chapter in the browser, pass the check, then resume."
-    PauseReason.Forbidden -> "The site refused the page. Open a chapter in the browser to see why, then resume."
+    PauseReason.SignIn -> "The site asks you to sign in. Tap Open index on the novel's page, sign in there, then resume."
+    PauseReason.Captcha -> "The site asks to check that you are human. Tap Open index on the novel's page, pass the check, then resume."
+    PauseReason.Forbidden -> "The site refused the page. Tap Open index on the novel's page to see why, then resume."
     PauseReason.RateLimited -> "The site says it is getting too many requests. Resume later."
     PauseReason.Network -> "No connection. Resume when you are back online."
     PauseReason.Storage -> "The phone is almost out of storage. Free some space, then resume."
-    PauseReason.Failures -> "Several chapters in a row failed. Check the site in the browser, then resume."
+    PauseReason.Failures -> "Several chapters in a row failed. Tap Open index on the novel's page to check the site, then resume."
     PauseReason.TimeLimit -> "Android stops background downloads after six hours a day. Open the app and resume."
     PauseReason.Wifi -> "The phone isn't on Wi-Fi. Connect to Wi-Fi, or turn off Wi-Fi only, then resume."
     null -> ""

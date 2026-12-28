@@ -1,46 +1,28 @@
 package com.arvqa.novelreader.browser
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,73 +32,77 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewFeature
 import com.arvqa.novelreader.NovelReaderApp
-import com.arvqa.novelreader.R
 import com.arvqa.novelreader.adblock.FilterEngine
+import com.arvqa.novelreader.books.isEpubDownload
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Bookmark
 import com.arvqa.novelreader.data.ChapterProgress
+import com.arvqa.novelreader.data.ChapterState
 import com.arvqa.novelreader.data.Highlight
 import com.arvqa.novelreader.data.HistoryEntry
+import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.isWebUrl
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ChapterExtractor
 import com.arvqa.novelreader.extract.ExtractionResult
+import com.arvqa.novelreader.reader.pickScript
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.feedbackUrl
-import com.arvqa.novelreader.about.AboutScreen
-import com.arvqa.novelreader.backup.exportBackup
-import com.arvqa.novelreader.backup.importBackup
-import com.arvqa.novelreader.books.isEpubDownload
-import com.arvqa.novelreader.home.HomeBanner
-import com.arvqa.novelreader.home.RecentSiteIcons
-import com.arvqa.novelreader.home.RecentSites
-import com.arvqa.novelreader.library.LibraryScreen
+import com.arvqa.novelreader.novels.AddNovelDialog
+import com.arvqa.novelreader.novels.Added
+import com.arvqa.novelreader.novels.Adding
+import com.arvqa.novelreader.novels.NovelScreen
+import com.arvqa.novelreader.novels.PageKind
+import com.arvqa.novelreader.novels.Shelf
+import com.arvqa.novelreader.novels.ShelfActions
+import com.arvqa.novelreader.novels.ShelfItem
+import com.arvqa.novelreader.novels.ShelfScreen
+import com.arvqa.novelreader.novels.ShelfSection
+import com.arvqa.novelreader.novels.belongsTo
+import com.arvqa.novelreader.novels.pageKind
 import com.arvqa.novelreader.offline.DownloadScreen
-import com.arvqa.novelreader.offline.DownloadsScreen
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.offline.OfflineChapters
+import com.arvqa.novelreader.offline.Page
 import com.arvqa.novelreader.reader.ReaderScreen
+import com.arvqa.novelreader.reader.SCROLLED_SCRIPT
 import com.arvqa.novelreader.reader.TEXT_AT_TOP_SCRIPT
 import com.arvqa.novelreader.reader.blockAt
-import com.arvqa.novelreader.reader.pickScript
 import com.arvqa.novelreader.reader.scrollToTextScript
 import com.arvqa.novelreader.reader.textOf
-import com.arvqa.novelreader.settings.SearchEngine
-import com.arvqa.novelreader.settings.SearchEngineDialog
 import com.arvqa.novelreader.settings.Settings
+import java.io.File
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONTokener
-import java.net.URLEncoder
 
 /**
- * Address bar over a filtered WebView, with Reader Mode drawn over the page. The page
- * area waits until [filterEngine] has loaded. The home screen puts the address bar in the
- * middle with the recent sites below it, over the page, which stays loaded underneath.
- * A site opens in the mode last chosen for it with the mode buttons.
- * Each tab has its own WebView; the page area shows the selected tab's.
- * [downloads] is the offline library of whole novels. [onBooks] opens the Books section,
- * which covers this one while [shown] is false. A link in a book opens here through [link],
- * and [onLinkOpened] is called once it has. An EPUB the reader downloads here goes to
- * Books with [onAddBook].
+ * The Web Novels section: the shelf, and the web pages of its novels in tabs underneath it,
+ * with Reader Mode drawn over both. The page area waits until [filterEngine] has loaded.
+ * A site opens in the mode last chosen for it with the mode buttons. Each tab has its own
+ * WebView; the page area shows the selected tab's. [downloads] is the offline library of whole
+ * novels, and [shelf] the same novels with the reader's place in each. [onBooks] opens the Books
+ * section, which covers this one while [shown] is false. A link in a book opens here through
+ * [link], as a page with a Close button, and [onLinkOpened] is called once it has. [shared] is
+ * a novel's index that another app shared, for the Add a novel dialog, and [onSharedOpened] is
+ * called once that shows. An EPUB the reader downloads here goes to Books with [onAddBook].
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -125,78 +111,93 @@ fun BrowserScreen(
     database: AppDatabase,
     settings: Settings,
     downloads: Downloads,
+    shelf: Shelf,
     shown: Boolean,
     onBooks: () -> Unit,
     link: String?,
     onLinkOpened: () -> Unit,
+    shared: String?,
+    onSharedOpened: () -> Unit,
     onAddBook: (url: String) -> Unit,
+    onAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val progress = database.chapterProgress()
+    val dao = database.offline()
     val tabs = remember { Tabs(Tab()) }
-    // Android keeps saved state on the phone, so an incognito tab's address is left out of it.
-    val addressSaver = remember { Saver<String, String>(save = { if (tabs.selected.incognito) "" else it }, restore = { it }) }
-    var address by rememberSaveable(stateSaver = addressSaver) { mutableStateOf("") }
     // Read in composition only; callbacks read tabs.selected, which may have changed since.
     val selectedTab = tabs.selected
     val pageUrl = selectedTab.url
-    // Feedback goes to a public issue, so it doesn't name an incognito page.
-    val feedbackPage = if (selectedTab.incognito) "" else pageUrl
-    var showLibrary by remember { mutableStateOf(false) }
-    var showAbout by remember { mutableStateOf(false) }
+    // The shelf shows over the selected tab's page.
+    var onShelf by remember { mutableStateOf(true) }
+    var section by remember { mutableStateOf(ShelfSection.Novels) }
+    // The page of the novel with this id is open, over the shelf or the web page.
+    var novelPage by remember { mutableStateOf<Long?>(null) }
     var showTabs by remember { mutableStateOf(false) }
+    // The Add a novel dialog. [adding] stays set while a list is read, even with the dialog hidden.
+    var adding by remember { mutableStateOf<Adding?>(null) }
+    var addingShown by remember { mutableStateOf(false) }
     // The EPUB a page wants to download, while the app asks whether to add it to Books.
     var epub by remember { mutableStateOf<String?>(null) }
-    // The Download chapters screen is open for the chapter list at this address, with the novel's name.
-    var download by remember { mutableStateOf<Pair<String, String?>?>(null) }
-    // The Downloads screen is open. A chapter opened from it stays open over it, so Back returns to it.
-    var showDownloads by remember { mutableStateOf(false) }
+    // The Download chapters screen is open for the novel with its index at this address.
+    var download by remember { mutableStateOf<String?>(null) }
+    // It was opened from Downloads, where chapters open only from the phone.
+    var downloadedOnly by remember { mutableStateOf(false) }
     var finding by remember { mutableStateOf(false) }
     // Showing Reader Mode where the chapter text is: the next tap on the page picks it.
     var picking by remember { mutableStateOf(false) }
     var linkMenu by remember { mutableStateOf<LinkMenu?>(null) }
-    val incognitoSupported = remember { Incognito.supported }
-    var onHome by rememberSaveable { mutableStateOf(true) }
     // Reader Mode is open while chapter is set; mode stays the web mode underneath it.
     var chapter by remember { mutableStateOf<Chapter?>(null) }
     var startParagraph by remember { mutableIntStateOf(0) }
     var loadingChapter by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val recentSites = remember { RecentSites(context) }
     val offline = remember { OfflineChapters { (context.applicationContext as NovelReaderApp).folder.savedChapters } }
     LaunchedEffect(offline) { withContext(Dispatchers.IO) { offline.load() } }
     val savedChapters by offline.saved.collectAsState()
+    val novels by remember { dao.novels() }.collectAsState(emptyList())
+    val novel = novels.find { it.novel.id == selectedTab.novelId }
     val pageKey = normalizeUrl(pageUrl)
     val bookmarked by remember(pageKey) { database.bookmarks().isSaved(pageKey) }.collectAsState(false)
 
-    /** Opens [url] from the app's own UI, which counts as a user navigation, in its site's web mode. */
-    fun load(url: String) {
+    fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+
+    /** Leaves the shelf and what is open over it for the selected tab's page. */
+    fun showPage() {
+        onShelf = false
+        novelPage = null
+        download = null
+        downloadedOnly = false
+    }
+
+    /**
+     * Opens [url] in the selected tab from the app's own UI, which counts as a user navigation:
+     * in [mode], or its site's web mode, and as part of the novel [novelId].
+     */
+    fun load(url: String, novelId: Long? = tabs.selected.novelId, mode: BrowseMode? = null) {
         // Only web addresses open here.
         if (!isWebUrl(url)) {
             loadingChapter = false
             return
         }
         val tab = tabs.selected
-        onHome = false
+        showPage()
         finding = false
-        tab.mode = settings.modeFor(url)
+        tab.novelId = novelId
+        tab.resume = true
+        tab.mode = mode ?: settings.modeFor(url)
         tab.client?.filtering = tab.mode == BrowseMode.Clean
         tab.webView?.let { applyCosmeticScript(it, tab) }
         tab.client?.userNavigated()
+        // A tab not shown yet loads its address when its page is made.
+        if (tab.webView == null) tab.url = url
         tab.webView?.loadUrl(url)
     }
 
-    fun leaveHome() {
-        onHome = false
-        address = tabs.selected.url
-    }
-
-    /** Shows the selected tab's page, or the home screen for a new tab. */
+    /** Shows the selected tab's page, or the shelf for a new tab. */
     fun showSelectedTab() {
-        val url = tabs.selected.url
-        onHome = url.isEmpty()
-        address = url
+        if (tabs.selected.url.isEmpty()) onShelf = true else showPage()
         finding = false
         picking = false
         chapter = null
@@ -208,11 +209,12 @@ fun BrowserScreen(
         showSelectedTab()
     }
 
-    /** Opens [url], or the home screen when it is empty, in a new tab, and in Reader Mode when [read]. */
-    fun newTab(url: String = "", incognito: Boolean = false, inBackground: Boolean = false, read: Boolean = false) {
-        val tab = Tab(url, incognito).apply {
+    /** Opens [url], or the shelf when it is empty, in a new tab, and in Reader Mode when [read]. */
+    fun newTab(url: String = "", inBackground: Boolean = false, read: Boolean = false, novelId: Long? = null, plain: Boolean = false) {
+        val tab = Tab(url, plain).apply {
             if (url.isNotEmpty()) mode = settings.modeFor(url)
             readAfterLoad = read
+            this.novelId = novelId
         }
         tabs.open(tab, select = !inBackground)
         if (!inBackground) showSelectedTab()
@@ -224,8 +226,14 @@ fun BrowserScreen(
         if (tabs.all.size == 1) tabs.open(Tab(), select = true)
         tabs.close(tab)
         tab.webView?.let(::destroyWebView)
-        if (tab.incognito && tabs.all.none { it.incognito }) Incognito.clear()
         if (wasSelected) showSelectedTab()
+    }
+
+    /** Closes a page that was opened for Books and goes back there. */
+    fun closePlain() {
+        closeTab(tabs.selected)
+        onShelf = true
+        onBooks()
     }
 
     /** Destroys [tab]'s page to free its memory, keeping its Back and Forward list to reload it. */
@@ -233,31 +241,239 @@ fun BrowserScreen(
         val view = tab.webView ?: return
         tab.savedState = Bundle().also { view.saveState(it) }
         tab.webView = null
+        tab.resume = true
         tab.client = null
         destroyWebView(view)
     }
 
     /**
-     * Opens the chapter at [url] in Reader Mode: its downloaded copy when there is one, otherwise
-     * its web page. With [downloadedOnly], a chapter that isn't downloaded is not opened at all.
+     * Opens the chapter at [url] in Reader Mode: its downloaded copy when there is one, over
+     * whatever is open, otherwise its web page. With [onlyDownloaded], a chapter that isn't
+     * downloaded is not opened at all.
      */
-    fun read(url: String, downloadedOnly: Boolean = false) {
+    fun read(url: String, onlyDownloaded: Boolean = false, novelId: Long? = tabs.selected.novelId) {
         scope.launch {
             val saved = withContext(Dispatchers.IO) { downloads.open(url) }
-            if (saved == null && downloadedOnly) {
+            if (saved == null && onlyDownloaded) {
                 loadingChapter = false
                 Toast.makeText(context, "That chapter isn't downloaded", Toast.LENGTH_SHORT).show()
                 return@launch
             }
             if (saved == null) {
                 tabs.selected.readAfterLoad = true
-                load(url)
+                load(url, novelId)
                 return@launch
             }
-            tabs.selected.log("Reader: downloaded copy")
+            SessionLog.log("Reader: downloaded copy")
             startParagraph = progress.get(normalizeUrl(saved.url))?.paragraphIndex ?: 0
             loadingChapter = false
             chapter = saved
+        }
+    }
+
+    /** Opens the chapter at [url] of novel [id] in [mode], in the tab that already reads this novel if there is one. */
+    fun openChapter(id: Long?, url: String, mode: BrowseMode?) {
+        val tab = tabs.all.find { id != null && it.novelId == id } ?: tabs.selected
+        val sameNovel = id != null && tab.novelId == id
+        if (tab !== tabs.selected) tabs.select(tab)
+        when {
+            mode == BrowseMode.Reader -> read(url, novelId = id)
+            // The chapter is still open there.
+            sameNovel && tab.webView != null && tab.pageError == null && tab.mode == (mode ?: tab.mode) && normalizeUrl(tab.url) == normalizeUrl(url) -> showPage()
+            else -> load(url, id, mode)
+        }
+    }
+
+    /** Goes on with a novel where the reader stopped, in the mode they read it in. */
+    fun continueNovel(item: ShelfItem) {
+        val mode = item.counts?.novel?.placeMode?.let { name -> BrowseMode.entries.find { it.name == name } } ?: BrowseMode.Reader
+        openChapter(item.counts?.novel?.id, item.chapterUrl ?: return, mode)
+    }
+
+    /** Opens a chapter from a novel's list: a saved one from the phone, any other in the mode the novel is read in. */
+    fun openListed(row: OfflineChapter) {
+        val counts = novels.find { it.novel.id == row.novelId }
+        val mode = counts?.novel?.placeMode?.let { name -> BrowseMode.entries.find { it.name == name } }
+        openChapter(row.novelId, row.url, if (row.state == ChapterState.Verified) BrowseMode.Reader else mode)
+    }
+
+    /** Finds which chapter of a shelved novel [tab] shows at [url], and makes a chapter just opened the reader's place. */
+    suspend fun locate(tab: Tab, url: String) {
+        if (tab.plain) return
+        val key = normalizeUrl(url)
+        val listed = withContext(Dispatchers.IO) { shelf.find(url) }
+        if (tab.url != url) return
+        tab.listed = listed
+        if (listed == null) return
+        tab.other = null
+        tab.novelId = listed.novel.id
+        if (listed.novel.placeUrl == key) {
+            tab.percent = listed.novel.placePercent
+        } else {
+            tab.percent = 0f
+            // A page that failed to load, or is only on its way to Reader Mode's own place, isn't read yet.
+            if (tab.pageError == null) withContext(Dispatchers.IO) { shelf.savePlace(url, listed.title, tab.mode, null, 0f) }
+        }
+    }
+
+    /** Saves how far down [tab]'s page the reader is, when it is a chapter of a shelved novel. */
+    suspend fun savePlace(tab: Tab) {
+        val view = tab.webView ?: return
+        val url = tab.url
+        if (tab.listed == null || tab.resume || tab === tabs.selected && chapter != null) return
+        val percent = (view.run(SCROLLED_SCRIPT) as? Number)?.toFloat() ?: return
+        val text = view.run(TEXT_AT_TOP_SCRIPT) as? String
+        if (tab.url != url) return
+        tab.percent = percent
+        withContext(Dispatchers.IO) { shelf.savePlace(url, tab.title, tab.mode, text?.ifEmpty { null }, percent) }
+    }
+
+    /** Scrolls [tab]'s page, once loaded, to where the reader stopped in it, unless they have scrolled it already. */
+    suspend fun resumePlace(tab: Tab) {
+        val view = tab.webView ?: return
+        val url = tab.url
+        val place = withContext(Dispatchers.IO) { shelf.find(url) }?.novel?.takeIf { it.placeUrl == normalizeUrl(url) }?.placeText
+        var tries = 0
+        // Some pages draw their text with script after loading.
+        while (place != null && tab.url == url && view.scrollY == 0 && tries++ < LOAD_RETRIES) {
+            if (view.run(scrollToTextScript(place)) == true) break
+            delay(RETRY_DELAY_MS)
+        }
+        if (tab.url == url) tab.resume = false
+    }
+
+    /**
+     * Looks at a page that no shelved novel lists. A new chapter of the novel being read has its
+     * list read again. Another novel's index or chapter is offered for the shelf.
+     */
+    suspend fun inspect(tab: Tab) {
+        val view = tab.webView ?: return
+        val url = tab.url
+        if (tab.plain || tab.listed != null || tab.pageError != null || !isWebUrl(url)) return
+        val html = view.run(HTML_SCRIPT) as? String ?: return
+        val kind = withContext(Dispatchers.Default) { pageKind(html, url) }
+        val key = normalizeUrl(url)
+        val reading = tab.novelId
+        var refresh = false
+        val other = withContext(Dispatchers.IO) {
+            val atIndex = dao.novelAt(key)?.takeIf { it.onShelf }
+            when (kind) {
+                is PageKind.Index -> {
+                    val owner = atIndex ?: shelf.ownerOf(kind.chapters)
+                    if (owner != null && (reading == null || owner.id == reading)) {
+                        tab.novelId = owner.id
+                        null
+                    } else {
+                        OtherNovel(owner?.title ?: kind.title, owner?.id, chapter = false)
+                    }
+                }
+                is PageKind.Chapter -> {
+                    val current = reading?.let(dao::novel)
+                    val owner = current?.takeIf { belongsTo(kind, url, it.indexUrl, it.placeUrl) { at -> dao.chapter(at)?.novelId == it.id } }
+                        ?: kind.index?.let(dao::novelAt)?.takeIf { it.onShelf }
+                    if (owner != null && (reading == null || owner.id == reading)) {
+                        tab.novelId = owner.id
+                        refresh = true
+                        null
+                    } else {
+                        OtherNovel(owner?.title ?: kind.title, owner?.id, chapter = true)
+                    }
+                }
+                PageKind.Other -> {
+                    if (atIndex != null && reading == null) tab.novelId = atIndex.id
+                    null
+                }
+            }
+        }
+        if (tab.url != url || tab.listed != null) return
+        tab.other = other
+        val id = tab.novelId
+        if (refresh && id != null && tab.refreshedFor != key && shelf.refreshing == null) {
+            tab.refreshedFor = key
+            withContext(Dispatchers.IO) { runCatching { shelf.refresh(id) } }
+            locate(tab, url)
+        }
+    }
+
+    /** Adds the novel at [address], telling the dialog how it went, or a message when the dialog isn't open. [page] is the page there when it is open already. */
+    fun addNovel(address: String, chapterUrl: String?, page: Page? = null, from: Tab? = null) {
+        if (adding?.busy == true) return
+        adding = Adding(address, chapterUrl, busy = true)
+        scope.launch {
+            val added = withContext(Dispatchers.IO) {
+                try {
+                    shelf.add(address, page, chapterUrl)
+                } catch (e: Exception) {
+                    SessionLog.log("Add a novel failed: ${e.javaClass.simpleName}", e)
+                    Added.Failed("The novel couldn't be added.")
+                }
+            }
+            when (added) {
+                is Added.Novel -> {
+                    adding = null
+                    if (from != null) {
+                        from.novelId = added.id
+                        from.other = null
+                        locate(from, from.url)
+                    } else if (addingShown) {
+                        novelPage = added.id
+                    }
+                    // Tabs that were offering this novel stop doing so.
+                    tabs.all.filter { it.other != null }.forEach { locate(it, it.url) }
+                    addingShown = false
+                    toast(
+                        when {
+                            !added.placed -> "Added. Its list doesn't have the chapter you were in, so it starts from the beginning."
+                            added.already -> "This novel is on your shelf already"
+                            else -> "Added to your novels"
+                        },
+                    )
+                }
+                Added.NeedsIndex -> {
+                    adding = Adding(chapterUrl = chapterUrl ?: address, note = "This chapter doesn't link to its novel's index. Paste the index's address.")
+                    addingShown = true
+                }
+                is Added.Failed -> {
+                    adding = Adding(address, chapterUrl, note = added.reason)
+                    addingShown = true
+                }
+            }
+        }
+    }
+
+    /** Adds the novel of the page in the selected tab, reading the page as it is on the screen. */
+    fun addThisPage() {
+        val tab = tabs.selected
+        val view = tab.webView ?: return
+        val url = view.url ?: return
+        scope.launch {
+            val html = view.run(HTML_SCRIPT) as? String ?: return@launch
+            val inChapter = withContext(Dispatchers.Default) { pageKind(html, url) } is PageKind.Chapter
+            addNovel(url, chapterUrl = url.takeIf { inChapter }, page = Page(url, html), from = tab)
+        }
+    }
+
+    /** Makes the page in the selected tab the reader's place in the novel, for a chapter the list doesn't have. */
+    fun setAsCurrent() {
+        val tab = tabs.selected
+        val id = tab.novelId ?: return
+        val url = tab.url
+        scope.launch {
+            withContext(Dispatchers.IO) { dao.setPlace(id, normalizeUrl(url), tab.title, tab.mode.name, null, 0f, System.currentTimeMillis()) }
+            locate(tab, url)
+            savePlace(tab)
+            toast("This is your current chapter now")
+        }
+    }
+
+    /** Opens the chapter before or after the selected tab's in the novel's list. */
+    fun step(forward: Boolean) {
+        val url = tabs.selected.url
+        scope.launch {
+            val next = withContext(Dispatchers.IO) {
+                dao.chapter(normalizeUrl(url))?.let { if (forward) dao.next(it.novelId, it.listOrder) else dao.previous(it.novelId, it.listOrder) }
+            }
+            if (next != null && tabs.selected.url == url) load(next, mode = tabs.selected.mode)
         }
     }
 
@@ -296,12 +512,13 @@ fun BrowserScreen(
                         }
                     }
                     val reason = (result as? ExtractionResult.LowConfidence)?.reason ?: (result as? ExtractionResult.Failed)?.reason
-                    tab.log("Reader: ${result::class.simpleName}, ${extracted?.blocks?.size ?: 0} blocks, next ${extracted?.nextUrl != null}${reason?.let { ", $it" }.orEmpty()}, in ${System.currentTimeMillis() - start} ms")
+                    SessionLog.log("Reader: ${result::class.simpleName}, ${extracted?.blocks?.size ?: 0} blocks, next ${extracted?.nextUrl != null}${reason?.let { ", $it" }.orEmpty()}, in ${System.currentTimeMillis() - start} ms")
                     // A page scrolled down opens Reader Mode at the same text, otherwise at the saved place.
                     startParagraph = extracted?.let { blockAt(it.blocks.map(::textOf), textAtTop) }
                         ?: extracted?.let { progress.get(normalizeUrl(it.url))?.paragraphIndex } ?: 0
+                    val listed = extracted?.let { withContext(Dispatchers.IO) { downloads.alongList(it) } }
                     loadingChapter = false
-                    chapter = extracted
+                    chapter = listed
                 }
             }
         }
@@ -311,27 +528,18 @@ fun BrowserScreen(
     fun reportExtraction() {
         val view = tabs.selected.webView ?: return
         val url = view.url.orEmpty()
-        // An incognito page isn't named in a public issue.
-        val reportUrl = if (tabs.selected.incognito) "" else url
         view.evaluateJavascript("document.documentElement.outerHTML") { json ->
             val html = JSONTokener(json).nextValue() as? String ?: return@evaluateJavascript
             scope.launch {
                 val outline = withContext(Dispatchers.Default) { ChapterExtractor.outline(html, url, settings.readerSelectorFor(url)) }
                 val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
                 val report = feedbackUrl(
-                    version, Build.VERSION.RELEASE, "${Build.MANUFACTURER} ${Build.MODEL}", reportUrl, SessionLog.lines(),
-                    title = "Reader: ${Uri.parse(reportUrl).host.orEmpty()}", details = outline,
+                    version, Build.VERSION.RELEASE, "${Build.MANUFACTURER} ${Build.MODEL}", url, SessionLog.lines(),
+                    title = "Reader: ${Uri.parse(url).host.orEmpty()}", details = outline,
                 )
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(report)))
             }
         }
-    }
-
-    /** Checks the page as a novel's chapter list, unless it is in the offline library already, and shows what the check finds. */
-    fun startDownload() {
-        val tab = tabs.selected
-        downloads.check(tab.url, tab.title, again = false)
-        download = tab.url to tab.title
     }
 
     /** Closes Reader Mode so the next tap on the page shows where the chapter text is. */
@@ -355,7 +563,7 @@ fun BrowserScreen(
                 scope.launch {
                     val result = if (selector.isNullOrEmpty() || html == null) null
                     else withContext(Dispatchers.Default) { ChapterExtractor.extract(html, url, selector) }
-                    tabs.selected.log("Pick: ${result?.let { it::class.simpleName } ?: "nothing"}")
+                    SessionLog.log("Pick: ${result?.let { it::class.simpleName } ?: "nothing"}")
                     if (result == null || result is ExtractionResult.Failed) {
                         Toast.makeText(context, "No chapter text there. Tap a paragraph of the chapter.", Toast.LENGTH_LONG).show()
                         return@launch
@@ -371,14 +579,15 @@ fun BrowserScreen(
     /** Switches the selected tab to [selected], or opens Reader Mode over it. */
     fun selectMode(selected: BrowseMode) {
         val tab = tabs.selected
-        tab.log("Mode: $selected")
-        // An incognito tab leaves no trace, so its choice is not kept for the site.
-        if (!tab.incognito) settings.rememberMode(tab.url, selected)
+        SessionLog.log("Mode: $selected")
+        settings.rememberMode(tab.url, selected)
         if (selected == BrowseMode.Reader) {
             openReader()
         } else if (selected != tab.mode) {
             tab.mode = selected
             tab.client?.filtering = selected == BrowseMode.Clean
+            // The place keeps the mode it was read in.
+            scope.launch { savePlace(tab) }
             tab.webView?.let {
                 applyCosmeticScript(it, tab)
                 it.reload()
@@ -390,7 +599,7 @@ fun BrowserScreen(
     fun toggleDesktopSite() {
         val tab = tabs.selected
         tab.desktop = !tab.desktop
-        tab.log("Desktop site: ${tab.desktop}")
+        SessionLog.log("Desktop site: ${tab.desktop}")
         tab.webView?.let {
             applyDesktopSite(it, tab)
             it.reload()
@@ -400,26 +609,35 @@ fun BrowserScreen(
     /** Makes [tab]'s WebView and loads its page, from its saved Back and Forward list if it was unloaded. */
     fun createWebView(tab: Tab, filterEngine: FilterEngine) {
         tab.webView = WebView(context).apply {
-            if (tab.incognito) Incognito.use(this)
             this.settings.javaScriptEnabled = true
             this.settings.domStorageEnabled = true
             this.settings.setSupportMultipleWindows(true)
+            // Pages can't read what other apps share through content addresses.
+            this.settings.allowContentAccess = false
             // Some sites refuse in-app browsers, so the app looks like Chrome.
             tab.desktopScript = null // It belonged to the tab's last WebView, if it had one.
             applyDesktopSite(this, tab)
             val pageClient = CleanWebViewClient(filterEngine) { url, back ->
-                if (tab === tabs.selected && !onHome) address = url
+                val moved = normalizeUrl(tab.url) != normalizeUrl(url)
                 tab.url = url
-                if (!tab.incognito) recentSites.visited(url)
                 tab.canGoBack = back
                 tab.canGoForward = this.canGoForward()
+                if (moved) {
+                    tab.listed = null
+                    tab.other = null
+                }
+                scope.launch {
+                    locate(tab, url)
+                    // Some sites change page without loading one, which never finishes.
+                    delay(INSPECT_DELAY_MS)
+                    if (tab.url == url && this@apply.progress == 100) inspect(tab)
+                }
             }
-            pageClient.log = { message -> tab.log(message) }
             pageClient.filtering = tab.mode == BrowseMode.Clean
             pageClient.onPageFinished = {
                 tab.title = title
                 val reading = tab.readAfterLoad || (tab === tabs.selected && chapter != null)
-                if (settings.historyEnabled && !tab.incognito && tab.url.startsWith("http")) {
+                if (settings.historyEnabled && tab.url.startsWith("http")) {
                     val entry = HistoryEntry(
                         url = tab.url,
                         title = title,
@@ -430,18 +648,25 @@ fun BrowserScreen(
                 }
                 if (tab.readAfterLoad) {
                     tab.readAfterLoad = false
+                    tab.resume = false
                     if (tab === tabs.selected) openReader(retries = LOAD_RETRIES)
+                } else if (tab.resume) {
+                    scope.launch { resumePlace(tab) }
+                }
+                scope.launch {
+                    locate(tab, tab.url)
+                    inspect(tab)
                 }
             }
             pageClient.onPageError = {
-                if (it != null) tab.log("Page error: ${it.title} (${it.detail})")
+                if (it != null) SessionLog.log("Page error: ${it.title} (${it.detail})")
                 tab.pageError = it
                 // A chapter saved for offline reading opens in Reader Mode when its page can't load.
-                if (it != null && tab === tabs.selected && !tab.incognito && offline.isSaved(it.url)) {
-                    tab.readAfterLoad = false
+                if (it != null && tab === tabs.selected && !onShelf) {
                     scope.launch {
-                        val saved = withContext(Dispatchers.IO) { offline.get(it.url) } ?: return@launch
+                        val saved = withContext(Dispatchers.IO) { downloads.open(it.url) ?: offline.get(it.url) } ?: return@launch
                         SessionLog.log("Reader: saved copy")
+                        tab.readAfterLoad = false
                         startParagraph = progress.get(normalizeUrl(saved.url))?.paragraphIndex ?: 0
                         loadingChapter = false
                         chapter = saved
@@ -449,9 +674,7 @@ fun BrowserScreen(
                 }
             }
             webViewClient = pageClient
-            webChromeClient = PopupChromeClient { pageClient.filtering }.apply {
-                if (!tab.incognito) onIcon = recentSites::saveIcon
-            }
+            webChromeClient = PopupChromeClient { pageClient.filtering }
             installCosmeticFilter(this, filterEngine) { pageClient.filtering }
             tab.cosmeticScript = null // It belonged to the tab's last WebView, if it had one.
             applyCosmeticScript(this, tab)
@@ -461,12 +684,16 @@ fun BrowserScreen(
                 linkMenu = LinkMenu(hit.extra!!, fromPage = true)
                 true
             }
-            // Not in an incognito tab, as the book would stay in the library.
-            if (!tab.incognito) {
-                setDownloadListener { url, _, disposition, type, _ ->
-                    if (!isEpubDownload(url, disposition, type)) return@setDownloadListener
-                    if (isWebUrl(url)) epub = url else Toast.makeText(context, "This site's download can't be added to Books", Toast.LENGTH_LONG).show()
+            setOnScrollChangeListener { _, _, _, _, _ ->
+                tab.saving?.cancel()
+                tab.saving = scope.launch {
+                    delay(SAVE_DELAY_MS) // save once scrolling settles
+                    savePlace(tab)
                 }
+            }
+            setDownloadListener { url, _, disposition, type, _ ->
+                if (!isEpubDownload(url, disposition, type)) return@setDownloadListener
+                if (isWebUrl(url)) epub = url else toast("This site's download can't be added to Books")
             }
             tab.client = pageClient
             val saved = tab.savedState
@@ -481,14 +708,24 @@ fun BrowserScreen(
     }
 
     LaunchedEffect(link) {
-        newTab(link ?: return@LaunchedEffect)
+        newTab(link ?: return@LaunchedEffect, plain = true)
         onLinkOpened()
     }
+    LaunchedEffect(shared) {
+        val address = shared ?: return@LaunchedEffect
+        if (adding?.busy != true) adding = Adding(address)
+        addingShown = true
+        onSharedOpened()
+    }
 
-    // Only the selected tab's page runs, and only while the browser shows. The others pause, and all but the most recently
+    // Only the selected tab's page runs, and only while it shows. The others pause, and all but the most recently
     // shown are unloaded, to keep memory low on the reference phones.
     LaunchedEffect(filterEngine, selectedTab, shown) {
         val engine = filterEngine ?: return@LaunchedEffect
+        if (!settings.browsingRemoved) {
+            removeOldBrowsing(context)
+            settings.browsingRemoved = true
+        }
         if (selectedTab.webView == null) createWebView(selectedTab, engine)
         tabs.recent.forEach { if (it === selectedTab && shown) it.webView?.onResume() else it.webView?.onPause() }
         tabs.recent.filter { it.webView != null }.drop(MAX_LIVE_TABS).forEach(::unload)
@@ -497,87 +734,64 @@ fun BrowserScreen(
         onDispose { tabs.all.forEach { tab -> tab.webView?.let(::destroyWebView) } }
     }
 
-    // Keeps incognito pages out of the recent apps preview, which also stops screenshots of them.
-    // The tabs screen names them too.
-    val window = LocalActivity.current?.window
-    val hidden = shown && (selectedTab.incognito || (showTabs && tabs.all.any { it.incognito }))
-    DisposableEffect(window, hidden) {
-        if (hidden) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    BackHandler(enabled = !onShelf) {
+        val tab = tabs.selected
+        when {
+            tab.canGoBack -> tab.webView?.goBack()
+            tab.plain -> closePlain()
+            else -> onShelf = true
+        }
     }
-
-    BoxWithConstraints(modifier) {
-        val topGap by animateDpAsState(if (onHome) maxHeight * 0.3f else 0.dp)
+    BackHandler(enabled = finding && !onShelf) { finding = false }
+    BackHandler(enabled = picking && !onShelf) { picking = false }
+    Box(modifier) {
         Column {
-            Spacer(Modifier.height(topGap))
-            Row(Modifier.padding(horizontal = if (onHome) 0.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!onHome) {
-                    IconButton(onClick = {
-                        onHome = true
-                        finding = false
-                        address = ""
-                    }) {
-                        Icon(painterResource(R.drawable.ic_home), contentDescription = "Home")
-                    }
-                }
-                TextField(
-                    value = address,
-                    onValueChange = { address = it },
-                    placeholder = { Text(if (selectedTab.incognito) "Incognito: search or type a web address" else "Search or type a web address") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(50),
-                    colors = if (selectedTab.incognito) {
-                        TextFieldDefaults.colors(
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            focusedContainerColor = INCOGNITO_BAR,
-                            unfocusedContainerColor = INCOGNITO_BAR,
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            focusedPlaceholderColor = Color.LightGray,
-                            unfocusedPlaceholderColor = Color.LightGray,
-                        )
-                    } else {
-                        TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent)
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { load(toUrl(address, settings.searchEngine)) }),
-                    modifier = Modifier.weight(1f).padding(horizontal = if (onHome) 12.dp else 0.dp, vertical = 8.dp),
-                )
-                if (!onHome) {
-                    IconButton(onClick = { selectedTab.webView?.reload() }) {
-                        Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Refresh")
-                    }
-                    TabsButton(tabs.all.size, onClick = { showTabs = true })
-                }
-            }
-            val findView = selectedTab.webView
-            if (!onHome && finding && findView != null) {
-                WebFindBar(findView, onClose = { finding = false })
-            } else if (!onHome) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            val refresh = ReadingOption("Refresh") { selectedTab.webView?.reload() }
+            val desktop = ReadingOption("Desktop site", checked = selectedTab.desktop, onClick = ::toggleDesktopSite)
+            if (selectedTab.plain) {
+                PlainTopBar(selectedTab.title ?: hostOf(pageUrl), onClose = ::closePlain) { ReadingMenu(listOf(refresh, desktop)) }
+            } else {
+                val name = novel?.novel?.let { it.title ?: it.siteDomain }
+                ReadingTopBar(
+                    title = if (selectedTab.other != null && name != null) "Another novel" else name ?: selectedTab.title?.ifBlank { null } ?: hostOf(pageUrl),
+                    openTabs = tabs.all.count { it.url.isNotEmpty() },
+                    onBack = { onShelf = true },
+                    onIndex = novel?.let { { novelPage = it.novel.id } },
+                    onTabs = { showTabs = true },
                 ) {
-                    BrowseModeButtons(selectedTab.mode, onSelect = ::selectMode, modifier = Modifier.weight(1f))
-                    // Not in an incognito tab, which leaves nothing on the phone.
-                    if (!selectedTab.incognito && pageUrl.startsWith("http")) {
-                        IconButton(onClick = ::startDownload) {
-                            Icon(painterResource(R.drawable.ic_download), contentDescription = "Download chapters")
-                        }
-                    }
-                    MoreMenu(
-                        feedbackPage, database, settings, onAbout = { showAbout = true }, onFind = { finding = true },
-                        onReportReader = ::reportExtraction,
-                        onPickText = if (selectedTab.incognito) null else ::startPicking,
-                        desktopSite = selectedTab.desktop,
-                        onDesktopSite = ::toggleDesktopSite,
+                    ReadingMenu(
+                        listOf(
+                            refresh,
+                            ReadingOption("Forward", enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
+                            ReadingOption(if (bookmarked) "Remove bookmark" else "Bookmark this page") {
+                                scope.launch {
+                                    if (bookmarked) {
+                                        database.bookmarks().delete(pageKey)
+                                    } else if (pageUrl.isNotEmpty()) {
+                                        database.bookmarks().save(Bookmark(pageKey, pageUrl, selectedTab.webView?.title, System.currentTimeMillis()))
+                                    }
+                                }
+                            },
+                            ReadingOption("Set as current chapter", enabled = novel != null && selectedTab.listed == null && selectedTab.other == null, onClick = ::setAsCurrent),
+                            ReadingOption("Add as a novel", enabled = selectedTab.listed == null && adding?.busy != true, onClick = ::addThisPage),
+                            ReadingOption("Find in page") { finding = true },
+                            desktop,
+                            ReadingOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
+                            ReadingOption("Show Reader the chapter text", onClick = ::startPicking),
+                            ReadingOption("Report a Reader problem", onClick = ::reportExtraction),
+                        ),
                     )
                 }
+                val findView = selectedTab.webView
+                if (finding && findView != null) {
+                    WebFindBar(findView, onClose = { finding = false })
+                } else {
+                    BrowseModeButtons(selectedTab.mode, onSelect = ::selectMode, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+                }
+                selectedTab.other?.let { OtherNovelStrip(it, busy = adding?.busy == true, onAdd = ::addThisPage, onOpen = { id -> novelPage = id }) }
             }
             // Clip, because a WebView with no page yet fills its whole canvas, which in Compose
-            // is not limited to its own bounds and hid the address bar above it.
+            // is not limited to its own bounds and hid the bars above it.
             Box(Modifier.weight(1f).clipToBounds()) {
                 if (filterEngine == null) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -598,100 +812,148 @@ fun BrowserScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                if (picking && !onHome) {
+                if (picking && !onShelf) {
                     PickOverlay(onPick = ::pickAt, onCancel = { picking = false })
                 }
                 selectedTab.pageError?.let { error ->
                     ErrorPage(
                         error = error,
                         canGoBack = selectedTab.canGoBack,
-                        onRetry = { load(error.url) },
+                        onRetry = { load(error.url, mode = selectedTab.mode) },
                         onBack = { selectedTab.webView?.goBack() },
-                        onOpen = ::load,
-                        onSearch = { load(settings.searchEngine.searchUrl + URLEncoder.encode(it, "UTF-8")) },
+                        onOpen = { load(it) },
                         onShowSitePage = { selectedTab.pageError = null },
                     )
                 }
-                if (onHome) {
-                    // A Surface takes the touches, so none reach the page underneath.
-                    Surface(Modifier.fillMaxSize()) {
-                        RecentSiteIcons(recentSites, onOpen = ::load)
-                    }
-                }
             }
-            // On the home screen, Back returns to the page and the page's own controls are off.
-            BottomBar(
-                canGoBack = if (onHome) pageUrl.isNotEmpty() else selectedTab.canGoBack,
-                canGoForward = selectedTab.canGoForward && !onHome,
-                canBookmark = !onHome,
-                bookmarked = bookmarked && !onHome,
-                onBack = { if (onHome) leaveHome() else selectedTab.webView?.goBack() },
-                onForward = { selectedTab.webView?.goForward() },
-                onBookmark = {
-                    scope.launch {
-                        if (bookmarked) {
-                            database.bookmarks().delete(pageKey)
-                        } else if (pageUrl.isNotEmpty()) {
-                            database.bookmarks().save(Bookmark(pageKey, pageUrl, selectedTab.webView?.title, System.currentTimeMillis()))
-                        }
-                    }
-                },
-                onLibrary = { showLibrary = true },
-                onDownloads = { showDownloads = true },
-                onBooks = onBooks,
+            if (novel != null) {
+                val listed = selectedTab.listed
+                val chapterName = if (novel.number > 0) "chapter ${novel.number}" else novel.novel.placeTitle
+                val total = "%,d".format(Locale.US, novel.total)
+                ChapterBar(
+                    title = when {
+                        listed == null -> if (novel.novel.placeUrl == null) "Not started" else "Your place is kept"
+                        listed.number > 0 -> "Chapter ${listed.number} of $total"
+                        else -> "Your current chapter"
+                    },
+                    line = if (listed != null) "${(selectedTab.percent * 100).toInt()}%" else listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", "),
+                    percent = if (listed != null) selectedTab.percent else null,
+                    onPrevious = { step(forward = false) }.takeIf { listed != null && listed.number > 1 },
+                    onNext = { step(forward = true) }.takeIf { listed != null && listed.number in 1 until novel.total },
+                )
+            }
+        }
+        if (onShelf) {
+            ShelfScreen(
+                database = database,
+                settings = settings,
+                section = section,
+                onSection = { section = it },
+                openTabs = tabs.all.count { it.url.isNotEmpty() },
+                offline = savedChapters,
+                actions = ShelfActions(
+                    onNovel = { novelPage = it },
+                    onContinue = ::continueNovel,
+                    onAdd = { item ->
+                        addingShown = true
+                        val url = item?.chapterUrl
+                        // A chapter read before often links to its index, so that is tried first.
+                        if (url != null) addNovel(url, chapterUrl = url) else if (adding == null) adding = Adding()
+                    },
+                    onOpen = { load(it, novelId = null) },
+                    onRead = { read(it, novelId = null) },
+                    onMore = { url, read -> linkMenu = LinkMenu(url, fromPage = false, read = read) },
+                    onRemove = downloads::remove,
+                    onDownload = {
+                        download = it
+                        downloadedOnly = true
+                    },
+                    onRemoveOffline = { urls -> scope.launch(Dispatchers.IO) { offline.remove(urls) } },
+                    onTabs = { showTabs = true },
+                    onBooks = onBooks,
+                    onAbout = onAbout,
+                ),
             )
         }
-        if (onHome) {
-            // The banner fills the space above the centred address bar, below the menu.
-            val bannerHeight = (maxHeight * 0.3f - 60.dp).coerceAtMost(160.dp)
-            if (bannerHeight >= 80.dp) {
-                HomeBanner(Modifier.align(Alignment.TopCenter).padding(start = 16.dp, end = 16.dp, top = 52.dp).fillMaxWidth().height(bannerHeight))
+        novelPage?.let { id ->
+            BackHandler { novelPage = null }
+            NovelScreen(
+                id = id,
+                shelf = shelf,
+                dao = dao,
+                onContinue = ::continueNovel,
+                onChapter = ::openListed,
+                onMore = { linkMenu = LinkMenu(it, fromPage = false) },
+                onIndex = { load(it, novelId = id) },
+                onDownload = { download = it },
+                onDeleteSaved = { downloads.deleteSaved(id) },
+                onRemove = {
+                    novelPage = null
+                    tabs.all.filter { it.novelId == id }.forEach {
+                        it.novelId = null
+                        it.listed = null
+                    }
+                    downloads.remove(id)
+                },
+                onBack = { novelPage = null },
+            )
+        }
+        download?.let { indexUrl ->
+            fun close() {
+                download = null
+                downloadedOnly = false
             }
-            Row(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
-                TabsButton(tabs.all.size, onClick = { showTabs = true })
-                MoreMenu(feedbackPage, database, settings, onAbout = { showAbout = true })
-            }
+            BackHandler(onBack = ::close)
+            DownloadScreen(
+                downloads = downloads,
+                settings = settings,
+                indexUrl = indexUrl,
+                onRead = { url -> read(url, onlyDownloaded = downloadedOnly) },
+                onBack = ::close,
+            )
         }
         chapter?.let { current ->
+            BackHandler { chapter = null }
             val highlights by remember(current.url) { database.highlights().forChapter(normalizeUrl(current.url)) }
                 .collectAsState(emptyList())
+            // Whether the page underneath is this chapter's, rather than the shelf or a novel's page with a downloaded copy over it.
+            val overPage = !onShelf && novelPage == null && download == null
             ReaderScreen(
                 chapter = current,
                 loading = loadingChapter,
                 settings = settings,
                 startParagraph = startParagraph,
-                saveProgress = !selectedTab.incognito,
                 onProgress = { paragraph, percent ->
-                    if (!tabs.selected.incognito) {
-                        scope.launch {
-                            progress.save(
-                                ChapterProgress(
-                                    chapterUrl = normalizeUrl(current.url),
-                                    siteDomain = Uri.parse(current.url).host.orEmpty(),
-                                    novelTitle = current.novelTitle,
-                                    chapterTitle = current.chapterTitle,
-                                    paragraphIndex = paragraph,
-                                    percent = percent,
-                                    updatedAt = System.currentTimeMillis(),
-                                ),
-                            )
-                        }
+                    scope.launch {
+                        progress.save(
+                            ChapterProgress(
+                                chapterUrl = normalizeUrl(current.url),
+                                siteDomain = Uri.parse(current.url).host.orEmpty(),
+                                novelTitle = current.novelTitle,
+                                chapterTitle = current.chapterTitle,
+                                paragraphIndex = paragraph,
+                                percent = percent,
+                                updatedAt = System.currentTimeMillis(),
+                            ),
+                        )
+                        val text = current.blocks.getOrNull(paragraph)?.let(::textOf)?.takeIf { paragraph > 0 }
+                        withContext(Dispatchers.IO) { shelf.savePlace(current.url, current.chapterTitle, BrowseMode.Reader, text, percent) }
                     }
                 },
                 onBack = { chapter = null },
                 onReport = ::reportExtraction,
-                onPickText = if (selectedTab.incognito) null else ::startPicking,
+                onPickText = if (overPage) ::startPicking else null,
                 saved = savedChapters.any { normalizeUrl(it.url) == normalizeUrl(current.url) },
                 onSaveOffline = { saved: Boolean ->
                     scope.launch(Dispatchers.IO) {
                         if (saved) offline.remove(listOf(current.url)) else offline.save(current)
                     }
                     Unit
-                }.takeIf { !selectedTab.incognito },
+                },
                 onForgetPick = {
                     settings.setReaderSelector(current.url, null)
                     openReader()
-                }.takeIf { settings.readerSelectorFor(current.url) != null },
+                }.takeIf { overPage && settings.readerSelectorFor(current.url) != null },
                 onClose = { url, text ->
                     val view = tabs.selected.webView
                     if (view != null && normalizeUrl(view.url.orEmpty()) == normalizeUrl(url)) {
@@ -700,90 +962,56 @@ fun BrowserScreen(
                 },
                 onOpen = { url ->
                     loadingChapter = true
-                    // Reading from the Downloads screen never leaves the downloaded chapters.
-                    read(url, downloadedOnly = showDownloads)
+                    // Reading from Downloads never leaves the downloaded chapters.
+                    read(url, onlyDownloaded = downloadedOnly)
                 },
                 highlights = highlights,
-                // Not in an incognito tab, which leaves nothing on the phone.
                 onHighlight = { highlight: Highlight ->
                     scope.launch { database.highlights().insert(highlight) }
                     Unit
-                }.takeIf { !selectedTab.incognito },
+                },
                 onRemoveHighlights = { scope.launch { database.highlights().delete(it) } },
             )
         }
-        if (showLibrary) {
-            LibraryScreen(
-                database = database,
-                settings = settings,
-                onContinue = { url ->
-                    showLibrary = false
-                    read(url)
-                },
-                onOpen = { url ->
-                    showLibrary = false
-                    load(url)
-                },
-                onMore = { url, read -> linkMenu = LinkMenu(url, fromPage = false, read = read) },
-                offline = savedChapters,
-                onRemoveOffline = { urls -> scope.launch(Dispatchers.IO) { offline.remove(urls) } },
-                onDownload = { download = it to null },
-                onBack = { showLibrary = false },
-            )
-        }
-        // A chapter opened from the Downloads screen covers it until Back.
-        val readingDownloads = showDownloads && chapter != null
-        if (showDownloads && !readingDownloads) {
-            DownloadsScreen(downloads, onOpen = { download = it to null }, onBack = { showDownloads = false })
-        }
-        download?.takeIf { !readingDownloads }?.let { (indexUrl, title) ->
-            DownloadScreen(
-                downloads = downloads,
-                settings = settings,
-                indexUrl = indexUrl,
-                title = title,
-                onRead = { url ->
-                    if (showDownloads) {
-                        read(url, downloadedOnly = true)
-                    } else {
-                        download = null
-                        showLibrary = false
-                        read(url)
-                    }
-                },
-                onBack = { download = null },
-            )
-        }
-        if (showAbout) {
-            AboutScreen(onBack = { showAbout = false })
-        }
         if (showTabs) {
+            BackHandler { showTabs = false }
             TabsScreen(
                 tabs = tabs.all,
                 selected = selectedTab,
-                incognitoSupported = incognitoSupported,
                 onSelect = { tab ->
                     showTabs = false
                     selectTab(tab)
                 },
                 onClose = ::closeTab,
-                onNewTab = { incognito ->
+                onNewTab = {
                     showTabs = false
-                    newTab(incognito = incognito)
+                    newTab()
                 },
                 onBack = { showTabs = false },
             )
         }
     }
+    adding?.takeIf { addingShown }?.let { state ->
+        AddNovelDialog(
+            state,
+            onChange = { adding = it },
+            onAdd = { addNovel(it, state.chapterUrl) },
+            onDismiss = {
+                addingShown = false
+                if (!state.busy) adding = null
+            },
+        )
+    }
     epub?.let { url ->
         AlertDialog(
             onDismissRequest = { epub = null },
             title = { Text("Add to Books?") },
-            text = { Text("This download is an EPUB book. The app can keep a copy and add it to your library.") },
+            text = { Text("This download is an EPUB book. The app can keep a copy and add it to your books.") },
             confirmButton = {
                 TextButton(onClick = {
                     epub = null
                     onAddBook(url)
+                    if (tabs.selected.plain) closePlain()
                 }) { Text("Add to Books") }
             },
             dismissButton = { TextButton(onClick = { epub = null }) { Text("Cancel") } },
@@ -793,234 +1021,30 @@ fun BrowserScreen(
     linkMenu?.let { menu ->
         LinkSheet(
             menu.url,
-            // A page in an incognito tab opens its links in incognito tabs, so they leave no trace either.
-            privateOnly = menu.fromPage && selectedTab.incognito,
             canOpenInBackground = menu.fromPage,
-            incognitoSupported = incognitoSupported,
-            onOpen = { target ->
+            onOpen = { inBackground ->
                 linkMenu = null
-                showLibrary = false
-                val incognito = target == LinkTarget.Incognito || (menu.fromPage && tabs.selected.incognito)
-                newTab(menu.url, incognito = incognito, inBackground = target == LinkTarget.Background, read = menu.read)
-                if (target == LinkTarget.Background) Toast.makeText(context, "Opened in a background tab", Toast.LENGTH_SHORT).show()
+                // A page opened from a novel stays with it until it turns out to be another novel's.
+                newTab(menu.url, inBackground, menu.read, novelId = if (menu.fromPage) tabs.selected.novelId else null)
+                if (inBackground) Toast.makeText(context, "Opened in a background tab", Toast.LENGTH_SHORT).show()
             },
             onDismiss = { linkMenu = null },
         )
     }
-    BackHandler(enabled = selectedTab.canGoBack) { tabs.selected.webView?.goBack() }
-    BackHandler(enabled = onHome && pageUrl.isNotEmpty()) { leaveHome() }
-    // Back on a new tab's home screen closes it and returns to the tab shown before.
-    BackHandler(enabled = onHome && pageUrl.isEmpty() && tabs.all.size > 1) { closeTab(tabs.selected) }
-    BackHandler(enabled = chapter != null) { chapter = null }
-    BackHandler(enabled = showLibrary) { showLibrary = false }
-    BackHandler(enabled = showDownloads && chapter == null) { showDownloads = false }
-    BackHandler(enabled = download != null && !(showDownloads && chapter != null)) { download = null }
-    BackHandler(enabled = showAbout) { showAbout = false }
-    BackHandler(enabled = showTabs) { showTabs = false }
-    BackHandler(enabled = finding && !onHome) { finding = false }
-    BackHandler(enabled = picking && !onHome) { picking = false }
 }
 
-/**
- * Find in page, Show Reader the chapter text and Report a Reader problem (on a page only), Back up, Restore, Search engine,
- * Send feedback and About, behind the three-dot button.
- */
-@Composable
-private fun MoreMenu(
-    pageUrl: String,
-    database: AppDatabase,
-    settings: Settings,
-    onAbout: () -> Unit,
-    modifier: Modifier = Modifier,
-    onFind: (() -> Unit)? = null,
-    onReportReader: (() -> Unit)? = null,
-    onPickText: (() -> Unit)? = null,
-    desktopSite: Boolean = false,
-    onDesktopSite: (() -> Unit)? = null,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var showMenu by remember { mutableStateOf(false) }
-    var showSearchEngines by remember { mutableStateOf(false) }
-
-    fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-
-    // The Storage Access Framework picks the file, so no storage permission is needed.
-    val backup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            try {
-                val text = exportBackup(database, settings)
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(text) }
-                }
-                toast("Backup saved")
-            } catch (e: Exception) {
-                SessionLog.log("Backup failed: ${e.javaClass.simpleName}: ${e.message}", e)
-                toast("Couldn't save the backup: ${e.message}")
-            }
-        }
-    }
-    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            try {
-                val text = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
-                }
-                importBackup(database, settings, text)
-                toast("Backup restored")
-            } catch (e: IllegalArgumentException) {
-                SessionLog.log("Restore refused: ${e.message}")
-                toast(e.message.orEmpty())
-            } catch (e: Exception) {
-                SessionLog.log("Restore failed: ${e.javaClass.simpleName}: ${e.message}", e)
-                toast("Couldn't read the backup: ${e.message}")
-            }
-        }
-    }
-    Box(modifier) {
-        IconButton(onClick = { showMenu = true }) {
-            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More options")
-        }
-        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-            if (onFind != null) {
-                DropdownMenuItem(
-                    text = { Text("Find in page") },
-                    onClick = {
-                        showMenu = false
-                        onFind()
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text("Back up") },
-                onClick = {
-                    showMenu = false
-                    backup.launch("novelreader-backup-${java.time.LocalDate.now()}.json")
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("Restore from backup") },
-                onClick = {
-                    showMenu = false
-                    restore.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("Search engine: ${settings.searchEngine.label}") },
-                onClick = {
-                    showMenu = false
-                    showSearchEngines = true
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("Send feedback") },
-                onClick = {
-                    showMenu = false
-                    val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-                    val url = feedbackUrl(version, Build.VERSION.RELEASE, "${Build.MANUFACTURER} ${Build.MODEL}", pageUrl, SessionLog.lines())
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                },
-            )
-            if (onPickText != null) {
-                DropdownMenuItem(
-                    text = { Text("Show Reader the chapter text") },
-                    onClick = {
-                        showMenu = false
-                        onPickText()
-                    },
-                )
-            }
-            if (onReportReader != null) {
-                DropdownMenuItem(
-                    text = { Text("Report a Reader problem") },
-                    onClick = {
-                        showMenu = false
-                        onReportReader()
-                    },
-                )
-            }
-            if (onDesktopSite != null) {
-                DropdownMenuItem(
-                    text = { Text("Desktop site") },
-                    trailingIcon = { Checkbox(checked = desktopSite, onCheckedChange = null) },
-                    onClick = {
-                        showMenu = false
-                        onDesktopSite()
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(if (settings.fullScreen) "Exit full screen" else "Full screen") },
-                onClick = {
-                    showMenu = false
-                    settings.fullScreen = !settings.fullScreen
-                },
-            )
-            DropdownMenuItem(
-                text = { Text("About and updates") },
-                onClick = {
-                    showMenu = false
-                    onAbout()
-                },
-            )
-        }
-    }
-    if (showSearchEngines) {
-        SearchEngineDialog(settings, onDismiss = { showSearchEngines = false })
-    }
+/** Runs [script] in the page and gives what it returns, as text, a number, true or false, or null. */
+private suspend fun WebView.run(script: String): Any? = suspendCoroutine { next ->
+    evaluateJavascript(script) { json -> next.resume(JSONTokener(json.orEmpty().ifEmpty { "null" }).nextValue().takeIf { it != org.json.JSONObject.NULL }) }
 }
 
-/** Back, Forward, Bookmark and Library, as in the mockup's Clean Web screen, Downloads and Books. */
-@Composable
-private fun BottomBar(
-    canGoBack: Boolean,
-    canGoForward: Boolean,
-    canBookmark: Boolean,
-    bookmarked: Boolean,
-    onBack: () -> Unit,
-    onForward: () -> Unit,
-    onBookmark: () -> Unit,
-    onLibrary: () -> Unit,
-    onDownloads: () -> Unit,
-    onBooks: () -> Unit,
-) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        IconButton(onClick = onBack, enabled = canGoBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-        }
-        IconButton(onClick = onForward, enabled = canGoForward) {
-            Icon(painterResource(R.drawable.ic_arrow_forward), contentDescription = "Forward")
-        }
-        IconButton(onClick = onBookmark, enabled = canBookmark) {
-            Icon(
-                painterResource(if (bookmarked) R.drawable.ic_bookmark else R.drawable.ic_bookmark_border),
-                contentDescription = if (bookmarked) "Remove bookmark" else "Bookmark this page",
-            )
-        }
-        IconButton(onClick = onLibrary) {
-            Icon(painterResource(R.drawable.ic_library), contentDescription = "Library")
-        }
-        IconButton(onClick = onDownloads) {
-            Icon(painterResource(R.drawable.ic_offline_pin), contentDescription = "Downloads")
-        }
-        IconButton(onClick = onBooks) {
-            Icon(painterResource(R.drawable.ic_book), contentDescription = "Books")
-        }
-    }
-}
+private const val HTML_SCRIPT = "document.documentElement.outerHTML"
 
-/**
- * Adds https:// when the user types a bare host. Anything that doesn't look like an
- * address, such as words with spaces or no dot, is searched with [engine] instead.
- */
-internal fun toUrl(address: String, engine: SearchEngine): String {
-    val trimmed = address.trim()
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) return trimmed
-    val host = trimmed.substringBefore('/')
-    val looksLikeAddress = trimmed.none { it.isWhitespace() } && host.contains('.') && !host.startsWith('.') && !host.endsWith('.')
-    return if (looksLikeAddress) "https://$trimmed" else engine.searchUrl + URLEncoder.encode(trimmed, "UTF-8")
+/** Deletes what the web browser of version 6 and earlier kept: the recent sites with their icons, and incognito tabs' cookies. */
+private fun removeOldBrowsing(context: Context) {
+    context.deleteSharedPreferences("recent_sites")
+    File(context.filesDir, "site-icons").deleteRecursively()
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) runCatching { ProfileStore.getInstance().deleteProfile("incognito") }
 }
 
 /** Removes [view] from the screen and frees it. */
@@ -1035,11 +1059,13 @@ private fun destroyWebView(view: WebView) {
  */
 private const val MAX_LIVE_TABS = 3
 
-private val INCOGNITO_BAR = Color(0xFF3C4043)
-
 /** Up to 4 seconds of retries after a page load, for chapter text rendered by script. */
 private const val LOAD_RETRIES = 8
 private const val RETRY_DELAY_MS = 500L
+private const val SAVE_DELAY_MS = 500L
+
+/** How long after a page opens it is looked at again, for sites that draw their pages with script. */
+private const val INSPECT_DELAY_MS = 2_500L
 
 /** WebView's user agent without the "; wv" and "Version/4.0" marks that tell sites it is an in-app browser. */
 internal fun chromeUserAgent(webViewAgent: String): String =

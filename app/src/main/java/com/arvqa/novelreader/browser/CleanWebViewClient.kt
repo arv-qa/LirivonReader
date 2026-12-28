@@ -27,7 +27,7 @@ open class CleanWebViewClient(
     @Volatile
     var filtering = true
 
-    /** Logs what the page does. Replaced in an incognito tab, which leaves nothing in the log. */
+    /** Logs what the page does. The downloader replaces it, as it logs how each chapter went. */
     var log: (String) -> Unit = SessionLog::log
 
     private var startedAt = 0L
@@ -69,7 +69,7 @@ open class CleanWebViewClient(
     /** Whether the current top-frame navigation, including its redirects, came from the user. */
     private var navigationFromUser = false
 
-    /** Call before loading an address the user typed. */
+    /** Call before loading an address the user chose in the app. */
     fun userNavigated() {
         navigationFromUser = true
     }

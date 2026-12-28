@@ -4,17 +4,19 @@ import android.os.Bundle
 import android.webkit.WebView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.ScriptHandler
-import com.arvqa.novelreader.feedback.SessionLog
+import com.arvqa.novelreader.novels.Listed
+import kotlinx.coroutines.Job
 
 /**
- * One browser tab. Its [webView] is null until the tab is shown, and again after it is
+ * One tab of web pages. Its [webView] is null until the tab is shown, and again after it is
  * unloaded to save memory; [savedState] then keeps its Back and Forward list to reload from.
- * An [incognito] tab's pages use their own cookies and storage, and leave no history.
+ * A [plain] tab shows a page for Books, with no novel and none of the reading controls.
  */
-class Tab(url: String = "", val incognito: Boolean = false) {
+class Tab(url: String = "", val plain: Boolean = false) {
     var url by mutableStateOf(url)
     var title by mutableStateOf<String?>(null)
     var mode by mutableStateOf(BrowseMode.Normal)
@@ -35,11 +37,28 @@ class Tab(url: String = "", val incognito: Boolean = false) {
     /** Opens Reader Mode when the page that is loading has finished. */
     var readAfterLoad = false
 
-    /** Logs what happens in this tab, unless it is [incognito], which leaves nothing on the phone. */
-    fun log(message: String) {
-        if (!incognito) SessionLog.log(message)
-    }
+    /** The id of the shelved novel being read in this tab. Pages it doesn't list leave it as it is. */
+    var novelId by mutableStateOf<Long?>(null)
+
+    /** The chapter the tab shows, when a shelved novel lists its page, and how far down it is. */
+    var listed by mutableStateOf<Listed?>(null)
+    var percent by mutableFloatStateOf(0f)
+
+    /** The novel whose page the tab shows, when it isn't the one being read. */
+    var other by mutableStateOf<OtherNovel?>(null)
+
+    /** Scrolls to the reader's place when the page that is loading has finished. Until then the place isn't saved. */
+    var resume = true
+
+    /** Waits for scrolling to settle, to save the place. */
+    var saving: Job? = null
+
+    /** The last unlisted chapter that the novel's list was read again for. */
+    var refreshedFor: String? = null
 }
+
+/** Another novel's page: its index, or a chapter when [chapter]. [shelfId] is the novel's id when it is on the shelf. */
+class OtherNovel(val title: String, val shelfId: Long?, val chapter: Boolean)
 
 /**
  * The open tabs in the order they were opened, and the selected one. Always holds at least

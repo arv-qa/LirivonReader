@@ -11,6 +11,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 /** What the reader last asked of a novel's download. A crash or restart never changes it. */
@@ -29,6 +31,11 @@ enum class SampleResult { NotTested, Passed, Failed }
  * A novel in the offline library: the chapter list found at [indexUrl], normalized with
  * [normalizeUrl]. [report] is its last feasibility report as JSON, made at [checkedAt].
  * [pauseReason] says why a download stopped by itself, such as a sign-in page.
+ * The Web Novels shelf shows the ones [onShelf]: the rest were only checked for a download.
+ * [placeUrl] is the chapter the reader stopped in, normalized too, [placeMode] the
+ * [com.arvqa.novelreader.browser.BrowseMode] name it was read in, [placeText] the text that was
+ * at the top, or null for the chapter's start, [placePercent] how far through the chapter that is
+ * (0 to 1), and [readAt] when. [status] is a [com.arvqa.novelreader.library.ReadingStatus] name.
  */
 @Entity(tableName = "offline_novel", indices = [Index("index_url", unique = true)])
 data class OfflineNovel(
@@ -41,7 +48,24 @@ data class OfflineNovel(
     val report: String? = null,
     @ColumnInfo(name = "checked_at") val checkedAt: Long? = null,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
+    @ColumnInfo(name = "on_shelf", defaultValue = "0") val onShelf: Boolean = false,
+    val status: String? = null,
+    @ColumnInfo(name = "place_url") val placeUrl: String? = null,
+    @ColumnInfo(name = "place_title") val placeTitle: String? = null,
+    @ColumnInfo(name = "place_mode") val placeMode: String? = null,
+    @ColumnInfo(name = "place_text") val placeText: String? = null,
+    @ColumnInfo(name = "place_percent", defaultValue = "0") val placePercent: Float = 0f,
+    @ColumnInfo(name = "read_at") val readAt: Long? = null,
 )
+
+/** Puts the novels downloaded before version 7 on the shelf. Ones only checked for a download stay off it. */
+class ShelveDownloads : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) = db.execSQL(SHELVE_DOWNLOADS)
+}
+
+internal const val SHELVE_DOWNLOADS =
+    "UPDATE offline_novel SET on_shelf = 1 WHERE intent <> 'None' OR EXISTS " +
+        "(SELECT 1 FROM offline_chapter c WHERE c.novel_id = offline_novel.id AND c.state <> 'Skipped')"
 
 /**
  * One chapter of an [OfflineNovel], in the list's order. [url] is normalized with
@@ -75,8 +99,20 @@ data class OfflineChapter(
     val parts: String? = null,
 )
 
-/** A novel with how many chapters its list has ([total]) and how many of them are saved, failed and still to download. */
-data class NovelCounts(@Embedded val novel: OfflineNovel, val total: Int, val verified: Int, val failed: Int, val waiting: Int)
+/**
+ * A novel with how many chapters its list has ([total]) and how many of them are saved, failed
+ * and still to download, and the size of the saved ones. [number] is the reader's chapter,
+ * counted from 1 in the list, or 0 when there is none or the list lacks it.
+ */
+data class NovelCounts(
+    @Embedded val novel: OfflineNovel,
+    val total: Int,
+    val verified: Int,
+    val failed: Int,
+    val waiting: Int,
+    val bytes: Long,
+    val number: Int,
+)
 
 /** Apart from the flows, these read and write the database on the calling thread, so call them off the main thread. */
 @Dao
@@ -109,7 +145,9 @@ interface OfflineDao {
         "SELECT n.*, COUNT(c.id) AS total, " +
             "COALESCE(SUM(c.state = 'Verified'), 0) AS verified, " +
             "COALESCE(SUM(c.state = 'Failed'), 0) AS failed, " +
-            "COALESCE(SUM(c.state IN ('Pending', 'Downloading', 'Validating')), 0) AS waiting " +
+            "COALESCE(SUM(c.state IN ('Pending', 'Downloading', 'Validating')), 0) AS waiting, " +
+            "COALESCE(SUM(c.bytes), 0) AS bytes, " +
+            "COALESCE(SUM(c.list_order <= (SELECT p.list_order FROM offline_chapter p WHERE p.novel_id = n.id AND p.url = n.place_url)), 0) AS number " +
             "FROM offline_novel n LEFT JOIN offline_chapter c ON c.novel_id = n.id AND c.discovery = 'Discovered' " +
             "GROUP BY n.id ORDER BY n.id DESC",
     )
@@ -176,4 +214,57 @@ interface OfflineDao {
             "ORDER BY list_order LIMIT 1",
     )
     fun next(novelId: Long, listOrder: Int): String?
+
+    /** The novel on the shelf whose chapter list holds [url], or where the reader stopped at [url]. */
+    @Query(
+        "SELECT * FROM offline_novel WHERE on_shelf = 1 AND (place_url = :url OR id = " +
+            "(SELECT novel_id FROM offline_chapter WHERE url = :url AND discovery = 'Discovered')) ORDER BY place_url = :url LIMIT 1",
+    )
+    fun novelWith(url: String): OfflineNovel?
+
+    /** How many chapters the novel's list has up to and including [url]; 0 when it isn't listed. */
+    @Query(
+        "SELECT COUNT(*) FROM offline_chapter c JOIN offline_chapter here ON here.url = :url AND here.novel_id = :novelId " +
+            "WHERE c.novel_id = :novelId AND c.discovery = 'Discovered' AND c.list_order <= here.list_order",
+    )
+    fun numberOf(novelId: Long, url: String): Int
+
+    @Query("UPDATE offline_novel SET on_shelf = 1 WHERE id = :id")
+    fun shelve(id: Long)
+
+    @Query("UPDATE offline_novel SET title = :title WHERE id = :id")
+    fun setTitle(id: Long, title: String)
+
+    @Query("UPDATE offline_novel SET status = :status WHERE id = :id")
+    fun setStatus(id: Long, status: String)
+
+    /** Changes only where the reader stopped, so it can't undo a download's change to the row. */
+    @Query(
+        "UPDATE offline_novel SET place_url = :url, place_title = :title, place_mode = :mode, place_text = :text, " +
+            "place_percent = :percent, read_at = :now WHERE id = :id",
+    )
+    fun setPlace(id: Long, url: String, title: String?, mode: String, text: String?, percent: Float, now: Long)
+
+    @Query("SELECT * FROM offline_novel WHERE on_shelf = 1")
+    fun shelved(): List<OfflineNovel>
+
+    /** The chapter of the novel last read in Reader Mode. */
+    @Query(
+        "SELECT p.* FROM chapter_progress p JOIN offline_chapter c ON c.url = p.chapter_url " +
+            "WHERE c.novel_id = :id ORDER BY p.updated_at DESC LIMIT 1",
+    )
+    fun lastRead(id: Long): ChapterProgress?
+
+    @Query("SELECT status FROM novel_status WHERE site_domain = :siteDomain AND novel_title = :novelTitle")
+    fun statusOf(siteDomain: String, novelTitle: String): String?
+
+    /** Forgets the novel's saved chapters and the ones waiting; their files are deleted apart. */
+    @Query(
+        "UPDATE offline_chapter SET state = 'Skipped', sha256 = NULL, bytes = NULL, verified_at = NULL, error = NULL, attempts = 0 " +
+            "WHERE novel_id = :novelId",
+    )
+    fun forgetSaved(novelId: Long)
+
+    @Query("DELETE FROM chapter_progress WHERE chapter_url IN (SELECT url FROM offline_chapter WHERE novel_id = :novelId)")
+    fun forgetProgress(novelId: Long)
 }
