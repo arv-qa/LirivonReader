@@ -95,7 +95,8 @@ import org.json.JSONTokener
 
 /**
  * The Web Novels section: the shelf, and the web pages of its novels in tabs underneath it,
- * with Reader Mode drawn over both. The page area waits until [filterEngine] has loaded.
+ * with Reader Mode drawn over both. The first page asks for [filterEngine] with [onNeedFilters],
+ * and the page area waits until it has loaded.
  * A site opens in the mode last chosen for it with the mode buttons. Each tab has its own
  * WebView; the page area shows the selected tab's. [downloads] is the offline library of whole
  * novels, and [shelf] the same novels with the reader's place in each. [onBooks] opens the Books
@@ -108,6 +109,7 @@ import org.json.JSONTokener
 @Composable
 fun BrowserScreen(
     filterEngine: FilterEngine?,
+    onNeedFilters: () -> Unit,
     database: AppDatabase,
     settings: Settings,
     downloads: Downloads,
@@ -720,13 +722,16 @@ fun BrowserScreen(
 
     // Only the selected tab's page runs, and only while it shows. The others pause, and all but the most recently
     // shown are unloaded, to keep memory low on the reference phones.
-    LaunchedEffect(filterEngine, selectedTab, shown) {
+    // A tab has no page, and needs no filters, until it has an address, as when the app opens for a book.
+    val hasPage = pageUrl.isNotEmpty()
+    LaunchedEffect(filterEngine, selectedTab, shown, hasPage) {
+        if (hasPage) onNeedFilters()
         val engine = filterEngine ?: return@LaunchedEffect
         if (!settings.browsingRemoved) {
             removeOldBrowsing(context)
             settings.browsingRemoved = true
         }
-        if (selectedTab.webView == null) createWebView(selectedTab, engine)
+        if (hasPage && selectedTab.webView == null) createWebView(selectedTab, engine)
         tabs.recent.forEach { if (it === selectedTab && shown) it.webView?.onResume() else it.webView?.onPause() }
         tabs.recent.filter { it.webView != null }.drop(MAX_LIVE_TABS).forEach(::unload)
     }

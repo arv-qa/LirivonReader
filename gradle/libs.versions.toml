@@ -9,7 +9,6 @@ junit = "4.13.2"
 robolectric = "4.18.1"
 ksp = "2.3.16"
 room = "2.8.5"
-work = "2.12.0"
 readium = "3.4.0"
 fragment = "1.9.2"
 desugar = "2.1.5"
@@ -24,7 +23,6 @@ junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
-androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 readium-shared = { module = "org.readium.kotlin-toolkit:readium-shared", version.ref = "readium" }
 readium-streamer = { module = "org.readium.kotlin-toolkit:readium-streamer", version.ref = "readium" }

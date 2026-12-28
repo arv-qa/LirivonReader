@@ -4,58 +4,71 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequest
-import androidx.work.WorkManager
-import androidx.work.Worker
-import androidx.work.WorkerParameters
+import android.os.Build
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.feedback.SessionLog
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 private const val CHANNEL = "updates"
+private const val JOB = 1
 
 /** Checks GitHub once a day, when online and the battery isn't low, and notifies about a newer release once. */
-class UpdateWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+class UpdateJob : JobService() {
 
-    override fun doWork(): Result {
-        val prefs = updatePrefs(applicationContext)
+    override fun onStartJob(params: JobParameters): Boolean {
+        thread(name = "update-check") {
+            try {
+                check()
+            } catch (e: Exception) {
+                SessionLog.log("Update check failed: ${e.javaClass.simpleName}: ${e.message}", e)
+            }
+            jobFinished(params, false)
+        }
+        return true
+    }
+
+    /** Android ended the job early, so it runs it again later. */
+    override fun onStopJob(params: JobParameters): Boolean = true
+
+    private fun check() {
+        val prefs = updatePrefs(this)
         val (release, etag) = try {
             latestRelease(prefs.getString("etag", null))
         } catch (e: IOException) {
             SessionLog.log("Update check failed: ${e.javaClass.simpleName}: ${e.message}", e)
             null
-        } ?: return Result.success() // Unchanged since the last check, or offline: try again tomorrow.
-        val current = applicationContext.packageManager
-            .getPackageInfo(applicationContext.packageName, 0).versionName.orEmpty()
+        } ?: return // Unchanged since the last check, or offline: try again tomorrow.
+        val current = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
         SessionLog.log("Update check: latest is ${release.tag}")
         if (isNewer(release.tag, current) && prefs.getString("notified", null) != release.tag) {
             notify(release)
             prefs.edit().putString("notified", release.tag).apply()
         }
         prefs.edit().putString("etag", etag).apply()
-        return Result.success()
     }
 
     private fun notify(release: Release) {
-        val context = applicationContext
-        val manager = context.getSystemService(NotificationManager::class.java)
+        val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT)
         )
         val download = PendingIntent.getActivity(
-            context, 0,
+            this, 0,
             Intent(Intent.ACTION_VIEW, Uri.parse(release.downloadUrl)),
             PendingIntent.FLAG_IMMUTABLE,
         )
         val notes = plainNotes(release.notes)
-        val notification = Notification.Builder(context, CHANNEL)
+        val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_reader_mode)
             .setContentTitle("NovelReader ${release.tag} is available")
             .setContentText("Tap to download")
@@ -68,15 +81,21 @@ class UpdateWorker(context: Context, params: WorkerParameters) : Worker(context,
 
     companion object {
         fun schedule(context: Context) {
-            val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .setRequiresBatteryNotLow(true)
-                .build()
-            val request = PeriodicWorkRequest.Builder(UpdateWorker::class.java, 1, TimeUnit.DAYS)
-                .setConstraints(constraints)
-                .build()
-            WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork("update-check", ExistingPeriodicWorkPolicy.KEEP, request)
+            val jobs = context.getSystemService(JobScheduler::class.java)
+            val job = ComponentName(context, UpdateJob::class.java)
+            // Scheduling it again would start the day over.
+            if (jobs.getPendingJob(JOB)?.service == job) return
+            // Versions before this one used WorkManager, which kept its own jobs and files.
+            if (Build.VERSION.SDK_INT >= 34) jobs.cancelInAllNamespaces() else jobs.cancelAll()
+            context.noBackupFilesDir.listFiles().orEmpty().filter { it.name.startsWith("androidx.work.") }.forEach { it.delete() }
+            jobs.schedule(
+                JobInfo.Builder(JOB, job)
+                    .setPeriodic(TimeUnit.DAYS.toMillis(1))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setRequiresBatteryNotLow(true)
+                    .setPersisted(true)
+                    .build(),
+            )
         }
     }
 }

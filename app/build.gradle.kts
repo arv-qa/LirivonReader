@@ -53,6 +53,17 @@ android {
         compose = true
     }
 
+    androidResources {
+        // Readium's comic player, and fonts the app doesn't offer.
+        ignoreAssetsPatterns += listOf("!divinaPlayer.js", "!AccessibleDfA.otf", "!iAWriterDuospace-Regular.ttf", "!OpenDyslexic-Regular.otf")
+    }
+
+    // Makes the download about half the size. The app takes a little more space once installed.
+    packaging {
+        dex.useLegacyPackaging = true
+        jniLibs.useLegacyPackaging = true
+    }
+
     testOptions {
         // Unit tests run without Android, and Readium's themes ask it for colours as they load.
         unitTests.isReturnDefaultValues = true
@@ -75,11 +86,11 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.fragment)
-    implementation(libs.readium.shared)
-    implementation(libs.readium.streamer)
-    implementation(libs.readium.navigator)
+    // Readium has one call into kotlin-reflect, which it never reaches, and the library adds 1 MB.
+    implementation(libs.readium.shared) { exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect") }
+    implementation(libs.readium.streamer) { exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect") }
+    implementation(libs.readium.navigator) { exclude(group = "org.jetbrains.kotlin", module = "kotlin-reflect") }
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
