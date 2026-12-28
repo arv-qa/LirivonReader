@@ -6,8 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.arvqa.novelreader.NovelReaderApp
+import com.arvqa.novelreader.data.Discovery
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.data.isFollowed
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.feedback.SessionLog
@@ -46,7 +48,8 @@ class Downloads(private val app: NovelReaderApp) {
     /**
      * Reads the chapter list at [indexUrl] and tries a few of its chapters, then keeps the
      * report and the list. A novel checked before is checked only when asked [again],
-     * which also finds its new chapters.
+     * which also finds its new chapters. For a novel without an index, the
+     * chapters listed so far are tried.
      */
     fun check(indexUrl: String, again: Boolean) {
         val key = normalizeUrl(indexUrl)
@@ -55,7 +58,9 @@ class Downloads(private val app: NovelReaderApp) {
         thread(name = "feasibility") {
             try {
                 if (again || dao.novelAt(key)?.report == null) {
-                    val check = checkFeasibility(indexUrl, load, fetcher)
+                    val followed = dao.novelAt(key)?.takeIf(dao::isFollowed)
+                    if (followed != null && again) app.shelf.refresh(followed.id)
+                    val check = if (followed == null) checkFeasibility(indexUrl, load, fetcher) else checkChapters(listedSoFar(followed.id), fetcher)
                     val now = System.currentTimeMillis()
                     app.database.runInTransaction {
                         val id = dao.novelAt(key)?.id
@@ -77,6 +82,11 @@ class Downloads(private val app: NovelReaderApp) {
                 checking = null
             }
         }
+    }
+
+    private fun listedSoFar(id: Long): Discovered {
+        val rows = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
+        return Discovered(rows.map { ChapterLink(it.url, it.title.orEmpty()) }, pages = 0, stop = null, duplicates = 0, invalid = 0, problem = null)
     }
 
     /** Queues the chapters of novel [id] from [from] to [to] in the list's order and starts downloading. */

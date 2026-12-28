@@ -7,6 +7,7 @@ import com.arvqa.novelreader.extract.MAX_PAGE_CHARS
 import com.arvqa.novelreader.offline.ChapterIndex
 import com.arvqa.novelreader.offline.MIN_CHAPTERS
 import com.arvqa.novelreader.offline.isContinuation
+import com.arvqa.novelreader.offline.listTitle
 import java.net.URI
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -16,8 +17,13 @@ sealed interface PageKind {
     /** A page that lists a novel's chapters: a novel's index. */
     class Index(val title: String, val chapters: List<String>) : PageKind
 
-    /** A chapter. [index] is the address of its novel's index, when the page links to one; [near] are the chapters beside it. */
-    class Chapter(val title: String, val index: String?, val near: List<String>) : PageKind
+    /**
+     * A chapter named [name] of the novel [title]. [index] is the address of its novel's index, when the
+     * page links to one; [prev] and [next] are the chapters beside it.
+     */
+    class Chapter(val title: String, val name: String, val index: String?, val prev: String?, val next: String?) : PageKind {
+        val near get() = listOfNotNull(prev, next)
+    }
 
     data object Other : PageKind
 }
@@ -32,7 +38,10 @@ fun pageKind(html: String, url: String): PageKind {
     if (chapterLike) {
         val chapter = (ChapterExtractor.extract(html, url) as? ExtractionResult.Success)?.chapter
         if (chapter != null) {
-            return PageKind.Chapter(novelOfChapter(doc), ChapterIndex.indexOf(html, url), listOfNotNull(chapter.prevUrl, chapter.nextUrl).map(::normalizeUrl))
+            val name = listTitle(chapter.chapterTitle).ifEmpty { doc.title().split(SEPARATOR).firstOrNull { CHAPTER.containsMatchIn(it) }.orEmpty().trim() }
+            return PageKind.Chapter(
+                novelOfChapter(doc), name, ChapterIndex.indexOf(html, url), chapter.prevUrl?.let(::normalizeUrl), chapter.nextUrl?.let(::normalizeUrl),
+            )
         }
     }
     val chapters = ChapterIndex.read(html, url).chapters.filter { !it.offSite }
@@ -44,7 +53,7 @@ fun belongsTo(page: PageKind.Chapter, url: String, indexUrl: String, placeUrl: S
     page.index == indexUrl || page.near.any { it == placeUrl || isChapter(it) } ||
         placeUrl != null && isContinuation(placeUrl, normalizeUrl(url), isChapter)
 
-private val CHAPTER = Regex("(chapter|episode|\\bch|\\bep)[\\s._-]*\\d|第.{1,8}[章话話回节節]", RegexOption.IGNORE_CASE)
+internal val CHAPTER = Regex("(chapter|episode|\\bch|\\bep)[\\s._-]*\\d|第.{1,8}[章话話回节節]", RegexOption.IGNORE_CASE)
 private val SEPARATOR = Regex("\\s+[|–—:·»-]+\\s+")
 
 internal fun novelTitle(html: String): String = novelTitle(Jsoup.parse(html))

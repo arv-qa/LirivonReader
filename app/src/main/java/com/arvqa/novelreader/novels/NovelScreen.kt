@@ -51,6 +51,7 @@ import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.ChapterState
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
+import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.offline.megabytes
 import java.util.Locale
@@ -61,7 +62,7 @@ import kotlinx.coroutines.withContext
 /**
  * The page of novel [id]: where the reader is, its index and its chapters. [onContinue] goes on
  * where they stopped, [onChapter] opens a chapter and [onMore] offers it in a new tab, [onIndex]
- * opens the index web page, [onDownload] the download of its chapters. [onDeleteSaved] deletes
+ * opens the index web page, [onAddIndex] asks for the index of a novel that has none, [onDownload] the download of its chapters. [onDeleteSaved] deletes
  * the saved chapters, and [onRemove] takes the novel off the shelf.
  */
 @Composable
@@ -73,6 +74,7 @@ fun NovelScreen(
     onChapter: (OfflineChapter) -> Unit,
     onMore: (url: String) -> Unit,
     onIndex: (url: String) -> Unit,
+    onAddIndex: (OfflineNovel) -> Unit,
     onDownload: (indexUrl: String) -> Unit,
     onDeleteSaved: () -> Unit,
     onRemove: () -> Unit,
@@ -93,7 +95,10 @@ fun NovelScreen(
         scope.launch {
             val added = withContext(Dispatchers.IO) { runCatching { shelf.refresh(id) }.getOrNull() }
             val message = when (added) {
-                null -> "The index couldn't be read. Tap Open index to see why."
+                null ->
+                    if (counts?.followed == true) "The last chapter couldn't be loaded. Open it to see why."
+                    else "The index couldn't be read. Tap Open index to see why."
+                MAX_NEW_CHAPTERS -> "$added new chapters. There may be more."
                 0 -> "No new chapters"
                 1 -> "1 new chapter"
                 else -> "$added new chapters"
@@ -121,7 +126,7 @@ fun NovelScreen(
                         if (placeUrl != null) onContinue(item) else if (first != null) onChapter(first)
                     },
                     canContinue = placeUrl != null || !chapters.isNullOrEmpty(),
-                    onIndex = { onIndex(counts.novel.indexUrl) },
+                    onIndex = { if (counts.followed) onAddIndex(counts.novel) else onIndex(counts.novel.indexUrl) },
                     onDownload = { onDownload(counts.novel.indexUrl) },
                     onCheck = ::checkForNew,
                 )
@@ -215,7 +220,7 @@ private fun Head(
             Text(
                 when {
                     counts.novel.placeUrl == null -> "Start reading"
-                    counts.number > 0 -> "Continue chapter ${counts.number}"
+                    counts.number > 0 && !counts.followed -> "Continue chapter ${counts.number}"
                     else -> "Continue"
                 },
             )
@@ -223,7 +228,7 @@ private fun Head(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             OutlinedButton(onClick = onIndex, modifier = Modifier.weight(1f)) {
                 Icon(painterResource(R.drawable.ic_view_list), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
-                Text("Open index")
+                Text(if (counts.followed) "Add index" else "Open index")
             }
             OutlinedButton(onClick = onDownload, modifier = Modifier.weight(1f)) {
                 Icon(painterResource(R.drawable.ic_download), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
@@ -232,7 +237,15 @@ private fun Head(
         }
         val total = "%,d".format(Locale.US, counts.total)
         val saved = if (counts.verified > 0) " · ${counts.verified} saved · ${megabytes(counts.bytes)} on your phone" else ""
-        Text("$total chapters$saved", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+        val soFar = if (counts.followed) " so far" else ""
+        Text("$total ${if (counts.total == 1) "chapter" else "chapters"}$soFar$saved", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
+        if (counts.followed) {
+            Text(
+                "This novel's index couldn't be read. The list grows as you read, and a download follows Next to the end.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
     }
     HorizontalDivider()
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {

@@ -19,6 +19,13 @@ class FakeSite {
     /** A chapter page with enough text to read as a chapter, and [extra] at the end of its body. */
     fun chapter(url: String, title: String, extra: String = "") = put(url, chapterHtml(title, extra))
 
+    /** Chapters [numbers] of the novel, each linking to the ones beside it that are there, and [extra]. */
+    fun linked(numbers: IntRange, extra: String = "") = numbers.forEach { n ->
+        val prev = if (n > numbers.first) "<a href='/lantern/chapter-${n - 1}'>Previous</a>" else ""
+        val next = if (n < numbers.last) "<a href='/lantern/chapter-${n + 1}'>Next</a>" else ""
+        chapter(chapterUrl(n), "Chapter $n", "$prev$next$extra")
+    }
+
     companion object {
         const val SITE = "https://novels.example"
 
