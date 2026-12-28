@@ -148,6 +148,12 @@ open class MainActivity : FragmentActivity() {
         }
     }
 
+    /** Incognito mode closes once normal mode is on screen, so Back and the recent apps can't return to it. */
+    override fun onResume() {
+        super.onResume()
+        if (!(application as NovelReaderApp).incognito) IncognitoActivity.close(this)
+    }
+
     /** Leaving the app saves a backup, so a recent one is there when it is needed. The backups' folder is open to other apps, so not in incognito mode. */
     override fun onStop() {
         super.onStop()

@@ -27,7 +27,6 @@ import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
-import com.arvqa.novelreader.incognito.IncognitoActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -180,7 +179,7 @@ open class ReadAloudService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Read aloud", NotificationManager.IMPORTANCE_LOW))
         // The launcher's intent brings the app back as it was, rather than opening a second copy.
-        val home = if (incognito) Intent(this, IncognitoActivity::class.java) else Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val home = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val open = PendingIntent.getActivity(this, 0, home, PendingIntent.FLAG_IMMUTABLE)
         val toggle = if (ReadAloud.playing) {
             Notification.Action.Builder(null, "Pause", action(ACTION_PAUSE)).build()
@@ -193,7 +192,7 @@ open class ReadAloudService : Service() {
             .setSmallIcon(R.drawable.ic_reader_mode)
             .setContentTitle(chapter?.chapterTitle ?: "Reading aloud")
             .setContentText(chapter?.novelTitle)
-            .setContentIntent(open)
+            .setContentIntent(open.takeUnless { incognito }) // Only the menu opens incognito mode.
             .setOngoing(true)
             .addAction(toggle)
             .addAction(Notification.Action.Builder(null, "Stop", action(ACTION_STOP)).build())
