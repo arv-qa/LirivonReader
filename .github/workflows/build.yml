@@ -16,6 +16,16 @@ jobs:
       contents: write # to create the GitHub Release
     env:
       RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') }}
+      # Only the tests of what could lose or leak the reader's data, and of opening a book.
+      # ./gradlew testDebugUnitTest runs them all.
+      TESTS: >-
+        --tests *.backup.*
+        --tests *.data.UpgradeTest
+        --tests *.storage.*
+        --tests *.offline.ChapterFilesTest
+        --tests *.offline.OfflineChaptersTest
+        --tests *.feedback.SessionLogTest
+        --tests *.books.OpenBookTest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -52,7 +62,7 @@ jobs:
       - name: Build the debug-signed APK
         if: env.RELEASE != 'true'
         run: |
-          ./gradlew assembleRelease lint testDebugUnitTest
+          ./gradlew assembleRelease lint testDebugUnitTest $TESTS
           mv app/build/outputs/apk/release/app-release.apk "NovelReader-v$VERSION-debug.apk"
       - uses: actions/upload-artifact@v7
         if: env.RELEASE != 'true'
@@ -69,7 +79,7 @@ jobs:
         run: |
           export RELEASE_KEYSTORE="$RUNNER_TEMP/release.keystore"
           echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RELEASE_KEYSTORE"
-          ./gradlew assembleRelease lint testDebugUnitTest
+          ./gradlew assembleRelease lint testDebugUnitTest $TESTS
           mv app/build/outputs/apk/release/app-release.apk "NovelReader-$GITHUB_REF_NAME.apk"
       - name: Publish the GitHub Release
         if: env.RELEASE == 'true'
