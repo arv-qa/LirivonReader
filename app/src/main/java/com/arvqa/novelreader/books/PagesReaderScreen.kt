@@ -236,6 +236,7 @@ fun PagesReaderScreen(
                     returnTo = null
                 },
                 contents = if (part == null) "Bookmarks" else "Contents",
+                direction = direction,
             )
         }
     }
