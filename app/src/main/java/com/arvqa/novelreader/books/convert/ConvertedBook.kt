@@ -4,6 +4,7 @@ import java.io.OutputStream
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Entities
 
 /** Text longer than this, unpacked, is refused, as it has to fit in memory. */
@@ -95,7 +96,9 @@ private fun contentsPage(contents: List<ConvertedBook.Heading>) = buildString {
     append("</nav></body></html>")
 }
 
-internal fun escaped(text: String): String = Entities.escape(text).replace("\"", "&quot;")
+/** [text] for a page or an attribute, without HTML's own names such as &nbsp;, which XML doesn't know. */
+internal fun escaped(text: String): String =
+    Entities.escape(text, Document.OutputSettings().escapeMode(Entities.EscapeMode.xhtml)).replace("\"", "&quot;")
 
 /** The type of the picture or font in [start], its first bytes, with its file name ending, or null for another kind. */
 internal fun typeOf(start: ByteArray): Pair<String, String>? {

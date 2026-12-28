@@ -59,7 +59,7 @@ internal val BOOK_TYPES = listOf(
     "application/x-fictionbook+xml", "application/x-fictionbook", "application/vnd.comicbook+zip", "application/x-cbz",
 )
 
-private val BOOK_ENDINGS = listOf(".epub", ".pdf", ".mobi", ".prc", ".azw", ".azw3", ".fb2", ".fb2.zip", ".cbz")
+private val BOOK_ENDINGS = listOf(".epub", ".pdf", ".mobi", ".prc", ".azw", ".azw3", ".kfx", ".azw8", ".fb2", ".fb2.zip", ".cbz")
 
 internal fun isBookName(name: String): Boolean = BOOK_ENDINGS.any { name.endsWith(it, ignoreCase = true) }
 
