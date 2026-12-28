@@ -54,6 +54,9 @@ sealed interface OpenResult {
     /** A book of pictures of pages. */
     class Pages(val book: PageBook) : OpenResult
 
+    /** A comic with a file for each chapter. */
+    class Chapters(val comic: ComicFolder) : OpenResult
+
     /** A password is needed, or the one given is wrong. */
     data object NeedsPassword : OpenResult
 
@@ -103,6 +106,29 @@ suspend fun openBook(
             openEpub(context, Uri.fromFile(converted), mayOpenProtected)
         }
     }
+}
+
+/** Whether the file at [uri] is a comic, or null when it can't be read. */
+internal suspend fun isComic(context: Context, uri: Uri): Boolean? = withContext(Dispatchers.IO) {
+    // Another app reads the file for us, and may fail in any way.
+    runCatching {
+        if (context.contentResolver.openInputStream(uri)!!.use { firstBytes(it, 2) } != "PK") return@runCatching false
+        val zip = zipAt(context, uri) ?: return@runCatching null
+        val kind = kindOf(zip.entries)
+        zip.close()
+        kind == BookKind.Comic
+    }.getOrNull()
+}
+
+/** The comic in the file at [uri], or null when there is none that can be read. */
+internal suspend fun comicAt(context: Context, uri: Uri): ComicBook? = withContext(Dispatchers.IO) {
+    runCatching {
+        val zip = zipAt(context, uri) ?: return@runCatching null
+        val pictures = comicPages(zip.entries)
+        if (pictures.isNotEmpty()) return@runCatching ComicBook(zip, pictures)
+        zip.close()
+        null
+    }.getOrNull()
 }
 
 private const val NOT_CHOSEN = "You chose not to add it"

@@ -2,6 +2,8 @@ package com.arvqa.novelreader.books
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
+import android.graphics.Rect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,7 +26,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntSize
 import com.arvqa.novelreader.R
+import java.io.IOException
 import org.readium.r2.shared.util.resource.Resource
 
 private const val MAX_PICTURE_BYTES = 30L * 1024 * 1024
@@ -41,6 +45,49 @@ internal suspend fun picture(file: Resource, width: Int): Bitmap? {
     options.inJustDecodeBounds = false
     options.inSampleSize = Integer.highestOneBit(maxOf(options.outWidth / width, options.outHeight / (width * 2), 1))
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+}
+
+/** How large the picture in [file] is, or null when it isn't one. */
+internal suspend fun pictureSize(file: Resource): IntSize? {
+    fun sizeIn(bytes: ByteArray): IntSize? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        return if (options.outWidth > 0 && options.outHeight > 0) IntSize(options.outWidth, options.outHeight) else null
+    }
+    // The start of the file nearly always says it.
+    file.read(0L until 64 * 1024).getOrNull()?.let(::sizeIn)?.let { return it }
+    if ((file.length().getOrNull() ?: return null) > MAX_PICTURE_BYTES) return null
+    return file.read().getOrNull()?.let(::sizeIn)
+}
+
+/** A picture to cut strips from, as webtoons have pictures too tall to draw at once. */
+internal class Strips private constructor(private val picture: BitmapRegionDecoder?, private val whole: Bitmap?, private val height: Int) {
+    /** The [rows] rows from [top] on, made smaller while they stay at least [width] wide. */
+    fun cut(top: Int, rows: Int, width: Int): Bitmap? {
+        if (picture != null) {
+            val options = BitmapFactory.Options().apply { inSampleSize = Integer.highestOneBit(maxOf(picture.width / width, 1)) }
+            return picture.decodeRegion(Rect(0, top, picture.width, top + rows), options)
+        }
+        if (whole == null) return null
+        val scale = whole.height / height.toFloat()
+        val from = (top * scale).toInt().coerceIn(0, whole.height - 1)
+        return Bitmap.createBitmap(whole, 0, from, whole.width, (rows * scale).toInt().coerceIn(1, whole.height - from))
+    }
+
+    companion object {
+        suspend fun of(file: Resource, width: Int): Strips? {
+            val size = pictureSize(file) ?: return null
+            if ((file.length().getOrNull() ?: return null) > MAX_PICTURE_BYTES) return null
+            val bytes = file.read().getOrNull() ?: return null
+            val picture = try {
+                @Suppress("DEPRECATION") // Its replacement needs Android 12.
+                BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false)
+            } catch (e: IOException) {
+                null // Android cuts JPEG, PNG and WebP pictures only.
+            }
+            return Strips(picture, if (picture == null) picture(file, width) else null, size.height)
+        }
+    }
 }
 
 /** A [picture] from a book on the whole screen, made larger with two fingers. */

@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.ext.SdkExtensions
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.unit.IntSize
 import java.io.IOException
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +74,14 @@ abstract class PageBook(val pageCount: Int, val hasText: Boolean) {
         }
     }
 
+    /** How large the picture of [page] is, or null when it can't be drawn. Only comics know. */
+    suspend fun size(page: Int): IntSize? = withContext(Dispatchers.IO) { locked { sizeOf(page) } }
+
+    /** [rows] rows of the picture of [page] from the row [top] on, at least [width] wide if the picture is. Null when they can't be drawn. */
+    suspend fun strip(page: Int, top: Int, rows: Int, width: Int): Bitmap? = withContext(Dispatchers.IO) { locked { stripOf(page, top, rows, width) } }
+
+    protected open suspend fun sizeOf(page: Int): IntSize? = null
+    protected open suspend fun stripOf(page: Int, top: Int, rows: Int, width: Int): Bitmap? = null
     protected abstract suspend fun drawPage(page: Int, width: Int, height: Int, zoom: Zoom, find: String?): Bitmap?
     protected open suspend fun textOn(page: Int): String = ""
     protected abstract fun closeFile()
@@ -212,6 +221,9 @@ internal class ComicBook(private val files: Container<Resource>, private val pic
     /** The picture drawn last, as zooming draws it again. */
     private var last: Pair<Int, Bitmap>? = null
 
+    /** The picture strips were last cut from, as the next is likely cut from it too. */
+    private var cutting: Pair<Int, Strips>? = null
+
     override suspend fun drawPage(page: Int, width: Int, height: Int, zoom: Zoom, find: String?): Bitmap? {
         // Twice as wide as shown, to stay sharp when it is made larger.
         val source = last?.takeIf { it.first == page }?.second ?: files[pictures[page]]?.let { picture(it, width * 2) } ?: return null
@@ -220,6 +232,14 @@ internal class ComicBook(private val files: Container<Resource>, private val pic
         picture.eraseColor(Color.BLACK)
         Canvas(picture).drawBitmap(source, fit(source.width, source.height, width, height, zoom), Paint(Paint.FILTER_BITMAP_FLAG))
         return picture
+    }
+
+    override suspend fun sizeOf(page: Int): IntSize? = files[pictures[page]]?.let { pictureSize(it) }
+
+    override suspend fun stripOf(page: Int, top: Int, rows: Int, width: Int): Bitmap? {
+        val strips = cutting?.takeIf { it.first == page }?.second ?: files[pictures[page]]?.let { Strips.of(it, width) } ?: return null
+        cutting = page to strips
+        return strips.cut(top, rows, width)
     }
 
     override fun closeFile() = files.close()
@@ -246,11 +266,23 @@ internal fun compareNames(a: String, b: String): Int {
     return left.size - right.size
 }
 
-/** The place in the book of [page], counted from 0, of [count]. */
-internal fun pagePlace(page: Int, count: Int, text: Locator.Text = Locator.Text()) = Locator(
+/**
+ * The place in the book of [page], counted from 0, of [count], and [within] that page, from 0 to 1.
+ * In a comic with a file for each chapter, the pages are those of [chapter].
+ */
+internal fun pagePlace(page: Int, count: Int, text: Locator.Text = Locator.Text(), chapter: ComicChapter? = null, within: Double = 0.0) = Locator(
     href = Url("page/${page + 1}")!!,
     mediaType = MediaType.PDF,
-    locations = Locator.Locations(progression = 0.0, position = page + 1, totalProgression = if (count < 2) 1.0 else page.toDouble() / (count - 1)),
+    title = chapter?.name,
+    locations = Locator.Locations(
+        progression = within,
+        position = page + 1,
+        totalProgression = when {
+            chapter != null -> (chapter.index + (page + 1.0) / count) / chapter.count
+            count < 2 -> 1.0
+            else -> page.toDouble() / (count - 1)
+        },
+    ),
     text = text,
 )
 
