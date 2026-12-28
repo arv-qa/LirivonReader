@@ -46,9 +46,16 @@ import org.readium.r2.shared.publication.Publication
  * The books in the Books section: adds, finds and removes them, and keeps the reader's
  * place. Books stay in the files the reader chose; only their covers are kept here, and
  * copies of the books added by a link. One for the whole app, so adding many books goes on
- * while Web Novels shows.
+ * while Web Novels shows. [usedElsewhere] says whether the other mode has a book at an address.
  */
-class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShelfDao, private val settings: Settings, private val folder: AppFolder) {
+class BookLibrary(
+    private val app: Context,
+    val dao: BookDao,
+    val shelf: BookShelfDao,
+    private val settings: Settings,
+    private val folder: AppFolder,
+    private val usedElsewhere: (uri: String) -> Boolean = { false },
+) {
     private val scope: CoroutineScope = MainScope()
     private val adding = Mutex()
     private val resolver = app.contentResolver
@@ -551,6 +558,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
             File(Uri.parse(uri).path!!).delete()
             return
         }
+        if (usedElsewhere(uri)) return
         try {
             resolver.releasePersistableUriPermission(Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (e: SecurityException) {

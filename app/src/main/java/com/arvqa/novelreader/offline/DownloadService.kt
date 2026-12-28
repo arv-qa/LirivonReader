@@ -17,6 +17,7 @@ import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.NovelCounts
 import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.incognito.IncognitoActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -26,8 +27,6 @@ import kotlin.concurrent.thread
 private const val ACTION_PAUSE = "pause"
 private const val ACTION_CANCEL = "cancel"
 private const val CHANNEL = "downloads"
-private const val NOTIFICATION_ID = 3
-private const val ENDED_ID = 4
 private const val TIME_LIMIT_MILLIS = 6 * 60 * 60 * 1000L
 
 /**
@@ -35,10 +34,15 @@ private const val TIME_LIMIT_MILLIS = 6 * 60 * 60 * 1000L
  * download goes on with the app closed or the screen off. It stops by itself when
  * nothing is left to download, and then says how the download ended.
  */
-class DownloadService : Service() {
+open class DownloadService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(Dispatchers.Main)
-    private val downloads by lazy { (application as NovelReaderApp).downloads }
+    private val app get() = application as NovelReaderApp
+    private val downloads by lazy { app.downloads }
+
+    /** Both modes can download at once. */
+    private val progressId get() = if (app.incognito) 13 else 3
+    private val endedId get() = if (app.incognito) 14 else 4
     private val awake by lazy { getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "novelreader:downloads") }
     private var running: NovelCounts? = null
     private var drains = 0
@@ -50,7 +54,7 @@ class DownloadService : Service() {
         scope.launch {
             downloads.dao.novels().collect { novels ->
                 running = novels.firstOrNull { it.novel.intent == DownloadIntent.Running }
-                if (drains > 0) manager.notify(NOTIFICATION_ID, progress())
+                if (drains > 0) manager.notify(progressId, progress())
             }
         }
     }
@@ -60,8 +64,8 @@ class DownloadService : Service() {
             ACTION_PAUSE -> thread { downloads.dao.pauseRunning(null, System.currentTimeMillis()) }
             ACTION_CANCEL -> running?.let { downloads.cancel(it.novel.id) }
             else -> {
-                startForeground(NOTIFICATION_ID, progress(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-                getSystemService(NotificationManager::class.java).cancel(ENDED_ID)
+                startForeground(progressId, progress(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+                getSystemService(NotificationManager::class.java).cancel(endedId)
                 // The phone's processor would otherwise sleep with the screen off.
                 if (!awake.isHeld) awake.acquire(TIME_LIMIT_MILLIS)
                 drains++
@@ -84,13 +88,13 @@ class DownloadService : Service() {
         ended(last)?.let { text ->
             val notification = Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_download)
-                .setContentTitle(last?.title ?: last?.siteDomain)
+                .setContentTitle(nameOf(last) ?: "Chapter downloads")
                 .setContentText(text)
                 .setStyle(Notification.BigTextStyle().bigText(text))
                 .setContentIntent(openApp())
                 .setAutoCancel(true)
                 .build()
-            getSystemService(NotificationManager::class.java).notify(ENDED_ID, notification)
+            getSystemService(NotificationManager::class.java).notify(endedId, notification)
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -104,11 +108,14 @@ class DownloadService : Service() {
         else -> null
     }
 
+    /** Notifications show outside the app, so incognito mode names nothing there. */
+    private fun nameOf(novel: OfflineNovel?): String? = if (app.incognito) null else novel?.let { it.title ?: it.siteDomain }
+
     private fun progress(): Notification {
         val novel = running
         val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_download)
-            .setContentTitle(novel?.novel?.title ?: novel?.novel?.siteDomain ?: "Downloading chapters")
+            .setContentTitle(nameOf(novel?.novel) ?: "Downloading chapters")
             .setContentIntent(openApp())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -124,12 +131,13 @@ class DownloadService : Service() {
 
     // The launcher's intent brings the app back as it was, rather than opening a second copy.
     private fun openApp() = PendingIntent.getActivity(
-        this, 0, Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+        this, 0,
+        if (app.incognito) Intent(this, IncognitoActivity::class.java) else Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
         PendingIntent.FLAG_IMMUTABLE,
     )
 
     private fun action(name: String) = PendingIntent.getService(
-        this, name.hashCode(), Intent(this, DownloadService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
+        this, name.hashCode(), Intent(this, javaClass).setAction(name), PendingIntent.FLAG_IMMUTABLE,
     )
 
     override fun onDestroy() {
@@ -140,3 +148,6 @@ class DownloadService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 }
+
+/** [DownloadService] in the process of incognito mode. */
+class IncognitoDownloadService : DownloadService()

@@ -19,8 +19,9 @@ import java.io.IOException
  * Which of the two it is stays the same until the app starts again; [restartApp] moves over.
  * The first use of a folder makes it, and moves the files of earlier versions into it, so
  * call these off the main thread. [hasAccess], [lost] and [ask] are quick.
+ * With [inPrivate], as in incognito mode, all of them are in private storage and nothing is asked.
  */
-class AppFolder(private val context: Context) {
+class AppFolder(private val context: Context, private val inPrivate: Boolean = false) {
     private val prefs by lazy { context.getSharedPreferences("app_folder", Context.MODE_PRIVATE) }
     private val top by lazy { folderIn(Environment.getExternalStorageDirectory()) }
 
@@ -33,13 +34,13 @@ class AppFolder(private val context: Context) {
         }
 
     /** What this run of the app goes by, so access given halfway doesn't mix up the two folders. */
-    private val hadAccess by lazy { hasAccess }
+    private val hadAccess by lazy { !inPrivate && hasAccess }
 
     /** The files are in the top folder but this run can't read them, as the reader took the access back. They are not gone. */
-    val lost: Boolean get() = !hadAccess && prefs.getBoolean(USED, false)
+    val lost: Boolean get() = !inPrivate && !hadAccess && prefs.getBoolean(USED, false)
 
     /** Whether to ask for the access: once, and again whenever it is [lost]. */
-    val ask: Boolean get() = !hasAccess && (lost || !prefs.getBoolean(ASKED, false))
+    val ask: Boolean get() = !inPrivate && !hasAccess && (lost || !prefs.getBoolean(ASKED, false))
 
     /** Doesn't [ask] again, unless the access is lost. */
     fun asked() = prefs.edit().putBoolean(ASKED, true).apply()
@@ -58,6 +59,7 @@ class AppFolder(private val context: Context) {
     }
 
     private fun ownFolder(): File {
+        if (inPrivate) return folderIn(context.filesDir)
         @Suppress("DEPRECATION") // Its replacement, MediaStore, is for pictures, music and video.
         val shared = context.externalMediaDirs.firstOrNull()?.let(::folderIn)
         // Private storage when the phone doesn't offer the shared folder.

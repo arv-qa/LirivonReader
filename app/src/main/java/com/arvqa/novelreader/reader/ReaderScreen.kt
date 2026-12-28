@@ -109,7 +109,7 @@ fun ReaderScreen(
     onProgress: (paragraph: Int, percent: Float) -> Unit,
     onBack: () -> Unit,
     onClose: (chapterUrl: String, paragraphText: String) -> Unit,
-    onReport: () -> Unit,
+    onReport: (() -> Unit)?,
     downloadButton: @Composable () -> Unit,
     onPickText: (() -> Unit)?,
     onForgetPick: (() -> Unit)?,
@@ -361,13 +361,15 @@ DropdownMenuItem(
                                     settings.fullScreen = !settings.fullScreen
                                 },
                             )
-                            DropdownMenuItem(
-                                text = { Text("Report text that looks wrong") },
-                                onClick = {
-                                    showMenu = false
-                                    onReport()
-                                },
-                            )
+                            onReport?.let { report ->
+                                DropdownMenuItem(
+                                    text = { Text("Report text that looks wrong") },
+                                    onClick = {
+                                        showMenu = false
+                                        report()
+                                    },
+                                )
+                            }
                         }
                     }
                 }

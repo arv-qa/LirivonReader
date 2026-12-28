@@ -30,10 +30,11 @@ const val BACKUP_FORMAT = 4
  * history, highlights, novel statuses, books (without their files)
  * and settings as one JSON document. Settings are read on the main thread, so call this from there; the database calls suspend.
  */
-suspend fun exportBackup(database: AppDatabase, settings: Settings): String {
+suspend fun exportBackup(database: AppDatabase, settings: Settings, incognito: Boolean = false): String {
     val json = JSONObject()
         .put("format", BACKUP_FORMAT)
         .put("exported_at", System.currentTimeMillis())
+        .put("incognito", incognito)
         .put("settings", settings.toJson())
         .put("chapter_progress", JSONArray(database.chapterProgress().all().map { it.toJson() }))
         .put("bookmarks", JSONArray(database.bookmarks().all().first().map { it.toJson() }))
@@ -48,12 +49,14 @@ suspend fun exportBackup(database: AppDatabase, settings: Settings): String {
 /**
  * Merges a backup into the app: a chapter, bookmark, history page or novel status already here keeps
  * whichever copy is newer, a highlight is added unless the same one is here,
- * novels merge as [mergeNovel] says and books as [mergeBook] says. Throws [IllegalArgumentException] for a file this app can't read.
+ * novels merge as [mergeNovel] says and books as [mergeBook] says. Throws [IllegalArgumentException] for a file this app can't read,
+ * and for a backup of incognito mode anywhere but in [incognito] mode.
  */
-suspend fun importBackup(database: AppDatabase, settings: Settings, text: String) {
+suspend fun importBackup(database: AppDatabase, settings: Settings, text: String, incognito: Boolean = false) {
     val json = runCatching { JSONObject(text) }.getOrNull()?.takeIf { it.has("format") }
         ?: throw IllegalArgumentException("This isn't a Lirivon backup")
     require(json.getInt("format") <= BACKUP_FORMAT) { "This backup is from a newer Lirivon. Update the app first." }
+    require(incognito || !json.optBoolean("incognito")) { "This is a backup of incognito mode. Restore it there." }
 
     val progressDao = database.chapterProgress()
     val progressNow = progressDao.all().associate { it.chapterUrl to it.updatedAt }

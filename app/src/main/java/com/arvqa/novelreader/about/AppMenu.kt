@@ -26,12 +26,13 @@ import com.arvqa.novelreader.backup.importBackup
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.feedbackUrl
+import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The three-dot button of Web Novels and of Books, with what belongs to the whole app: Send feedback, and About and updates, after [more]. */
+/** The three-dot button of Web Novels and of Books, with what belongs to the whole app: Send feedback (not in incognito mode), and About and updates, after [more]. */
 @Composable
 fun AppMenu(onAbout: () -> Unit, more: @Composable (close: () -> Unit) -> Unit = {}) {
     val context = LocalContext.current
@@ -42,15 +43,18 @@ fun AppMenu(onAbout: () -> Unit, more: @Composable (close: () -> Unit) -> Unit =
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             more { open = false }
-            DropdownMenuItem(
-                text = { Text("Send feedback") },
-                onClick = {
-                    open = false
-                    val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-                    val url = feedbackUrl(version, Build.VERSION.RELEASE, "${Build.MANUFACTURER} ${Build.MODEL}", "", SessionLog.lines())
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                },
-            )
+            // Feedback is public, and carries the log.
+            if (!LocalMode.current.incognito) {
+                DropdownMenuItem(
+                    text = { Text("Send feedback") },
+                    onClick = {
+                        open = false
+                        val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+                        val url = feedbackUrl(version, Build.VERSION.RELEASE, "${Build.MANUFACTURER} ${Build.MODEL}", "", SessionLog.lines())
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text("About and updates") },
                 onClick = {
@@ -67,6 +71,7 @@ fun AppMenu(onAbout: () -> Unit, more: @Composable (close: () -> Unit) -> Unit =
 fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit, first: @Composable (close: () -> Unit) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val incognito = LocalMode.current.incognito
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 
@@ -75,7 +80,7 @@ fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit, fi
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
             try {
-                val text = exportBackup(database, settings)
+                val text = exportBackup(database, settings, incognito)
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(text) }
                 }
@@ -93,7 +98,7 @@ fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit, fi
                 val text = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
                 }
-                importBackup(database, settings, text)
+                importBackup(database, settings, text, incognito)
                 toast("Backup restored")
             } catch (e: IllegalArgumentException) {
                 SessionLog.log("Restore refused: ${e.message}")
@@ -110,7 +115,7 @@ fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit, fi
             text = { Text("Back up") },
             onClick = {
                 close()
-                backup.launch("lirivon-backup-${java.time.LocalDate.now()}.json")
+                backup.launch("lirivon-${if (incognito) "incognito-" else ""}backup-${java.time.LocalDate.now()}.json")
             },
         )
         DropdownMenuItem(

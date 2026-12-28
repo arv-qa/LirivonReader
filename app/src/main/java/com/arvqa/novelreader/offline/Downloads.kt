@@ -139,7 +139,11 @@ class Downloads(private val app: NovelReaderApp) {
 
     private fun start(id: Long) {
         dao.setIntent(id, DownloadIntent.Running, null, System.currentTimeMillis())
-        app.startForegroundService(Intent(app, DownloadService::class.java))
+        startService()
+    }
+
+    private fun startService() {
+        app.startForegroundService(Intent(app, if (app.incognito) IncognitoDownloadService::class.java else DownloadService::class.java))
     }
 
     /**
@@ -150,7 +154,7 @@ class Downloads(private val app: NovelReaderApp) {
         try {
             dao.adoptProgress()
             reconcile()
-            if (dao.runningNovel() != null) app.startForegroundService(Intent(app, DownloadService::class.java))
+            if (dao.runningNovel() != null) startService()
         } catch (e: Exception) {
             // Android refuses to start the service once the app has left the screen; Resume starts it then.
             SessionLog.log("Download not resumed: ${e.javaClass.simpleName}", e)
