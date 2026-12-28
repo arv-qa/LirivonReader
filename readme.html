@@ -274,12 +274,12 @@
 <p>Books from your phone are read from where they are; NovelReader doesn't copy them. If a file has moved, NovelReader asks you to choose it again and keeps your place.</p>
 <h3>Kinds of book</h3>
 <ul>
-  <li><strong>EPUB, and Kindle or MOBI</strong> (.mobi, .prc, .azw, .azw3) <strong>and FB2</strong> (.fb2, .fb2.zip) have text you can restyle, highlight, search and listen to. The first time you open a Kindle, MOBI or FB2 book, NovelReader turns it into an EPUB of its own. Your file isn't changed.</li>
+  <li><strong>EPUB, and Kindle or MOBI</strong> (.mobi, .prc, .azw, .azw3, .kfx, .azw8) <strong>and FB2</strong> (.fb2, .fb2.zip) have text you can restyle, highlight, search and listen to. The first time you open a Kindle, MOBI or FB2 book, NovelReader turns it into an EPUB of its own. Your file isn't changed.</li>
   <li><strong>PDF</strong> shows the pages as they are printed. Pinch to zoom, and drag to move a zoomed page. Themes, bookmarks and page turns work as in other books; text size, fonts and highlights don't. Search and Read aloud need Android 15, or an older version with recent system updates, and a PDF that holds text rather than scanned pages. They don't work on Android 10.</li>
   <li><strong>CBZ</strong> comics show like a PDF, in their own colours.</li>
   <li><strong>A PDF with a password</strong> asks for it each time you open it, and doesn't open if it is wrong. The password isn't saved. This needs the same Android versions as searching a PDF.</li>
   <li><strong>Copy protection:</strong> when you add a book that may be copy-protected, such as a Kindle book, NovelReader warns you first. You are responsible for having the right to use it. NovelReader doesn't remove protection, so a book whose text is locked can't be opened.</li>
-  <li><strong>Not opened:</strong> KFX, Amazon's newest Kindle format, and CBR and DjVu files.</li>
+  <li><strong>Not opened:</strong> CBR and DjVu files, and Kindle books made of fixed print pages.</li>
 </ul>
 <h3>Where books are kept</h3>
 <p>A book added by a link is downloaded once. These downloads, and the EPUBs made of other kinds of book, take up at most 500 MB: beyond that, the ones you haven't read for longest are cleared, and a cleared book downloads again when you open it. Press and hold a book and turn on <strong>Keep on phone</strong> so it is never cleared. It is on to begin with for books you download from a site.</p>
@@ -343,7 +343,7 @@
 
 <h3>7.1.0 (28 December 2026)</h3>
 <ul>
-  <li><strong>Books opens more kinds of file:</strong> PDF, Kindle and MOBI (.mobi, .prc, .azw, .azw3), FB2, and CBZ comics. See <a href="#books">Books: read book files</a>.</li>
+  <li><strong>Books opens more kinds of file:</strong> PDF, Kindle and MOBI (.mobi, .prc, .azw, .azw3, .kfx, .azw8), FB2, and CBZ comics. See <a href="#books">Books: read book files</a>.</li>
   <li><strong>PDFs and comics</strong> show page by page. Pinch to zoom. PDFs with a password ask for it.</li>
   <li><strong>A warning</strong> before you add a book that may be copy-protected. Locked books can't be opened.</li>
 </ul>
@@ -507,7 +507,7 @@
 </ul>
 
 <footer>
-  NovelReader is open source under the Apache 2.0 licence. It shows you websites; it does not host or own any of the novels you read. EPUB books are shown with the <a href="https://github.com/readium/kotlin-toolkit">Readium Kotlin toolkit</a>, under the BSD 3-Clause licence. Kindle and MOBI files are read with code based on <a href="https://github.com/johnfactotum/foliate-js">foliate-js</a>, under the MIT licence.
+  NovelReader is open source under the Apache 2.0 licence. It shows you websites; it does not host or own any of the novels you read. EPUB books are shown with the <a href="https://github.com/readium/kotlin-toolkit">Readium Kotlin toolkit</a>, under the BSD 3-Clause licence. Kindle and MOBI files are read with code based on <a href="https://github.com/johnfactotum/foliate-js">foliate-js</a> and <a href="https://github.com/SV-stark/ebook-rs">ebook-rs</a>, both under the MIT licence.
 </footer>
 
 </main>

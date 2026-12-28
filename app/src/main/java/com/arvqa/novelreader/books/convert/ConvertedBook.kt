@@ -96,7 +96,7 @@ private fun contentsPage(contents: List<ConvertedBook.Heading>) = buildString {
     append("</nav></body></html>")
 }
 
-/** [text] for XML, without the control characters it can't have. */
+/** [text] for XML, without the control characters it can't have, or HTML's own names such as &nbsp;, which it doesn't know. */
 internal fun escaped(text: String): String =
     Entities.escape(text.filter { it >= ' ' || it in "\t\n\r" }, Document.OutputSettings().escapeMode(Entities.EscapeMode.xhtml)).replace("\"", "&quot;")
 

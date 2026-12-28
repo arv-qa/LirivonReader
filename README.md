@@ -15,7 +15,7 @@ An ad-free Android app for reading web novels: a shelf of novels, each added by 
 - Kotlin, Jetpack Compose, MVVM
 - Android WebView, with filtering by Brave's adblock-rust through JNI
 - [Readium](https://github.com/readium/kotlin-toolkit) for EPUB books
-- Code from [foliate-js](https://github.com/johnfactotum/foliate-js), rewritten in Kotlin, for Kindle and MOBI books
+- Code from [foliate-js](https://github.com/johnfactotum/foliate-js), and [ebook-rs](https://github.com/SV-stark/ebook-rs), rewritten in Kotlin, for Kindle and MOBI books
 - Room and SharedPreferences for local data
 - minSdk 29 (Android 10), targetSdk 36
 

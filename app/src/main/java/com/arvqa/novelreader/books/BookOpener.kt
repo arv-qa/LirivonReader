@@ -6,7 +6,9 @@ import com.arvqa.novelreader.books.convert.ConvertException
 import com.arvqa.novelreader.books.convert.LockedException
 import com.arvqa.novelreader.books.convert.MAX_TEXT_BYTES
 import com.arvqa.novelreader.books.convert.convertFb2
+import com.arvqa.novelreader.books.convert.convertKfx
 import com.arvqa.novelreader.books.convert.convertMobi
+import com.arvqa.novelreader.books.convert.isKfx
 import com.arvqa.novelreader.books.convert.writeEpub
 import com.arvqa.novelreader.feedback.SessionLog
 import java.io.ByteArrayOutputStream
@@ -60,10 +62,10 @@ sealed interface OpenResult {
 }
 
 /** The kinds of file that Books reads. */
-private enum class BookKind { Epub, Kindle, FictionBook, Pdf, Comic }
+private enum class BookKind { Epub, Kindle, Kfx, FictionBook, Pdf, Comic }
 
 /**
- * Opens the book at [uri] by what the file holds, whatever its name. Kindle, MOBI and FB2 books
+ * Opens the book at [uri] by what the file holds, whatever its name. Kindle, KFX, MOBI and FB2 books
  * are read from an EPUB made of them, which is kept as [converted]. [password] is for a PDF.
  * A file that may be copy-protected opens only when [mayOpenProtected] agrees. Its text shows
  * if it isn't locked; the protection itself is left alone. Close the book when done with it.
@@ -86,6 +88,7 @@ suspend fun openBook(
         zip != null -> kindOf(zip.entries).also { if (it != BookKind.Comic) zip.close() }
         start.contains("%PDF-") -> BookKind.Pdf
         start.startsWith("BOOKMOBI", 60) -> BookKind.Kindle
+        isKfx(start) -> BookKind.Kfx
         start.contains("<FictionBook") -> BookKind.FictionBook
         else -> null
     }
@@ -94,8 +97,8 @@ suspend fun openBook(
         BookKind.Epub -> openEpub(context, uri, mayOpenProtected)
         BookKind.Pdf -> openPdf(context, uri, password)
         BookKind.Comic -> OpenResult.Pages(ComicBook(zip!!, comicPages(zip.entries)))
-        BookKind.Kindle, BookKind.FictionBook -> {
-            if (kind == BookKind.Kindle && !mayOpenProtected()) return@withContext OpenResult.Failed(NOT_CHOSEN)
+        BookKind.Kindle, BookKind.Kfx, BookKind.FictionBook -> {
+            if (kind != BookKind.FictionBook && !mayOpenProtected()) return@withContext OpenResult.Failed(NOT_CHOSEN)
             if (!converted.exists()) convert(context, uri, kind, converted)?.let { return@withContext OpenResult.Failed(it) }
             openEpub(context, Uri.fromFile(converted), mayOpenProtected)
         }
@@ -108,7 +111,6 @@ private const val LOCKED = "Its text is locked with copy protection, so it can't
 
 /** Why a file that is no known kind of book, and starts with [start], can't be opened. */
 private fun refusal(start: String) = when {
-    start.startsWith("CONT") || start.contains("DRMION") -> "This is Amazon's newest Kindle format (KFX), which can't be opened"
     start.startsWith("Rar!") -> "This is a CBR comic. Only CBZ comics can be opened"
     else -> "This isn't a kind of book that can be opened here"
 }
@@ -145,10 +147,10 @@ private suspend fun convert(context: Context, uri: Uri, kind: BookKind, to: File
     val copy = File.createTempFile("reading", null, to.parentFile)
     return try {
         context.contentResolver.openInputStream(uri)!!.use { from -> copy.outputStream().use { from.copyTo(it) } }
-        if (kind == BookKind.Kindle) {
-            RandomAccessFile(copy, "r").use { writeEpub(convertMobi(it), made.outputStream()) }
-        } else {
-            writeEpub(convertFb2(unzipped(copy)), made.outputStream())
+        when (kind) {
+            BookKind.Kindle -> RandomAccessFile(copy, "r").use { writeEpub(convertMobi(it), made.outputStream()) }
+            BookKind.Kfx -> RandomAccessFile(copy, "r").use { writeEpub(convertKfx(it), made.outputStream()) }
+            else -> writeEpub(convertFb2(unzipped(copy)), made.outputStream())
         }
         if (made.renameTo(to)) null else "There is no room for it on the phone"
     } catch (e: LockedException) {
