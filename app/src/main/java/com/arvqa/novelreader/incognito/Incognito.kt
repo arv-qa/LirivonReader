@@ -18,7 +18,8 @@ import java.io.File
 /*
  * Incognito mode is the same app in a second process, which the manifest gives its activities and
  * services. All that process keeps goes through [IncognitoStorage], so neither mode can reach the
- * other's library by accident. Its web pages' cookies and storage are apart too (see NovelReaderApp).
+ * other's library by accident. Its web pages' cookies and storage are apart too, and only the
+ * compiled ad filters are shared (see NovelReaderApp).
  */
 
 /** Ends the name of the process that incognito mode runs in. */

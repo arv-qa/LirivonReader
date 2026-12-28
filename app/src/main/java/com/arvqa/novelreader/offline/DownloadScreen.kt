@@ -85,17 +85,7 @@ fun DownloadScreen(
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         when {
                             downloads.checking == key -> Checking()
-                            novels == null -> {}
-                            entry == null -> {
-                                Text(
-                                    if (downloads.checking != null) "Another novel is being checked. Try again when it has finished."
-                                    else "This novel couldn't be checked.",
-                                )
-                                Button(onClick = { downloads.check(indexUrl, again = true) }, enabled = downloads.checking == null) {
-                                    Text("Try again")
-                                }
-                            }
-                            else -> Novel(downloads, settings, entry, chapters, onCheck = { downloads.check(indexUrl, again = true) })
+                            entry != null -> Novel(downloads, settings, entry, chapters, onCheck = { downloads.check(indexUrl, again = true) })
                         }
                     }
                 }

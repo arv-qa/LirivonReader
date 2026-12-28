@@ -351,17 +351,18 @@ fun BrowserScreen(
         if (tab.url == url) tab.resume = false
     }
 
-    /** Finds where [tab]'s page leads, when its novel's list may not say. */
-    suspend fun lookPastList(tab: Tab) {
+    /** Finds where [tab]'s page leads, when its novel's list may not say. [read] is the page if it was read just now. */
+    suspend fun lookPastList(tab: Tab, read: PageKind.Chapter? = null) {
         val view = tab.webView ?: return
         val url = tab.url
-        if (!withContext(Dispatchers.IO) { shelf.leadsOn(url) }) return
-        val html = view.run(HTML_SCRIPT) as? String
-        val page = html?.let { withContext(Dispatchers.Default) { pageKind(it, url) } } as? PageKind.Chapter
+        if (tab.linksFound || !withContext(Dispatchers.IO) { shelf.leadsOn(url) }) return
+        val html = if (read == null) view.run(HTML_SCRIPT) as? String else null
+        val page = read ?: html?.let { withContext(Dispatchers.Default) { pageKind(it, url) } } as? PageKind.Chapter
         val (before, after) = withContext(Dispatchers.IO) { shelf.beside(url, page) }
         if (tab.url != url) return
         tab.beforeList = before
         tab.afterList = after
+        tab.linksFound = page?.prev != null && page.next != null
     }
 
     /**
@@ -389,7 +390,7 @@ fun BrowserScreen(
             tab.novelId = owner.id
             if (withContext(Dispatchers.IO) { shelf.grow(url, kind, owner.id) }) {
                 locate(tab, url)
-                if (tab.url == url) lookPastList(tab)
+                if (tab.url == url) lookPastList(tab, kind)
             }
         } else {
             tab.other = OtherNovel(owner?.title ?: kind.title, owner?.id)
@@ -655,6 +656,7 @@ fun BrowserScreen(
                     tab.other = null
                     tab.beforeList = null
                     tab.afterList = null
+                    tab.linksFound = false
                 }
                 scope.launch {
                     locate(tab, url)

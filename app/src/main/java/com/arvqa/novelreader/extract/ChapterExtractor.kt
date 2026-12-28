@@ -26,7 +26,11 @@ object ChapterExtractor {
      */
     fun extract(html: String, url: String, siteSelector: String? = null): ExtractionResult {
         if (html.length > MAX_PAGE_CHARS) return ExtractionResult.Failed("This page is too long for Reader Mode")
-        val doc = Jsoup.parse(html, url)
+        return extract(Jsoup.parse(html, url), url, siteSelector)
+    }
+
+    /** The same for a page parsed already. It takes elements out of [doc]. */
+    fun extract(doc: Document, url: String, siteSelector: String? = null): ExtractionResult {
         doc.select(STRIPPED).remove()
         val blogger = isBlogger(doc, url)
         val block = chapterBlock(doc, url)

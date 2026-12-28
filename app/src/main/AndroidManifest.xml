@@ -71,7 +71,7 @@
                 <data android:mimeType="application/vnd.comicbook+zip" />
                 <data android:mimeType="application/x-cbz" />
             </intent-filter>
-            <!-- A novel's index, shared from Chrome as a link. -->
+            <!-- A novel's chapter, shared from Chrome as a link. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
