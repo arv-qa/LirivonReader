@@ -539,18 +539,7 @@ private fun ViewButton(
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Column(Modifier.width(304.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("View", style = MaterialTheme.typography.titleSmall)
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf(false to R.drawable.ic_grid_view, true to R.drawable.ic_view_list).forEachIndexed { i, (list, icon) ->
-                        SegmentedButton(
-                            selected = settings.booksAsList == list,
-                            onClick = { settings.booksAsList = list },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2),
-                            icon = { Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp)) },
-                            label = { Text(if (list) "List" else "Grid") },
-                        )
-                    }
-                }
+                ViewOptions(settings.booksAsList) { settings.booksAsList = it }
                 Options("Sort by", BookSort.entries, settings.bookSort, { settings.bookSort = it }) { it.label }
                 Options("Status", listOf(null) + ReadingStatus.entries, status, onStatus) { it?.label ?: "Any" }
                 Options("Category", listOf(null) + categories.map { it.id }, category, onCategory) { id -> categories.firstOrNull { it.id == id }?.name ?: "All" }
@@ -573,6 +562,23 @@ private fun ViewButton(
         }
     }
     if (editingCategories) CategoriesDialog(categories, library, onDismiss = { editingCategories = false })
+}
+
+/** Buttons to show the library as a list or a grid. */
+@Composable
+internal fun ViewOptions(asList: Boolean, onChange: (asList: Boolean) -> Unit) {
+    Text("View", style = MaterialTheme.typography.titleSmall)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf(false to R.drawable.ic_grid_view, true to R.drawable.ic_view_list).forEachIndexed { i, (list, icon) ->
+            SegmentedButton(
+                selected = asList == list,
+                onClick = { onChange(list) },
+                shape = SegmentedButtonDefaults.itemShape(i, 2),
+                icon = { Icon(painterResource(icon), contentDescription = null, Modifier.size(18.dp)) },
+                label = { Text(if (list) "List" else "Grid") },
+            )
+        }
+    }
 }
 
 /** Chips named [title] to pick one of [options], with a tick on the [picked] one. */
@@ -874,7 +880,7 @@ private fun Cover(book: Book, library: BookLibrary, modifier: Modifier) {
     }
 }
 
-private const val COVER_SHAPE = 2f / 3f
+internal const val COVER_SHAPE = 2f / 3f
 
 private fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.path)?.asImageBitmap()
 
