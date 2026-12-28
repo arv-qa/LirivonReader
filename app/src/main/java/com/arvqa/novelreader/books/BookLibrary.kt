@@ -207,7 +207,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
         return if (book.isComicFolder) chaptersIn(app, uri).isNotEmpty() else runCatching { open(uri).close() }.isSuccess
     }
 
-    /** Finds the comics among the books added before version 7.5.0, which don't say what they are. */
+    /** Finds the comics among the books added before version 7.5.1, which don't say what they are. */
     private suspend fun findComics() {
         for (book in dao.all().first().filter { it.type == null }) {
             // One that can't be read now is looked at again next time.

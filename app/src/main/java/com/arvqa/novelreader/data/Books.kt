@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.Flow
  * [com.arvqa.novelreader.library.ReadingStatus] name, or null until the reader sets one.
  * A book added by [link] is read from a downloaded copy, which may be cleared and downloaded
  * again unless the reader chose to [keep] it. [type] is a [BookType] name, or null when it
- * isn't known yet, as for books added before version 7.5.0. [direction] is how a comic is read, a
+ * isn't known yet, as for books added before version 7.5.1. [direction] is how a comic is read, a
  * [com.arvqa.novelreader.books.ComicDirection] name, or null until the reader sets one.
  */
 @Entity(tableName = "book", indices = [Index("fingerprint", unique = true)])
