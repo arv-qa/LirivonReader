@@ -1,11 +1,12 @@
 package com.arvqa.novelreader.books
 
+import java.io.File
 import java.io.IOException
 import java.net.CookieManager
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Linked books not kept on the phone take up at most this much; see [toClear]. */
+/** Linked books not kept on the phone, and converted ones, take up at most this much; see [toClear]. */
 const val MAX_LINKED_BYTES = 500L * 1024 * 1024
 
 private const val MAX_REDIRECTS = 10
@@ -45,11 +46,26 @@ private fun with(address: String, option: String): String {
     return address.substringBefore('?') + "?" + (rest + "$option=1").joinToString("&")
 }
 
-/** Whether a web page's download is an EPUB, by its [type], its [disposition] header or its [url]. */
-internal fun isEpubDownload(url: String, disposition: String?, type: String?): Boolean =
-    type?.substringBefore(';')?.trim().equals(EPUB_TYPE, ignoreCase = true) ||
-        disposition.orEmpty().contains(".epub", ignoreCase = true) ||
-        url.substringBefore('?').substringBefore('#').endsWith(".epub", ignoreCase = true)
+/** Whether a web page's download is a book, by its [type], its [disposition] header or its [url]. */
+internal fun isBookDownload(url: String, disposition: String?, type: String?): Boolean =
+    type?.substringBefore(';')?.trim()?.lowercase() in BOOK_TYPES ||
+        BOOK_ENDINGS.any { Regex("""\Q$it\E(?![\w.])""", RegexOption.IGNORE_CASE).containsMatchIn(disposition.orEmpty()) } ||
+        isBookName(url.substringBefore('?').substringBefore('#'))
+
+/** The types that web sites and file apps give the kinds of file that Books reads. */
+internal val BOOK_TYPES = listOf(
+    EPUB_TYPE, "application/pdf",
+    "application/x-mobipocket-ebook", "application/vnd.amazon.ebook", "application/vnd.amazon.mobi8-ebook",
+    "application/x-fictionbook+xml", "application/x-fictionbook", "application/vnd.comicbook+zip", "application/x-cbz",
+)
+
+private val BOOK_ENDINGS = listOf(".epub", ".pdf", ".mobi", ".prc", ".azw", ".azw3", ".fb2", ".fb2.zip", ".cbz")
+
+internal fun isBookName(name: String): Boolean = BOOK_ENDINGS.any { name.endsWith(it, ignoreCase = true) }
+
+/** The file [name] without its ending, for a book that doesn't say its title. */
+internal fun titleFrom(name: String): String =
+    BOOK_ENDINGS.filter { name.endsWith(it, ignoreCase = true) }.maxByOrNull { it.length }?.let { name.dropLast(it.length) } ?: name
 
 internal enum class Answer { File, WebPage, Error }
 
@@ -58,7 +74,7 @@ internal fun answer(status: Int, type: String?, start: ByteArray): Answer = when
     status == 401 || status == 403 -> Answer.WebPage // The site wants the reader to sign in.
     status !in 200..299 -> Answer.Error
     // By its content first, as some sites call every file a web page.
-    start.size >= 2 && start[0] == 'P'.code.toByte() && start[1] == 'K'.code.toByte() -> Answer.File
+    start.toString(Charsets.ISO_8859_1).let { it.startsWith("PK") || it.startsWith("%PDF-") || it.contains("<FictionBook") } -> Answer.File
     type.orEmpty().contains("html", ignoreCase = true) || startsLikeMarkup(start) -> Answer.WebPage
     else -> Answer.File // Refused later, when it is opened.
 }
@@ -92,8 +108,8 @@ internal fun connect(address: String, agent: String, cookies: (url: String) -> S
 
 private fun secure(url: String) = url.replace(Regex("^http://", RegexOption.IGNORE_CASE), "https://")
 
-/** A linked book's copy that may be cleared, as it can be downloaded again. */
-internal class Cached(val id: Long, val size: Long, val lastUsed: Long)
+/** A copy of a book that may be cleared, as it can be downloaded or converted again. */
+internal class Cached(val file: File, val size: Long, val lastUsed: Long)
 
 /** Which of [copies] to clear, the longest unused first, so the rest take up at most [limit]. */
 internal fun toClear(copies: List<Cached>, limit: Long = MAX_LINKED_BYTES): List<Cached> {

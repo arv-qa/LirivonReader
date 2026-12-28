@@ -10,7 +10,7 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
 /**
- * An EPUB in the Books section, read from its file at [uri]. [fingerprint] is the file's
+ * A book in the Books section, read from its file at [uri]. [fingerprint] is the file's
  * SHA-256, which tells the same book when it is added again or has moved. [place] is where
  * the reader stopped, a Readium Locator as JSON, and [percent] how far that is, from 0 to 1.
  * [lastReadAt] is null until the book is opened. [status] is a

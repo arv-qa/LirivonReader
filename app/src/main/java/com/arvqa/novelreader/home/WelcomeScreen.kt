@@ -77,7 +77,7 @@ fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit
                 ) {
                     val half = Modifier.weight(1f).fillMaxHeight()
                     SectionButton(R.drawable.ic_reader_mode, "Web Novels", "Novels from the web", onWebNovels, half)
-                    SectionButton(R.drawable.ic_book, "Books", "EPUBs you've added", onBooks, half)
+                    SectionButton(R.drawable.ic_book, "Books", "Books and comics you've added", onBooks, half)
                 }
             }
         }

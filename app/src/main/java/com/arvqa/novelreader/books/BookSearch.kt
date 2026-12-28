@@ -29,16 +29,46 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.search.search
 
 private const val MAX_RESULTS = 500
 
-/** Finds text in [book]. The results stay while the book is open, so the reader can go through them. */
-class BookSearch(private val book: Publication, private val scope: CoroutineScope) {
+/** Where [text] is in [book], a chapter at a time. */
+fun textIn(book: Publication, text: String): Flow<List<Locator>> = flow {
+    val chapters = book.search(text) ?: return@flow
+    try {
+        while (true) emit(chapters.next().getOrNull()?.locators ?: break)
+    } finally {
+        chapters.close()
+    }
+}.flowOn(Dispatchers.Default)
+
+/** Where [text] is in [book], a page at a time. */
+fun textIn(book: PageBook, text: String): Flow<List<Locator>> = flow {
+    for (page in 0 until book.pageCount) {
+        emit(matchesIn(book.text(page), text).map { pagePlace(page, book.pageCount, it) })
+    }
+}.flowOn(Dispatchers.Default)
+
+/** Each place in [page] that has the [words], with some of the text around it. */
+internal fun matchesIn(page: String, words: String): List<Locator.Text> {
+    val text = page.replace(Regex("\\s+"), " ")
+    return Regex(Regex.escape(words), RegexOption.IGNORE_CASE).findAll(text).map {
+        val end = it.range.last + 1
+        Locator.Text(before = text.substring(0, it.range.first).takeLast(100), highlight = it.value, after = text.substring(end).take(100))
+    }.toList()
+}
+
+/** Finds text in a book, with [find]. The results stay while the book is open, so the reader can go through them. */
+class BookSearch(private val scope: CoroutineScope, private val find: (String) -> Flow<List<Locator>>) {
     var query by mutableStateOf("")
     val results = mutableStateListOf<Locator>()
 
@@ -57,12 +87,10 @@ class BookSearch(private val book: Publication, private val scope: CoroutineScop
         running = text.isNotEmpty()
         if (!running) return
         job = scope.launch {
-            val chapters = withContext(Dispatchers.Default) { book.search(text) }
-            while (chapters != null && results.size < MAX_RESULTS) {
-                val found = withContext(Dispatchers.Default) { chapters.next() }.getOrNull() ?: break
-                results += found.locators
-            }
-            chapters?.close()
+            find(text).takeWhile {
+                results += it
+                results.size < MAX_RESULTS
+            }.collect()
             running = false
             summary = when {
                 results.isEmpty() -> "Not found in this book."

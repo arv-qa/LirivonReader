@@ -44,7 +44,7 @@ import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewFeature
 import com.arvqa.novelreader.NovelReaderApp
 import com.arvqa.novelreader.adblock.FilterEngine
-import com.arvqa.novelreader.books.isEpubDownload
+import com.arvqa.novelreader.books.isBookDownload
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Bookmark
 import com.arvqa.novelreader.data.ChapterProgress
@@ -102,7 +102,7 @@ import org.json.JSONTokener
  * section, which covers this one while [shown] is false. A link in a book opens here through
  * [link], as a page with a Close button, and [onLinkOpened] is called once it has. [shared] is
  * a novel's index that another app shared, for the Add a novel dialog, and [onSharedOpened] is
- * called once that shows. An EPUB the reader downloads here goes to Books with [onAddBook].
+ * called once that shows. A book the reader downloads here goes to Books with [onAddBook].
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -137,8 +137,8 @@ fun BrowserScreen(
     // The Add a novel dialog. [adding] stays set while a list is read, even with the dialog hidden.
     var adding by remember { mutableStateOf<Adding?>(null) }
     var addingShown by remember { mutableStateOf(false) }
-    // The EPUB a page wants to download, while the app asks whether to add it to Books.
-    var epub by remember { mutableStateOf<String?>(null) }
+    // The book a page wants to download, while the app asks whether to add it to Books.
+    var book by remember { mutableStateOf<String?>(null) }
     // The Download chapters screen is open for the novel with its index at this address.
     var download by remember { mutableStateOf<String?>(null) }
     // It was opened from Downloads, where chapters open only from the phone.
@@ -692,8 +692,8 @@ fun BrowserScreen(
                 }
             }
             setDownloadListener { url, _, disposition, type, _ ->
-                if (!isEpubDownload(url, disposition, type)) return@setDownloadListener
-                if (isWebUrl(url)) epub = url else toast("This site's download can't be added to Books")
+                if (!isBookDownload(url, disposition, type)) return@setDownloadListener
+                if (isWebUrl(url)) book = url else toast("This site's download can't be added to Books")
             }
             tab.client = pageClient
             val saved = tab.savedState
@@ -1002,19 +1002,19 @@ fun BrowserScreen(
             },
         )
     }
-    epub?.let { url ->
+    book?.let { url ->
         AlertDialog(
-            onDismissRequest = { epub = null },
+            onDismissRequest = { book = null },
             title = { Text("Add to Books?") },
-            text = { Text("This download is an EPUB book. The app can keep a copy and add it to your books.") },
+            text = { Text("This download is a book. The app can keep a copy and add it to your books.") },
             confirmButton = {
                 TextButton(onClick = {
-                    epub = null
+                    book = null
                     onAddBook(url)
                     if (tabs.selected.plain) closePlain()
                 }) { Text("Add to Books") }
             },
-            dismissButton = { TextButton(onClick = { epub = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { book = null }) { Text("Cancel") } },
         )
     }
 

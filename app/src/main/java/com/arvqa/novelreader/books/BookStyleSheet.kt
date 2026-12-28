@@ -22,10 +22,13 @@ import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
 import kotlin.math.roundToInt
 
-/** The Aa sheet of a book: its text, colours, brightness and page turning. */
+/**
+ * The Aa sheet of a book: its text, colours, brightness and page turning. A book of pictures
+ * has no [hasText] to change, and [hasTheme] only when it isn't a comic.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit) {
+fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean = true, hasTheme: Boolean = true) {
     val style = settings.bookStyle
     fun change(to: BookStyle) {
         settings.bookStyle = to
@@ -35,19 +38,23 @@ fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit) {
             Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Level("Text size", "${percent(style.textSize)}%", style.textSize, BOOK_TEXT_SIZES, step = 0.1f) { change(style.copy(textSize = it)) }
-            Level("Margins", "${percent(style.margins)}%", style.margins, BOOK_MARGINS, step = 0.25f) { change(style.copy(margins = it)) }
-            Choices("Theme", BookTheme.entries, style.theme, { change(style.copy(theme = it)) }) { it.name }
-            Choices("Font", BookFont.entries, style.font, { change(style.copy(font = it)) }) { it.label }
-            Toggle("Keep the book's own styling", style.ownStyle) { change(style.copy(ownStyle = it)) }
-            if (!style.ownStyle) {
-                Level("Line spacing", "${percent(style.lineSpacing)}%", style.lineSpacing, BOOK_LINE_SPACINGS, step = 0.1f) { change(style.copy(lineSpacing = it)) }
-                Choices("Alignment", BookAlign.entries, style.align, { change(style.copy(align = it)) }) { it.label }
+            if (hasText) {
+                Level("Text size", "${percent(style.textSize)}%", style.textSize, BOOK_TEXT_SIZES, step = 0.1f) { change(style.copy(textSize = it)) }
+                Level("Margins", "${percent(style.margins)}%", style.margins, BOOK_MARGINS, step = 0.25f) { change(style.copy(margins = it)) }
+            }
+            if (hasTheme) Choices("Theme", BookTheme.entries, style.theme, { change(style.copy(theme = it)) }) { it.name }
+            if (hasText) {
+                Choices("Font", BookFont.entries, style.font, { change(style.copy(font = it)) }) { it.label }
+                Toggle("Keep the book's own styling", style.ownStyle) { change(style.copy(ownStyle = it)) }
+                if (!style.ownStyle) {
+                    Level("Line spacing", "${percent(style.lineSpacing)}%", style.lineSpacing, BOOK_LINE_SPACINGS, step = 0.1f) { change(style.copy(lineSpacing = it)) }
+                    Choices("Alignment", BookAlign.entries, style.align, { change(style.copy(align = it)) }) { it.label }
+                }
             }
             Toggle("Use the phone's brightness", style.brightness == null) { change(style.copy(brightness = if (it) null else 0.5f)) }
             style.brightness?.let { Level("Brightness", "${percent(it)}%", it, 0f..1f) { level -> change(style.copy(brightness = level)) } }
-            Toggle("Scroll instead of turning pages", style.scroll) { change(style.copy(scroll = it)) }
-            if (!style.scroll) Choices("Page turn", PageTurn.entries, settings.pageTurn, { settings.pageTurn = it }) { it.name }
+            if (hasText) Toggle("Scroll instead of turning pages", style.scroll) { change(style.copy(scroll = it)) }
+            if (!hasText || !style.scroll) Choices("Page turn", PageTurn.entries, settings.pageTurn, { settings.pageTurn = it }) { it.name }
             Toggle("Tap the sides or press a volume key to turn the page", settings.pageTurning) { settings.pageTurning = it }
             Toggle("Keep the screen on while reading", settings.keepScreenOn) { settings.keepScreenOn = it }
         }

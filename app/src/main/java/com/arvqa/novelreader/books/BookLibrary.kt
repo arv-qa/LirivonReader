@@ -27,6 +27,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.time.LocalDate
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -58,6 +59,13 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
 
     /** The link last added, when it gave a web page and not a book, until the reader closes the message about it. */
     var pageLink by mutableStateOf<String?>(null)
+
+    /** Whether to open files that may be copy-protected, for the reader to answer, or null when there is nothing to ask. */
+    var protectionQuestion by mutableStateOf<CompletableDeferred<Boolean>?>(null)
+        private set
+
+    /** The answer to it, for all the books added together. */
+    private var mayOpenProtected: Boolean? = null
 
     /** The id of a book to open now, because it was opened from another app or chosen again. */
     var toOpen by mutableStateOf<Long?>(null)
@@ -116,11 +124,11 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
         if (toOpen != null) message = null
     }
 
-    /** Adds every EPUB in the folder [tree] and the folders inside it. */
+    /** Adds every book in the folder [tree] and the folders inside it. */
     fun addFolder(tree: Uri) = adding("Adding") {
         takeAccess(tree)
-        progress = "Looking for EPUB files"
-        val files = withContext(Dispatchers.IO) { epubsIn(tree) }
+        progress = "Looking for books"
+        val files = withContext(Dispatchers.IO) { booksIn(tree) }
         addAll(files.map { it to true })
     }
 
@@ -143,6 +151,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
             dao.delete(book.id)
             withContext(Dispatchers.IO) {
                 coverOf(book).delete()
+                convertedFile(book.fingerprint).delete()
                 letGo(book.uri)
             }
         }
@@ -161,6 +170,9 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
 
     fun coverOf(book: Book): File = coverFile(book.fingerprint)
 
+    /** Opens the file of [book]. A PDF may need a [password], which isn't kept. */
+    suspend fun open(book: Book, password: String?): OpenResult = openBook(app, Uri.parse(book.uri), convertedFile(book.fingerprint), password)
+
     /** Whether the file at [uri] is still there and can be read. */
     fun isReadable(uri: String): Boolean = runCatching { open(Uri.parse(uri)).close() }.isSuccess
 
@@ -171,6 +183,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
     /** Runs [work] after any books already being added, showing what it is [doing] as [progress]. */
     private suspend fun <T> busy(doing: String, work: suspend () -> T): T = adding.withLock {
         message = null
+        mayOpenProtected = null
         progress = doing
         try {
             work().also { tidy() }
@@ -189,12 +202,16 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
                 .flatMap { it.listFiles().orEmpty().toList() }
                 .filter { Uri.fromFile(it).toString() !in used }
                 .forEach { it.delete() }
-            val clearable = books.filter { it.link != null && !it.keep && isCopy(it.uri) }.associate { it.id to File(Uri.parse(it.uri).path!!) }
-            // A copy just downloaded counts as used, even when its book was last read long ago.
-            val copies = books.mapNotNull { book ->
-                clearable[book.id]?.takeIf { it.exists() }?.let { Cached(book.id, it.length(), maxOf(it.lastModified(), book.lastReadAt ?: 0L)) }
+            val converted = books.map { convertedFile(it.fingerprint) }.toSet()
+            // One made less than an hour ago may be of a book just being added or opened.
+            val old = System.currentTimeMillis() - 60 * 60 * 1000
+            convertedFile("").parentFile?.listFiles().orEmpty().filter { it !in converted && it.lastModified() < old }.forEach { it.delete() }
+            // A copy just made counts as used, even when its book was last read long ago.
+            val copies = books.flatMap { book ->
+                val downloaded = if (book.link != null && !book.keep && isCopy(book.uri)) File(Uri.parse(book.uri).path!!) else null
+                listOfNotNull(downloaded, convertedFile(book.fingerprint)).filter { it.exists() }.map { Cached(it, it.length(), maxOf(it.lastModified(), book.lastReadAt ?: 0L)) }
             }
-            toClear(copies).forEach { clearable.getValue(it.id).delete() }
+            toClear(copies).forEach { it.file.delete() }
         }
     }
 
@@ -332,19 +349,41 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
 
     private fun open(uri: Uri): InputStream = resolver.openInputStream(uri) ?: throw IOException("No file")
 
-    /** Opens [file] to check it, and keeps its cover. */
-    private suspend fun inspect(file: NewFile, name: String): Inspected = try {
-        when (val opened = openBook(app, Uri.parse(file.uri))) {
+    /** Where the EPUB made of a book of another kind is kept, for as long as there is room. */
+    private fun convertedFile(fingerprint: String) = File(app.cacheDir, "converted/$fingerprint.epub")
+
+    /** Asks the reader once for all the books being added, and waits for the answer. */
+    private suspend fun askAboutProtection(): Boolean = mayOpenProtected ?: run {
+        val question = CompletableDeferred<Boolean>()
+        protectionQuestion = question
+        try {
+            question.await().also { mayOpenProtected = it }
+        } finally {
+            protectionQuestion = null
+        }
+    }
+
+    /** Opens [file] to check it, and keeps its cover. Without [ask], the reader has already accepted it. */
+    private suspend fun inspect(file: NewFile, name: String, ask: Boolean = true): Inspected = try {
+        when (val opened = openBook(app, Uri.parse(file.uri), convertedFile(file.fingerprint), mayOpenProtected = { !ask || askAboutProtection() })) {
             is OpenResult.Failed -> Inspected.Refused(opened.reason.replaceFirstChar { it.lowercase() })
+            // Its first page isn't shown to someone without the password.
+            is OpenResult.NeedsPassword -> Inspected.Readable(titleFrom(name), author = null)
+            is OpenResult.Pages -> {
+                val book = opened.book
+                try {
+                    book.draw(0, COVER_WIDTH, COVER_WIDTH * 3 / 2)?.let { saveCover(it, file) }
+                    Inspected.Readable(titleFrom(name), author = null)
+                } finally {
+                    book.close()
+                }
+            }
             is OpenResult.Opened -> {
                 val book = opened.book
                 try {
-                    coverIn(book)?.let { cover ->
-                        val to = coverFile(file.fingerprint).apply { parentFile?.mkdirs() }
-                        to.outputStream().use { cover.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-                    }
+                    coverIn(book)?.let { saveCover(it, file) }
                     Inspected.Readable(
-                        title = book.metadata.title?.trim().orEmpty().ifEmpty { name.removeSuffix(".epub") },
+                        title = book.metadata.title?.trim().orEmpty().ifEmpty { titleFrom(name) },
                         author = book.metadata.authors.joinToString(", ") { it.name }.ifBlank { null },
                     )
                 } finally {
@@ -353,14 +392,19 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
             }
         }
     } catch (e: RuntimeException) {
-        // A badly made book can trip the EPUB engine.
+        // A badly made book can trip the engine.
         SessionLog.log("Book: ${e.javaClass.simpleName} while checking a file", e)
         Inspected.Refused("this book is damaged")
     }
 
     /** Keeps the cover of a book that came from a backup, now that its [file] is here. */
     private suspend fun addCover(file: NewFile) {
-        if (!coverFile(file.fingerprint).exists()) inspect(file, "")
+        if (!coverFile(file.fingerprint).exists()) inspect(file, "", ask = false)
+    }
+
+    private fun saveCover(cover: Bitmap, file: NewFile) {
+        val to = coverFile(file.fingerprint).apply { parentFile?.mkdirs() }
+        to.outputStream().use { cover.compress(Bitmap.CompressFormat.JPEG, 85, it) }
     }
 
     private fun coverFile(fingerprint: String) = File(app.filesDir, "covers/$fingerprint.jpg")
@@ -398,7 +442,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull() ?: "Book"
 
-    private fun epubsIn(tree: Uri): List<Uri> {
+    private fun booksIn(tree: Uri): List<Uri> {
         val found = mutableListOf<Uri>()
         val folders = ArrayDeque(listOf(DocumentsContract.getTreeDocumentId(tree)))
         val columns = arrayOf(
@@ -415,7 +459,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
                     val type = row.getString(1)
                     if (type == DocumentsContract.Document.MIME_TYPE_DIR) {
                         folders += id
-                    } else if (type == EPUB_TYPE || row.getString(2).orEmpty().endsWith(".epub", ignoreCase = true)) {
+                    } else if (type in BOOK_TYPES || isBookName(row.getString(2).orEmpty())) {
                         found += DocumentsContract.buildDocumentUriUsingTree(tree, id)
                     }
                 }

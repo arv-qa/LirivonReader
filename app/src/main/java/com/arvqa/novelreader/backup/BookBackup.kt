@@ -15,7 +15,7 @@ import org.json.JSONObject
 /** A book in a backup with all the reader keeps about it. The book ids in it mean nothing on another phone. */
 internal class SavedBook(val book: Book, val categories: List<String>, val marks: List<BookMark>, val visits: List<BookVisit>)
 
-/** Every book and category, without the EPUB files. */
+/** Every book and category, without their files. */
 internal suspend fun savedBooks(books: BookDao, shelf: BookShelfDao): List<SavedBook> {
     val categories = shelf.categories().first().associate { it.id to it.name }
     val links = shelf.categoryLinks().first().groupBy { it.bookId }
