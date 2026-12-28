@@ -12,7 +12,7 @@ class FeedbackTest {
     @Test
     fun opensTheRepositoryNewIssueForm() {
         val url = feedbackUrl("1.0.1", "14", "samsung SM-M526B", "https://a.blogspot.com/p?x=1&y=2", emptyList())
-        assertTrue(url.startsWith("https://github.com/arv-qa/Novel-Reader/issues/new?title=Feedback"))
+        assertTrue(url.startsWith("https://github.com/arv-qa/LirivonReader/issues/new?title=Feedback"))
     }
 
     @Test

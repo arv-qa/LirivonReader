@@ -48,7 +48,7 @@ import java.text.DateFormat
 import java.util.Date
 
 private const val CREATOR = "ARV"
-private const val SOURCE = "https://github.com/arv-qa/Novel-Reader"
+private const val SOURCE = "https://github.com/arv-qa/LirivonReader"
 
 /** The app's version, install date and creator, with a button to check GitHub for a newer release. */
 @Composable
