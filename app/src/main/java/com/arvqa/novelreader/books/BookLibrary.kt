@@ -75,9 +75,11 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
 
     init {
         // First, so no copy is tidied away because its book still names the old folder.
-        scope.launch { adding.withLock { followCopies() } }
+        scope.launch {
+            adding.withLock { followCopies() }
+            findComics()
+        }
         edit { shelf.deleteVisitsBefore(LocalDate.now().toEpochDay() - HISTORY_DAYS) }
-        edit { findComics() }
     }
 
     /** Makes a [change] that goes on when the screen that asked for it closes. */
