@@ -37,7 +37,7 @@ class IncognitoTest {
 
     private fun fill(database: AppDatabase, name: String) = runBlocking {
         database.offline().insertNovel(OfflineNovel(title = name, siteDomain = "a.example", indexUrl = "https://a.example/$name", updatedAt = 1, onShelf = true))
-        database.books().insert(Book(uri = "content://books/$name", fingerprint = name, title = name, author = null, addedAt = 1))
+        database.books().insert(Book(uri = "content://books/$name", fingerprint = "a".repeat(64), title = name, author = null, addedAt = 1))
         database.bookmarks().save(Bookmark(name, "https://a.example/$name", name, 1))
         database.history().record(HistoryEntry(url = "https://a.example/$name", title = name, visitedAt = System.currentTimeMillis(), mode = "Clean"))
     }
