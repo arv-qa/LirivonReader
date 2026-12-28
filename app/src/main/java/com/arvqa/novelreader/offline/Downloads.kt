@@ -9,7 +9,6 @@ import com.arvqa.novelreader.NovelReaderApp
 import com.arvqa.novelreader.data.Discovery
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.OfflineNovel
-import com.arvqa.novelreader.data.isFollowed
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.feedback.SessionLog
@@ -18,7 +17,7 @@ import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
 /**
- * The offline library as the app uses it: checks a novel's chapter list, queues its
+ * The offline library as the app uses it: tries a novel's chapters, queues its
  * chapters, and opens the ones that are saved. One for the whole app, so every page the
  * check and the downloads load goes through the same paced loader, one at a time.
  */
@@ -41,15 +40,13 @@ class Downloads(private val app: NovelReaderApp) {
     /** Repairs and downloads run here one after another, so a repair never meets a download half done. */
     private val queue = Executors.newSingleThreadExecutor()
 
-    /** The chapter list being checked, as its normalized address, or null. */
+    /** The novel being checked, as its normalized address, or null. */
     var checking by mutableStateOf<String?>(null)
         private set
 
     /**
-     * Reads the chapter list at [indexUrl] and tries a few of its chapters, then keeps the
-     * report and the list. A novel checked before is checked only when asked [again],
-     * which also finds its new chapters. For a novel without an index, the
-     * chapters listed so far are tried.
+     * Tries a few of the listed chapters of the novel at [indexUrl], then keeps the report. A
+     * novel checked before is checked only when asked [again].
      */
     fun check(indexUrl: String, again: Boolean) {
         val key = normalizeUrl(indexUrl)
@@ -57,24 +54,14 @@ class Downloads(private val app: NovelReaderApp) {
         checking = key
         thread(name = "feasibility") {
             try {
-                if (again || dao.novelAt(key)?.report == null) {
-                    val followed = dao.novelAt(key)?.takeIf(dao::isFollowed)
-                    if (followed != null && again) app.shelf.refresh(followed.id)
-                    val check = if (followed == null) checkFeasibility(indexUrl, load, fetcher) else checkChapters(listedSoFar(followed.id), fetcher)
-                    val now = System.currentTimeMillis()
-                    app.database.runInTransaction {
-                        val id = dao.novelAt(key)?.id
-                            ?: dao.insertNovel(OfflineNovel(title = null, siteDomain = hostOf(key).orEmpty(), indexUrl = key, updatedAt = now))
-                        dao.setReport(id, check.report.encode(), now)
-                        val (new, known) = mergeChapters(id, dao.chaptersOf(id), check).partition { it.id == 0L }
-                        dao.insertChapters(new)
-                        dao.updateChapters(known)
+                val novel = dao.novelAt(key)
+                if (novel != null && (again || novel.report?.let(Report::decode) == null)) {
+                    val chapters = dao.chaptersOf(novel.id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
+                    if (chapters.isNotEmpty()) {
+                        val report = checkChapters(chapters, fetcher)
+                        dao.setReport(novel.id, report.encode(), System.currentTimeMillis())
+                        SessionLog.log("Download check: ${report.outcome}, ${report.passed} of ${report.samples.size} samples read")
                     }
-                    val report = check.report
-                    SessionLog.log(
-                        "Download check: ${report.outcome}, ${report.discovered} chapters on ${report.pages} pages, ${report.inferred} worked out, " +
-                            "${report.passed} of ${report.samples.size} samples read, problem ${report.problem}, stopped by ${report.stop}",
-                    )
                 }
             } catch (e: Exception) {
                 SessionLog.log("Download check failed: ${e.javaClass.simpleName}", e)
@@ -82,11 +69,6 @@ class Downloads(private val app: NovelReaderApp) {
                 checking = null
             }
         }
-    }
-
-    private fun listedSoFar(id: Long): Discovered {
-        val rows = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
-        return Discovered(rows.map { ChapterLink(it.url, it.title.orEmpty()) }, pages = 0, stop = null, duplicates = 0, invalid = 0, problem = null)
     }
 
     /** Queues the chapters of novel [id] from [from] to [to] in the list's order and starts downloading. */
@@ -196,8 +178,8 @@ class Downloads(private val app: NovelReaderApp) {
     fun alongList(chapter: Chapter): Chapter {
         val row = dao.chapter(normalizeUrl(chapter.url)) ?: return chapter
         return chapter.copy(
-            prevUrl = dao.previous(row.novelId, row.listOrder) ?: chapter.prevUrl,
-            nextUrl = dao.next(row.novelId, row.listOrder) ?: chapter.nextUrl,
+            prevUrl = dao.beside(row, forward = false, chapter.prevUrl) ?: chapter.prevUrl,
+            nextUrl = dao.beside(row, forward = true, chapter.nextUrl) ?: chapter.nextUrl,
         )
     }
 

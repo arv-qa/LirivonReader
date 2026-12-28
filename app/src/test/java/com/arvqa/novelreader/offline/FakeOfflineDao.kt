@@ -2,11 +2,13 @@ package com.arvqa.novelreader.offline
 
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.ChapterState
+import com.arvqa.novelreader.data.ChapterWork
 import com.arvqa.novelreader.data.Discovery
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.data.OpenedPage
 
 /** Stands in for the app being stopped at that point. */
 class Killed : RuntimeException("stopped")
@@ -25,8 +27,6 @@ class FakeOfflineDao : OfflineDao {
         rows.remove(id)
     }
 
-    override fun setIndex(id: Long, indexUrl: String) = change(id) { it.copy(indexUrl = indexUrl) }
-
     override fun chapters(): List<OfflineChapter> = rows.values.toList()
 
     override fun chapter(url: String): OfflineChapter? = rows.values.find { it.url == url }
@@ -36,7 +36,13 @@ class FakeOfflineDao : OfflineDao {
             failNextUpdate = false
             throw Killed()
         }
-        rows[chapter.id] = chapter
+        super.updateChapter(chapter)
+    }
+
+    override fun updateWork(work: ChapterWork) {
+        rows[work.id] = with(work) {
+            rows.getValue(id).copy(title = title, state = state, sha256 = sha256, bytes = bytes, verifiedAt = verifiedAt, error = error, attempts = attempts, parts = parts)
+        }
     }
 
     override fun chapterUrls(novelId: Long): List<String> = rows.values.filter { it.novelId == novelId }.map { it.url }
@@ -56,7 +62,13 @@ class FakeOfflineDao : OfflineDao {
 
     override fun insertChapters(chapters: List<OfflineChapter>) = chapters.filter { new -> chapter(new.url) == null }.forEach { add(it) }
 
-    override fun updateChapters(chapters: List<OfflineChapter>) = chapters.forEach { rows[it.id] = it }
+    override fun makeRoom(novelId: Long, from: Int) =
+        chaptersOf(novelId).filter { it.listOrder >= from }.forEach { rows[it.id] = it.copy(listOrder = it.listOrder + 1) }
+
+    /** The history and Reader Mode's places, which other tables hold. */
+    val openedPages = ArrayList<OpenedPage>()
+
+    override fun openedPages(): List<OpenedPage> = openedPages
 
     override fun previous(novelId: Long, listOrder: Int): String? =
         listedOf(novelId).filter { it.listOrder < listOrder }.maxByOrNull { it.listOrder }?.url
@@ -96,6 +108,7 @@ class FakeOfflineDao : OfflineDao {
     }
 
     // The screens and the app's own glue use these; the tests don't.
+    override fun opened() = TODO()
     override fun novels() = TODO()
     override fun listed(novelId: Long) = TODO()
     override fun setReport(id: Long, report: String, now: Long) = TODO()

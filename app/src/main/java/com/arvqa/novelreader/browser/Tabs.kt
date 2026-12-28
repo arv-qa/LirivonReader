@@ -44,7 +44,7 @@ class Tab(url: String = "", val plain: Boolean = false) {
     var listed by mutableStateOf<Listed?>(null)
     var percent by mutableFloatStateOf(0f)
 
-    /** Where the page's own Previous and Next lead, when its chapter is the first or last in the novel's list. */
+    /** Where Previous and Next lead, when the novel's list alone doesn't say. */
     var beforeList by mutableStateOf<String?>(null)
     var afterList by mutableStateOf<String?>(null)
 
@@ -56,13 +56,10 @@ class Tab(url: String = "", val plain: Boolean = false) {
 
     /** Waits for scrolling to settle, to save the place. */
     var saving: Job? = null
-
-    /** The last unlisted chapter that the novel's list was read again for. */
-    var refreshedFor: String? = null
 }
 
-/** Another novel's page: its index, or a chapter when [chapter]. [shelfId] is the novel's id when it is on the shelf. */
-class OtherNovel(val title: String, val shelfId: Long?, val chapter: Boolean)
+/** A chapter of another novel. [shelfId] is the novel's id when it is on the shelf. */
+class OtherNovel(val title: String, val shelfId: Long?)
 
 /**
  * The open tabs in the order they were opened, and the selected one. Always holds at least

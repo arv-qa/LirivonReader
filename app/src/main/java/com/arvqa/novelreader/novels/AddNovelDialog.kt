@@ -20,16 +20,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
 /**
- * What the Add a novel dialog holds: the [address] typed so far, the [chapterUrl] the reader is
- * in when the novel is added from one, whether its list is being read, and a [note] on what went
+ * What the Add a novel dialog holds: the [address] typed so far, whether
+ * its page is being read, and a [note] on what went
  * wrong or what to do.
  */
-data class Adding(val address: String = "", val chapterUrl: String? = null, val busy: Boolean = false, val note: String? = null)
+data class Adding(val address: String = "", val busy: Boolean = false, val note: String? = null)
 
-/** Asks for a novel's index. Closing it while the list is being read leaves the reading to finish. */
+/** Asks for a chapter of a novel. Closing it while the page is being read leaves the reading to finish. */
 @Composable
 fun AddNovelDialog(adding: Adding, onChange: (Adding) -> Unit, onAdd: (address: String) -> Unit, onDismiss: () -> Unit) {
-    val address = indexAddress(adding.address)
+    val address = pageAddress(adding.address)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Add a novel") },
@@ -38,7 +38,7 @@ fun AddNovelDialog(adding: Adding, onChange: (Adding) -> Unit, onAdd: (address: 
                 OutlinedTextField(
                     value = adding.address,
                     onValueChange = { onChange(adding.copy(address = it, note = null)) },
-                    label = { Text("Index address") },
+                    label = { Text("Chapter address") },
                     enabled = !adding.busy,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -46,15 +46,14 @@ fun AddNovelDialog(adding: Adding, onChange: (Adding) -> Unit, onAdd: (address: 
                 if (adding.busy) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(24.dp))
-                        Text("Reading the chapter list. A long one can take a few minutes.", Modifier.padding(start = 16.dp))
+                        Text("Reading the page.", Modifier.padding(start = 16.dp))
                     }
                 } else {
                     adding.note?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Text(
-                        "The index is the page that lists the novel's chapters. A chapter works too: without an index, the list grows from it as you read. You can also send it here from Chrome: tap Share, then Lirivon.",
+                        "Give the address of any chapter. The novel's list has the chapters you open or download from then on, and the ones you opened before. You can also send a chapter here from Chrome: tap Share, then Lirivon.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Text("Chapters are listed, not downloaded.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },

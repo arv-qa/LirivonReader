@@ -12,6 +12,7 @@ import com.arvqa.novelreader.books.BookSort
 import com.arvqa.novelreader.books.BookStyle
 import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.siteKey
+import com.arvqa.novelreader.novels.ChapterSort
 import com.arvqa.novelreader.novels.NovelSort
 import org.json.JSONObject
 
@@ -194,6 +195,16 @@ class Settings(context: Context) {
             prefs.edit().putString(NOVEL_SORT, value.name).apply()
         }
 
+    private var chapterSortState by mutableStateOf(enumOr(prefs.getString(CHAPTER_SORT, null), ChapterSort.First))
+
+    /** How the chapters on every novel's page are sorted. */
+    var chapterSort: ChapterSort
+        get() = chapterSortState
+        set(value) {
+            chapterSortState = value
+            prefs.edit().putString(CHAPTER_SORT, value.name).apply()
+        }
+
     private var novelsAsGridState by mutableStateOf(prefs.getBoolean(NOVELS_AS_GRID, false))
 
     /** The Web Novels shelf is a grid of tiles instead of a list. */
@@ -255,6 +266,7 @@ class Settings(context: Context) {
         .put(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         .put(HISTORY_ENABLED, historyEnabled)
         .put(NOVEL_SORT, novelSort.name)
+        .put(CHAPTER_SORT, chapterSort.name)
         .put(NOVELS_AS_GRID, novelsAsGrid)
         .put(SITE_MODES, formatSiteModes(siteModes))
         .put(SITE_SELECTORS, formatSiteSelectors(siteSelectors))
@@ -277,6 +289,7 @@ class Settings(context: Context) {
         downloadOnWifiOnly = json.optBoolean(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         historyEnabled = json.optBoolean(HISTORY_ENABLED, historyEnabled)
         novelSort = enumOr(json.optString(NOVEL_SORT), novelSort)
+        chapterSort = enumOr(json.optString(CHAPTER_SORT), chapterSort)
         novelsAsGrid = json.optBoolean(NOVELS_AS_GRID, novelsAsGrid)
         siteModes = siteModes + parseSiteModes(json.optString(SITE_MODES))
         prefs.edit().putString(SITE_MODES, formatSiteModes(siteModes)).apply()
@@ -304,6 +317,7 @@ class Settings(context: Context) {
         const val SITE_SELECTORS = "site_reader_selectors"
         const val HISTORY_ENABLED = "history_enabled"
         const val NOVEL_SORT = "novel_sort"
+        const val CHAPTER_SORT = "chapter_sort"
         const val NOVELS_AS_GRID = "novels_as_grid"
         const val BROWSING_REMOVED = "browsing_removed"
     }

@@ -49,7 +49,7 @@ import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * Downloading the novel whose chapter list is at [indexUrl]: the feasibility report,
+ * Downloading the novel at [indexUrl]: the feasibility report,
  * choosing chapters, the download's progress and the chapter list. [onRead] opens a
  * chapter in Reader Mode.
  */
@@ -88,8 +88,8 @@ fun DownloadScreen(
                             novels == null -> {}
                             entry == null -> {
                                 Text(
-                                    if (downloads.checking != null) "Another chapter list is being checked. Try again when it has finished."
-                                    else "This page couldn't be checked.",
+                                    if (downloads.checking != null) "Another novel is being checked. Try again when it has finished."
+                                    else "This novel couldn't be checked.",
                                 )
                                 Button(onClick = { downloads.check(indexUrl, again = true) }, enabled = downloads.checking == null) {
                                     Text("Try again")
@@ -112,7 +112,7 @@ private fun Checking() {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 24.dp)) {
         CircularProgressIndicator()
         Text(
-            "Reading the chapter list and trying a few chapters. A long list can take a few minutes. You can leave this screen.",
+            "Trying a few chapters. You can leave this screen.",
             Modifier.padding(start = 16.dp),
         )
     }
@@ -129,12 +129,13 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
     Text(novel.title ?: novel.siteDomain, style = MaterialTheme.typography.titleMedium)
     Text(novel.siteDomain, style = MaterialTheme.typography.bodySmall)
 
+    if (chapters.isEmpty()) Text("Open a chapter of this novel first. The list has the chapters you open.")
     if (report != null) {
         Text(outcomeText(report.outcome), style = MaterialTheme.typography.titleSmall)
         reportLines(report).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
     OutlinedButton(onClick = onCheck, enabled = downloads.checking == null) {
-        Text(if (entry.verified > 0 || entry.followed) "Check for new chapters" else "Check again")
+        Text("Check again")
     }
 
     val chosen = entry.verified + entry.failed + entry.waiting
@@ -197,7 +198,7 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
 /**
  * Picks chapters by their numbers in the list, all of them to begin with. [onDownload]
  * gets the first and last chapter's place in the list. With [needsConsent], the reader
- * first agrees that some chapters may fail. The list of a [followed] novel goes on past the chapters found so far.
+ * first agrees that some chapters may fail. The download of a [followed] novel goes on past the chapters listed so far.
  */
 @Composable
 private fun Choose(
@@ -242,7 +243,7 @@ private fun Choose(
     val more = followed && valid && to == chapters.size
     if (followed) {
         Text(
-            "This novel has no index that could be read. Once chapter ${chapters.size} is saved, the download follows Next to the novel's end, " +
+            "The numbers are places in the list below. Once chapter ${chapters.size} there is saved, the download follows Next through any gaps in the list and on to the novel's end, " +
                 "then Previous to its start, and saves what it finds. Pause it to stop sooner.",
             style = MaterialTheme.typography.bodySmall,
         )

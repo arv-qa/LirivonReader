@@ -3,17 +3,19 @@ package com.arvqa.novelreader.novels
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.NovelCounts
+import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.library.matches
 import com.arvqa.novelreader.library.searchWords
 import com.arvqa.novelreader.offline.hostOf
+import com.arvqa.novelreader.offline.numberIn
 
 /** How the shelf is sorted. */
 enum class NovelSort(val label: String) { LastRead("Last read"), Title("Title"), Added("Date added") }
 
 /**
- * A novel as the shelf shows it: one with its index ([counts]), or one that was only ever read
- * ([progress], its last chapter in Reader Mode), whose index the app doesn't know yet.
+ * A novel as the shelf shows it: one that was added ([counts]), or one that was only ever read
+ * ([progress], its last chapter in Reader Mode).
  */
 data class ShelfItem(
     val key: String,
@@ -32,10 +34,11 @@ data class ShelfItem(
     /** The reader's chapter in a few words, such as "Chapter 20 · The Ferryman". */
     val chapter: String get() {
         val name = chapterTitle?.let(::splitChapter)
-        val number = counts?.number?.takeIf { it > 0 }
+        // A place in a list of the chapters opened isn't the chapter's number.
+        val number = if (counts?.followed == true) name?.first else counts?.number?.takeIf { it > 0 }?.let { name?.first ?: it }
         return when {
-            number != null -> listOfNotNull("Chapter ${name?.first ?: number}", name?.second).joinToString(" · ")
-            else -> chapterTitle ?: "Last chapter"
+            number != null -> listOfNotNull("Chapter $number", name?.second).joinToString(" · ")
+            else -> chapterTitle?.ifEmpty { null } ?: "Last chapter"
         }
     }
 
@@ -62,7 +65,7 @@ data class ShelfItem(
     }
 }
 
-/** The shelf: [novels] with an index and the [unlisted] ones, whose statuses are kept by site and title in [statusOf]. */
+/** The shelf: the added [novels] and the [unlisted] ones, whose statuses are kept by site and title in [statusOf]. */
 fun shelfItems(novels: List<NovelCounts>, unlisted: List<ChapterProgress>, statusOf: Map<Pair<String, String>, ReadingStatus>): List<ShelfItem> =
     novels.filter { it.novel.onShelf }.map {
         ShelfItem(
@@ -83,7 +86,7 @@ fun shown(items: List<ShelfItem>, query: String, status: ReadingStatus?, sort: N
     return when (sort) {
         NovelSort.LastRead -> found.sortedByDescending { it.readAt ?: it.counts?.novel?.updatedAt ?: 0 }
         NovelSort.Title -> found.sortedBy { it.title.lowercase() }
-        // A novel's id counts up as novels are added; ones without an index come last, latest read first.
+        // A novel's id counts up as novels are added; ones not added come last, latest read first.
         NovelSort.Added -> found.sortedByDescending { it.counts?.novel?.id ?: -1 }
     }
 }
@@ -94,10 +97,33 @@ private val NUMBERED_TITLE = Regex("^(?:chapter|episode|ch|ep)[\\s.]*(\\d+(?:\\.
 internal fun splitChapter(title: String): Pair<String, String?>? =
     NUMBERED_TITLE.matchEntire(title.trim())?.let { it.groupValues[1] to it.groupValues[2].ifBlank { null } }
 
-/** A chapter's row in its novel's list: "20. The Ferryman". [position] is its place in the list, counted from 1. */
-internal fun rowTitle(position: Int, title: String?): String {
-    val name = title?.let(::splitChapter) ?: return "$position. ${title?.ifEmpty { null } ?: "Chapter $position"}"
+/**
+ * A chapter's row in its novel's list: "20. The Ferryman". [position] is its place in the list,
+ * counted from 1, or null when that isn't its number; without a title it is then named by its [url].
+ */
+internal fun rowTitle(position: Int?, title: String?, url: String): String {
+    val name = title?.let(::splitChapter)
+    if (name == null && position != null) return "$position. ${title?.ifEmpty { null } ?: "Chapter $position"}"
+    if (name == null) return title?.ifEmpty { null } ?: numberIn(null, url)?.let { "Chapter ${it.toString().removeSuffix(".0")}" } ?: url.substringAfter("://")
     return name.second?.let { "${name.first}. $it" } ?: title
+}
+
+/** How a novel's chapter list is sorted. */
+enum class ChapterSort(val label: String) {
+    First("First to last"), Last("Last to first"), LastRead("Last read"), Added("Recently added"), Downloaded("Downloaded first")
+}
+
+/**
+ * [chapters], given in the novel's order, sorted by [sort], ones alike staying in that order. [readAt]
+ * tells when each address was last opened, and [saved] which chapters are downloaded.
+ */
+fun sorted(chapters: List<OfflineChapter>, sort: ChapterSort, readAt: Map<String, Long>, saved: (OfflineChapter) -> Boolean): List<OfflineChapter> = when (sort) {
+    ChapterSort.First -> chapters
+    ChapterSort.Last -> chapters.reversed()
+    ChapterSort.LastRead -> chapters.sortedByDescending { readAt[it.url] ?: 0 }
+    // A chapter's id counts up as chapters are added.
+    ChapterSort.Added -> chapters.sortedByDescending { it.id }
+    ChapterSort.Downloaded -> chapters.sortedByDescending(saved)
 }
 
 /** The letter on a novel's tile: the first of its title, passing over "The", "A" and "An". */

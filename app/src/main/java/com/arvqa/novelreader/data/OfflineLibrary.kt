@@ -28,9 +28,9 @@ enum class Discovery { Discovered, Excluded }
 enum class SampleResult { NotTested, Passed, Failed }
 
 /**
- * A novel in the offline library: the chapter list found at [indexUrl], normalized with
- * [normalizeUrl]. A novel whose list couldn't be found has the chapter it was added from as its
- * [indexUrl], and that chapter in its list. [report] is its last feasibility report as JSON, made at [checkedAt].
+ * A novel in the offline library. [indexUrl], normalized with [normalizeUrl], is the chapter it was
+ * added from, or, for a novel from before its list was made of the chapters opened, the page that listed
+ * them. [report] is its last feasibility report, made at [checkedAt].
  * [pauseReason] says why a download stopped by itself, such as a sign-in page.
  * The Web Novels shelf shows the ones [onShelf]: the rest were only checked for a download.
  * [placeUrl] is the chapter the reader stopped in, normalized too, [placeMode] the
@@ -103,8 +103,8 @@ data class OfflineChapter(
 /**
  * A novel with how many chapters its list has ([total]) and how many of them are saved, failed
  * and still to download, and the size of the saved ones. [number] is the reader's chapter,
- * counted from 1 in the list, or 0 when there is none or the list lacks it. A [followed] novel has no
- * index that could be read: its list is the chapters found by following Next and Previous.
+ * counted from 1 in the list, or 0 when there is none or the list lacks it. A [followed] novel's
+ * list is the chapters opened or downloaded so far; the others had theirs read from an index.
  */
 data class NovelCounts(
     @Embedded val novel: OfflineNovel,
@@ -117,6 +117,25 @@ data class NovelCounts(
     val followed: Boolean = false,
 )
 
+/** What a download changes in an [OfflineChapter]. Its place in the list may move meanwhile. */
+data class ChapterWork(
+    val id: Long,
+    val title: String?,
+    val state: ChapterState,
+    val sha256: String?,
+    val bytes: Long?,
+    @ColumnInfo(name = "verified_at") val verifiedAt: Long?,
+    val error: String?,
+    val attempts: Int,
+    val parts: String?,
+)
+
+/** A page the reader opened, last [at]: from the history and from Reader Mode's places. */
+data class OpenedPage(val url: String, val title: String?, val at: Long)
+
+private const val OPENED_PAGES =
+    "SELECT url, title, visited_at AS at FROM history UNION ALL SELECT chapter_url, chapter_title, updated_at FROM chapter_progress"
+
 /** Apart from the flows, these read and write the database on the calling thread, so call them off the main thread. */
 @Dao
 interface OfflineDao {
@@ -126,8 +145,11 @@ interface OfflineDao {
     @Query("SELECT * FROM offline_chapter WHERE url = :url")
     fun chapter(url: String): OfflineChapter?
 
-    @Update
-    fun updateChapter(chapter: OfflineChapter)
+    @Update(entity = OfflineChapter::class)
+    fun updateWork(work: ChapterWork)
+
+    fun updateChapter(chapter: OfflineChapter) =
+        updateWork(with(chapter) { ChapterWork(id, title, state, sha256, bytes, verifiedAt, error, attempts, parts) })
 
     @Query("SELECT url FROM offline_chapter WHERE novel_id = :novelId")
     fun chapterUrls(novelId: Long): List<String>
@@ -188,8 +210,15 @@ interface OfflineDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertChapters(chapters: List<OfflineChapter>)
 
-    @Update
-    fun updateChapters(chapters: List<OfflineChapter>)
+    /** Moves the novel's chapters from [from] on in the list's order one place down. */
+    @Query("UPDATE offline_chapter SET list_order = list_order + 1 WHERE novel_id = :novelId AND list_order >= :from")
+    fun makeRoom(novelId: Long, from: Int)
+
+    @Query(OPENED_PAGES)
+    fun openedPages(): List<OpenedPage>
+
+    @Query(OPENED_PAGES)
+    fun opened(): Flow<List<OpenedPage>>
 
     /** Queues the novel's chapters from [from] to [to] in the list's order that aren't saved yet. */
     @Query(
@@ -239,9 +268,6 @@ interface OfflineDao {
     @Query("DELETE FROM offline_chapter WHERE id = :id")
     fun deleteChapter(id: Long)
 
-    @Query("UPDATE offline_novel SET index_url = :indexUrl WHERE id = :id")
-    fun setIndex(id: Long, indexUrl: String)
-
     @Query("UPDATE offline_novel SET title = :title WHERE id = :id")
     fun setTitle(id: Long, title: String)
 
@@ -279,5 +305,5 @@ interface OfflineDao {
     fun forgetProgress(novelId: Long)
 }
 
-/** Whether [novel]'s list comes from following Next and Previous, as [NovelCounts.followed] says. */
+/** Whether [novel]'s list is the chapters opened or downloaded so far, as [NovelCounts.followed] says. */
 fun OfflineDao.isFollowed(novel: OfflineNovel): Boolean = chapter(novel.indexUrl)?.novelId == novel.id

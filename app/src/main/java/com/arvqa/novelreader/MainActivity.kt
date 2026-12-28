@@ -49,7 +49,7 @@ import com.arvqa.novelreader.home.WelcomeScreen
 import com.arvqa.novelreader.incognito.IncognitoActivity
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.incognito.Mode
-import com.arvqa.novelreader.novels.indexAddress
+import com.arvqa.novelreader.novels.pageAddress
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.storage.FolderAccess
 import com.arvqa.novelreader.update.WhatsNewDialog
@@ -59,8 +59,8 @@ open class MainActivity : FragmentActivity() {
     /** The welcome screen is up, asking for Web Novels or Books. */
     private var welcome by mutableStateOf(false)
 
-    /** The index address another app shared, until the Add a novel dialog shows it. */
-    private var sharedIndex by mutableStateOf<String?>(null)
+    /** The address another app shared, until the Add a novel dialog shows it. */
+    private var sharedAddress by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         dropRestoredBookPages(supportFragmentManager) { super.onCreate(savedInstanceState) }
@@ -98,8 +98,8 @@ open class MainActivity : FragmentActivity() {
                         onBooks = { app.settings.inBooks = true },
                         link = link,
                         onLinkOpened = { link = null },
-                        shared = sharedIndex,
-                        onSharedOpened = { sharedIndex = null },
+                        shared = sharedAddress,
+                        onSharedOpened = { sharedAddress = null },
                         onAddBook = {
                             app.settings.inBooks = true
                             // The address behind a Download button often works only for a while.
@@ -167,7 +167,7 @@ open class MainActivity : FragmentActivity() {
         if (openFrom(intent)) welcome = false
     }
 
-    /** Opens what another app opened or shared with this one, if [intent] is about something, and says whether it was: a book for Books, or a novel's index as a link. */
+    /** Opens what another app opened or shared with this one, if [intent] is about something, and says whether it was: a book for Books, or a novel's page as a link. */
     private fun openFrom(intent: Intent): Boolean {
         // Reopening the app from the recent apps repeats the intent that first started it.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
@@ -185,7 +185,7 @@ open class MainActivity : FragmentActivity() {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
         if (intent.action != Intent.ACTION_SEND || text == null) return false
         // Text without an address shows as it is, for the reader to put right.
-        sharedIndex = indexAddress(text) ?: text.trim()
+        sharedAddress = pageAddress(text) ?: text.trim()
         app.settings.inBooks = false
         return true
     }

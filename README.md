@@ -16,7 +16,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 
 ![Design previews of the shelf as a grid, a novel's page, a chapter in Clean Web with the download menu open, and the same chapter in Reader Mode](docs/design/web-novels.png)
 
-- **Add a novel** by the page that lists its chapters, from Chrome's Share menu or by its address. Without a page like that, add it from any chapter, and the list grows by the site's Next links as you read or download.
+- **Add a novel** from any of its chapters, from Chrome's Share menu or by its address. Its list has the chapters you open or download, in order, with an icon on the downloaded ones and a choice of sorting.
 - **Your shelf** is a list or a grid, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at.
 - **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
 - **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.

@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,18 +51,24 @@ import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.ChapterState
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
-import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.library.ReadingStatus
+import com.arvqa.novelreader.offline.SavedChapter
 import com.arvqa.novelreader.offline.megabytes
+import com.arvqa.novelreader.settings.Settings
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The page of novel [id]: where the reader is, its index and its chapters. [onContinue] goes on
- * where they stopped, [onChapter] opens a chapter and [onMore] offers it in a new tab, [onIndex]
- * opens the index web page, [onAddIndex] asks for the index of a novel that has none, [onDownload] the download of its chapters. [onDeleteSaved] deletes
+ * The page of novel [id]: where the reader is and its chapters. [savedAlone] are the chapters saved
+ * one by one, apart from the novel's download. [onContinue] goes on where they stopped, [onChapter] opens a
+ * chapter and [onMore] offers it in a new tab, [onSite] opens the web page of a novel with no chapters listed,
+ * [onDownload] the download of its chapters. [onDeleteSaved] deletes
  * the saved chapters, and [onRemove] takes the novel off the shelf.
  */
 @Composable
@@ -70,11 +76,12 @@ fun NovelScreen(
     id: Long,
     shelf: Shelf,
     dao: OfflineDao,
+    settings: Settings,
+    savedAlone: List<SavedChapter>,
     onContinue: (ShelfItem) -> Unit,
     onChapter: (OfflineChapter) -> Unit,
     onMore: (url: String) -> Unit,
-    onIndex: (url: String) -> Unit,
-    onAddIndex: (OfflineNovel) -> Unit,
+    onSite: (url: String) -> Unit,
     onDownload: (indexUrl: String) -> Unit,
     onDeleteSaved: () -> Unit,
     onRemove: () -> Unit,
@@ -93,22 +100,25 @@ fun NovelScreen(
 
     fun checkForNew() {
         scope.launch {
-            val added = withContext(Dispatchers.IO) { runCatching { shelf.refresh(id) }.getOrNull() }
-            val message = when (added) {
-                null ->
-                    if (counts?.followed == true) "The last chapter couldn't be loaded. Open it to see why."
-                    else "The index couldn't be read. Tap Open index to see why."
-                MAX_NEW_CHAPTERS -> "$added new chapters. There may be more."
-                0 -> "No new chapters"
-                1 -> "1 new chapter"
-                else -> "$added new chapters"
+            val message = when (withContext(Dispatchers.IO) { runCatching { shelf.hasNext(id) }.getOrNull() }) {
+                null -> "The last chapter couldn't be checked. Open it to see why."
+                true -> "There is a new chapter. Open the last one in the list and tap Next."
+                false -> "No new chapters"
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
 
-    // A novel from a backup comes without its chapters.
-    LaunchedEffect(id, chapters?.isEmpty()) { if (chapters?.isEmpty() == true && shelf.refreshing == null) checkForNew() }
+    val alone = remember(savedAlone) { savedAlone.mapTo(HashSet()) { normalizeUrl(it.url) } }
+    fun isSaved(chapter: OfflineChapter) = chapter.state == ChapterState.Verified || chapter.url in alone
+    val positions = remember(chapters) { chapters.orEmpty().withIndex().associate { (i, chapter) -> chapter.id to i + 1 } }
+    val sort = settings.chapterSort
+    // Only sorting by when chapters were read needs the pages opened.
+    val readAt by remember(sort) {
+        if (sort != ChapterSort.LastRead) flowOf(emptyMap())
+        else dao.opened().map { pages -> pages.sortedBy { it.at }.associate { normalizeUrl(it.url) to it.at } }.flowOn(Dispatchers.Default)
+    }.collectAsState(emptyMap())
+    val shown = remember(chapters, sort, readAt, alone) { sorted(chapters.orEmpty(), sort, readAt, ::isSaved) }
 
     Surface(modifier.fillMaxSize()) {
         if (counts == null) return@Surface
@@ -123,12 +133,12 @@ fun NovelScreen(
                     onStatus = { scope.launch(Dispatchers.IO) { dao.setStatus(id, it.name) } },
                     onContinue = {
                         val first = chapters?.firstOrNull()
-                        if (placeUrl != null) onContinue(item) else if (first != null) onChapter(first)
+                        if (placeUrl != null) onContinue(item) else if (first != null) onChapter(first) else onSite(counts.novel.indexUrl)
                     },
-                    canContinue = placeUrl != null || !chapters.isNullOrEmpty(),
-                    onIndex = { if (counts.followed) onAddIndex(counts.novel) else onIndex(counts.novel.indexUrl) },
                     onDownload = { onDownload(counts.novel.indexUrl) },
                     onCheck = ::checkForNew,
+                    sort = sort,
+                    onSort = { settings.chapterSort = it },
                 )
             }
             Column {
@@ -149,13 +159,14 @@ fun NovelScreen(
                 LaunchedEffect(chapters != null) {
                     if (chapters == null || placed) return@LaunchedEffect
                     placed = true
-                    if (fixed && counts.number > 3) list.scrollToItem(counts.number - 3)
+                    val place = shown.indexOfFirst { it.url == placeUrl }
+                    if (fixed && place > 2) list.scrollToItem(place - 2)
                 }
                 LazyColumn(state = list, contentPadding = PaddingValues(bottom = 16.dp), modifier = Modifier.weight(1f)) {
                     if (!fixed) item(key = "head") { head() }
-                    itemsIndexed(chapters.orEmpty(), key = { _, chapter -> chapter.id }) { index, chapter ->
+                    items(shown, key = { it.id }) { chapter ->
                         ChapterRow(
-                            rowTitle(index + 1, chapter.title), chapter.state == ChapterState.Verified,
+                            rowTitle(positions[chapter.id].takeUnless { counts.followed }, chapter.title, chapter.url), isSaved(chapter),
                             place = if (chapter.url == placeUrl) "Your place · ${(item.percent * 100).toInt()}%" else null,
                             onClick = { onChapter(chapter) },
                             onLongClick = { onMore(chapter.url) },
@@ -200,10 +211,10 @@ private fun Head(
     checking: Boolean,
     onStatus: (ReadingStatus) -> Unit,
     onContinue: () -> Unit,
-    canContinue: Boolean,
-    onIndex: () -> Unit,
     onDownload: () -> Unit,
     onCheck: () -> Unit,
+    sort: ChapterSort,
+    onSort: (ChapterSort) -> Unit,
 ) {
     val counts = item.counts ?: return
     Column(Modifier.padding(horizontal = 16.dp)) {
@@ -215,7 +226,7 @@ private fun Head(
                 StatusButton(item.status, onStatus)
             }
         }
-        Button(onClick = onContinue, enabled = canContinue, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
             Icon(painterResource(R.drawable.ic_play_arrow), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
             Text(
                 when {
@@ -225,15 +236,9 @@ private fun Head(
                 },
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-            OutlinedButton(onClick = onIndex, modifier = Modifier.weight(1f)) {
-                Icon(painterResource(R.drawable.ic_view_list), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
-                Text(if (counts.followed) "Add index" else "Open index")
-            }
-            OutlinedButton(onClick = onDownload, modifier = Modifier.weight(1f)) {
-                Icon(painterResource(R.drawable.ic_download), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
-                Text("Download")
-            }
+        OutlinedButton(onClick = onDownload, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            Icon(painterResource(R.drawable.ic_download), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
+            Text("Download")
         }
         val total = "%,d".format(Locale.US, counts.total)
         val saved = if (counts.verified > 0) " · ${counts.verified} saved · ${megabytes(counts.bytes)} on your phone" else ""
@@ -241,7 +246,7 @@ private fun Head(
         Text("$total ${if (counts.total == 1) "chapter" else "chapters"}$soFar$saved", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
         if (counts.followed) {
             Text(
-                "This novel's index couldn't be read. The list grows as you read, and a download follows Next to the end.",
+                "The list has the chapters you opened or downloaded.",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
@@ -253,6 +258,28 @@ private fun Head(
         TextButton(onClick = onCheck, enabled = !checking) {
             Icon(painterResource(R.drawable.ic_refresh), contentDescription = null, Modifier.padding(end = 8.dp).size(18.dp))
             Text(if (checking) "Checking…" else "Check for new")
+        }
+        SortButton(sort, onSort)
+    }
+}
+
+/** A button for the menu of how the chapters are sorted. */
+@Composable
+private fun SortButton(sort: ChapterSort, onSort: (ChapterSort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_sort), contentDescription = "Sort chapters: ${sort.label}") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            ChapterSort.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    trailingIcon = { if (option == sort) Icon(painterResource(R.drawable.ic_check), contentDescription = "Selected") },
+                    onClick = {
+                        open = false
+                        onSort(option)
+                    },
+                )
+            }
         }
     }
 }
@@ -296,7 +323,7 @@ private fun NovelMenu(canDelete: Boolean, onRename: () -> Unit, onDelete: () -> 
     }
 }
 
-/** A chapter with a tick when it is [saved] on the phone; [place] says how far the reader got when it is theirs. */
+/** A chapter with a tick when it is [saved] on the phone, or else a cloud; [place] says how far the reader got when it is theirs. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChapterRow(title: String, saved: Boolean, place: String?, onClick: () -> Unit, onLongClick: () -> Unit) {
@@ -313,9 +340,12 @@ private fun ChapterRow(title: String, saved: Boolean, place: String?, onClick: (
             Text(title, color = if (here) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             place?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
-        if (saved) {
-            Icon(painterResource(R.drawable.ic_offline_pin), contentDescription = "Saved on the phone", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
-        }
+        Icon(
+            painterResource(if (saved) R.drawable.ic_offline_pin else R.drawable.ic_cloud),
+            contentDescription = if (saved) "Downloaded" else "Not downloaded",
+            Modifier.padding(start = 12.dp).size(20.dp),
+            tint = if (saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        )
     }
 }
 
