@@ -8,8 +8,8 @@ The filter engine for Clean Web: Brave's [adblock-rust](https://github.com/brave
 
 ## Building
 
-Gradle builds the native library with cargo-ndk for arm64-v8a (phones) and x86_64 (emulators). You need:
+Gradle builds the native library with cargo-ndk for arm64-v8a only, so the app needs a 64-bit ARM phone and does not run on x86_64 emulators. You need:
 
-- Rust (rustup), with `rustup target add aarch64-linux-android x86_64-linux-android`
+- Rust (rustup), with `rustup target add aarch64-linux-android`
 - `cargo install cargo-ndk --version 4.1.2 --locked`
 - An Android NDK, found through `ANDROID_NDK_HOME` or the SDK's `ndk/` folder

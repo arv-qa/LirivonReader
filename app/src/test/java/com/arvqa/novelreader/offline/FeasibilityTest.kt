@@ -2,7 +2,6 @@ package com.arvqa.novelreader.offline
 
 import com.arvqa.novelreader.data.ChapterState
 import com.arvqa.novelreader.data.Discovery
-import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.SampleResult
 import com.arvqa.novelreader.offline.FakeSite.Companion.SITE
 import com.arvqa.novelreader.offline.FakeSite.Companion.chapterUrl
