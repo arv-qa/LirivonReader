@@ -53,6 +53,11 @@ class ComicsTest {
     }
 
     @Test
+    fun aPageThatIsNoMoreThanALineIsNotCut() {
+        assertEquals(1, strips(listOf(1 to 1_000_000), width = 1080, screen = 2000).size)
+    }
+
+    @Test
     fun aPlaceInATallPageIsFoundAgain() {
         val strips = strips(listOf(800 to 900, 800 to 10_000), width = 1080, screen = 2000)
         val (page, within) = placeAt(strips, index = 3, offset = 700)

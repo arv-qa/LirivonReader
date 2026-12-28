@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.offline
 
+import com.arvqa.novelreader.data.OfflineChapter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,5 +28,19 @@ class FollowingTest {
         assertEquals(3.0, numberIn("Low Tide", "https://a.example/lantern/chapter-3-low-tide"))
         assertEquals(7.0, numberIn("第7章", "https://a.example/x"))
         assertNull(numberIn("Prologue", "https://a.example/lantern/prologue"))
+    }
+
+    @Test
+    fun manyChaptersAreListedAsOneByOne() {
+        fun chapter(n: Int) = "https://a.example/lantern/chapter-$n" to "Chapter $n"
+        val chapters = listOf(9, 3, 5, 4, 12, 3, 1, 9).map(::chapter) + ("https://a.example/lantern/prologue" to "Prologue") + ("https://a.example/lantern/chapter-5/2" to "Chapter 5") + chapter(10)
+        fun listed(list: FakeOfflineDao.() -> Unit) = FakeOfflineDao().run {
+            insertChapters(listOf(chapter(4), chapter(7)).mapIndexed { i, (url, name) -> OfflineChapter(novelId = 1, url = url, listOrder = i, title = name) })
+            list()
+            rows.values.sortedBy { it.listOrder }.map { it.url.substringAfterLast("lantern/") }
+        }
+        val together = listed { listChapters(1, chapters) }
+        assertEquals(listed { chapters.forEach { (url, name) -> listChapter(1, url, name) } }, together)
+        assertEquals(listOf(1, 3, 4, 5, 7, 9, 10, 12).map { "chapter-$it" } + "prologue", together)
     }
 }

@@ -60,6 +60,7 @@ import com.arvqa.novelreader.extract.ChapterExtractor
 import com.arvqa.novelreader.extract.ExtractionResult
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.feedbackUrl
+import com.arvqa.novelreader.incognito.IncognitoWebView
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.novels.AddNovelDialog
 import com.arvqa.novelreader.novels.Added
@@ -637,7 +638,7 @@ fun BrowserScreen(
 
     /** Makes [tab]'s WebView and loads its page, from its saved Back and Forward list if it was unloaded. */
     fun createWebView(tab: Tab, filterEngine: FilterEngine) {
-        tab.webView = WebView(context).apply {
+        tab.webView = (if (incognito) IncognitoWebView(context) else WebView(context)).apply {
             this.settings.javaScriptEnabled = true
             this.settings.domStorageEnabled = true
             this.settings.setSupportMultipleWindows(true)

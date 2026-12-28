@@ -13,7 +13,7 @@ import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.data.isWebUrl
 import com.arvqa.novelreader.novels.adoptProgress
-import com.arvqa.novelreader.offline.listChapter
+import com.arvqa.novelreader.offline.listChapters
 import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -71,10 +71,11 @@ suspend fun importBackup(database: AppDatabase, settings: Settings, text: String
 
     val historyDao = database.history()
     val historyNow = historyDao.all().first().associate { it.url to it.visitedAt }
-    json.optJSONArray("history").objects().map(::historyFrom)
-        .filter { isWebUrl(it.url) && isNewer(historyNow[it.url], it.visitedAt) }
-        .sortedBy { it.visitedAt } // oldest first, so pruning keeps the newest
-        .forEach { historyDao.record(it) }
+    historyDao.recordAll(
+        json.optJSONArray("history").objects().map(::historyFrom)
+            .filter { isWebUrl(it.url) && isNewer(historyNow[it.url], it.visitedAt) }
+            .sortedBy { it.visitedAt },
+    )
 
     val highlightDao = database.highlights()
     val highlightsNow = highlightDao.all().map { it.copy(id = 0, color = 0, createdAt = 0) }.toSet()
@@ -122,7 +123,7 @@ internal fun mergeNovel(dao: OfflineDao, saved: OfflineNovel, chapters: List<Off
         return
     }
     dao.shelve(here.id)
-    chapters.forEach { dao.listChapter(here.id, it.url, it.title.orEmpty()) }
+    dao.listChapters(here.id, chapters.map { it.url to it.title.orEmpty() })
     val url = saved.placeUrl
     if (url != null && isWebUrl(url) && isNewer(here.readAt, saved.readAt ?: 0)) {
         dao.setPlace(here.id, url, saved.placeTitle, saved.placeMode ?: BrowseMode.Normal.name, saved.placeText, saved.placePercent, saved.readAt ?: 0)

@@ -8,6 +8,7 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.SystemClock
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -37,6 +38,9 @@ import com.arvqa.novelreader.MainActivity
 /** Whether incognito mode is unlocked. Android closing its process locks it too. */
 internal object Lock {
     var open = false
+
+    /** When it was last unlocked, by the phone's clock since it started. */
+    var openedAt = 0L
 
     /** The lock screen is over incognito mode, so covering it doesn't lock it again. */
     var asking = false
@@ -94,6 +98,7 @@ class UnlockActivity : ComponentActivity() {
 
     private fun unlock() {
         Lock.open = true
+        Lock.openedAt = SystemClock.elapsedRealtime()
         finish()
     }
 

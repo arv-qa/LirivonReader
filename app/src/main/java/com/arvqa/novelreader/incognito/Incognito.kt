@@ -6,11 +6,17 @@ import android.content.SharedPreferences
 import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.webkit.WebView
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.res.painterResource
 import com.arvqa.novelreader.R
 import java.io.File
@@ -72,6 +78,28 @@ internal fun hasBookAt(database: File, uri: String): Boolean {
 class Mode(val incognito: Boolean, val onSwitch: () -> Unit)
 
 val LocalMode = staticCompositionLocalOf { Mode(incognito = false, onSwitch = {}) }
+
+private fun EditorInfo.dontLearn() {
+    imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+}
+
+/** Asks the keyboard not to learn from what is typed in the text fields of [content], in incognito mode only. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun PrivateTyping(content: @Composable () -> Unit) {
+    if (!LocalMode.current.incognito) return content()
+    InterceptPlatformTextInput(
+        interceptor = { request, next ->
+            next.startInputMethod(PlatformTextInputMethodRequest { info -> request.createInputConnection(info).also { info.dontLearn() } })
+        },
+        content = content,
+    )
+}
+
+/** Shows incognito mode's web pages, and asks the keyboard not to learn from what is typed in them. */
+class IncognitoWebView(context: Context) : WebView(context) {
+    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? = super.onCreateInputConnection(outAttrs).also { outAttrs.dontLearn() }
+}
 
 /** The hat and glasses beside a title, in incognito mode only. */
 @Composable

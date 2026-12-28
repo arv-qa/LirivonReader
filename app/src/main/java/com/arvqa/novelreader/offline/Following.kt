@@ -79,17 +79,37 @@ internal fun OfflineDao.beside(row: OfflineChapter, forward: Boolean, link: Stri
  * that is: beside [prev] or [next] when those are listed, or else by its number. Returns whether it did.
  */
 internal fun OfflineDao.listChapter(id: Long, url: String, name: String, prev: String? = null, next: String? = null): Boolean {
-    val rows = chaptersOf(id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
-    if (chapter(url) != null || rows.any { isContinuation(it.url, url) { false } }) return false
+    // Most often it is listed, so the whole list is read only when it isn't.
+    return chapter(url) == null && listAmong(listedRows(id), id, url, name, prev, next)
+}
+
+/** Lists [chapters], each an address and a name, as [listChapter] does one, but reads the novel's list only once. */
+internal fun OfflineDao.listChapters(id: Long, chapters: List<Pair<String, String>>) {
+    val rows = listedRows(id)
+    chapters.forEach { (url, name) -> if (chapter(url) == null) listAmong(rows, id, url, name) }
+}
+
+/** A chapter in a novel's list, with its number, if it has one. */
+private class Listed(val url: String, var order: Int, val number: Double?)
+
+private fun OfflineDao.listedRows(id: Long): MutableList<Listed> =
+    chaptersOf(id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
+        .mapTo(ArrayList()) { Listed(it.url, it.listOrder, numberIn(it.title, it.url)) }
+
+/** Lists a chapter that isn't listed yet, unless it is a further page of one that is, and keeps [rows], the novel's list, up to date. */
+private fun OfflineDao.listAmong(rows: MutableList<Listed>, id: Long, url: String, name: String, prev: String? = null, next: String? = null): Boolean {
+    if (rows.any { isContinuation(it.url, url) { false } }) return false
     val number = numberIn(name, url)
-    val numbered = if (number == null) emptyList() else rows.mapNotNull { row -> numberIn(row.title, row.url)?.let { row to it } }
-    val order = rows.find { it.url == prev }?.let { it.listOrder + 1 }
-        ?: rows.find { it.url == next }?.listOrder
-        ?: numbered.lastOrNull { (_, n) -> n <= number!! }?.let { (row, _) -> row.listOrder + 1 }
-        ?: numbered.firstOrNull()?.first?.listOrder
-        ?: rows.lastOrNull()?.let { it.listOrder + 1 } ?: 0
+    val order = rows.find { it.url == prev }?.let { it.order + 1 }
+        ?: rows.find { it.url == next }?.order
+        ?: number?.let { rows.lastOrNull { row -> row.number != null && row.number <= number } }?.let { it.order + 1 }
+        ?: number?.let { rows.firstOrNull { row -> row.number != null } }?.order
+        ?: rows.lastOrNull()?.let { it.order + 1 } ?: 0
     makeRoom(id, order)
     insertChapters(listOf(OfflineChapter(novelId = id, url = url, listOrder = order, title = name)))
+    val after = rows.filter { it.order >= order }
+    after.forEach { it.order++ }
+    rows.add(rows.size - after.size, Listed(url, order, number))
     return true
 }
 

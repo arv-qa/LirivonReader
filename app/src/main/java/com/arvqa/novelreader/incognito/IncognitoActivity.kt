@@ -3,6 +3,7 @@ package com.arvqa.novelreader.incognito
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
 import com.arvqa.novelreader.MainActivity
@@ -28,6 +29,8 @@ class IncognitoActivity : MainActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Unlocked, but the reader left before this screen was back, so it never got to lock again.
+        if (Lock.asking && SystemClock.elapsedRealtime() - Lock.openedAt > UNLOCK_MS) Lock.open = false
         if (Lock.open) return
         content.visibility = View.INVISIBLE
         Lock.asking = true
@@ -55,6 +58,9 @@ class IncognitoActivity : MainActivity() {
 
     companion object {
         private const val BOOKS = "books"
+
+        /** How long this screen may take to come back once it is unlocked. */
+        private const val UNLOCK_MS = 3_000L
 
         /** Opens incognito mode, in Books or in Web Novels. */
         fun intent(context: Context, books: Boolean): Intent = Intent(context, IncognitoActivity::class.java).putExtra(BOOKS, books)

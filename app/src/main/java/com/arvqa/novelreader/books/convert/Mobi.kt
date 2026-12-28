@@ -307,6 +307,6 @@ private class Kf8(private val file: MobiFile, private val text: ByteArray) {
     private companion object {
         val POSITION = Regex("""kindle:pos:fid:(\w+):off:(\w+)""")
         val RESOURCE = Regex("""kindle:(flow|embed):(\w+)(?:\?mime=(\w+/[-+.\w]+))?""")
-        val DRAWING = Regex("""<img[^>]*\ssrc="kindle:flow:(\w+)\?mime=image/svg\+xml"[^>]*>""")
+        val DRAWING = Regex("""<img[^<>]*\ssrc="kindle:flow:(\w+)\?mime=image/svg\+xml"[^<>]*>""")
     }
 }

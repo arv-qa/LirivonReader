@@ -123,12 +123,16 @@ abstract class HistoryDao {
     @Query("SELECT * FROM history ORDER BY visited_at DESC")
     abstract fun all(): Flow<List<HistoryEntry>>
 
-    /** Keeps one row per page, its latest visit, within [HISTORY_DAYS] and [HISTORY_MAX_ROWS]. */
+    suspend fun record(entry: HistoryEntry) = recordAll(listOf(entry))
+
+    /** Adds [entries], the oldest first. Keeps one row per page, its latest visit, within [HISTORY_DAYS] and [HISTORY_MAX_ROWS]. */
     @Transaction
-    open suspend fun record(entry: HistoryEntry) {
-        deleteUrl(entry.url)
-        insert(entry)
-        prune(entry.visitedAt - HISTORY_DAYS * 24 * 60 * 60 * 1000L, HISTORY_MAX_ROWS)
+    open suspend fun recordAll(entries: List<HistoryEntry>) {
+        val latest = entries.associateBy { it.url }.values
+        // In parts, as Android limits how many values one statement takes.
+        latest.chunked(500).forEach { part -> deleteUrls(part.map { it.url }) }
+        insert(latest.toList())
+        prune((entries.lastOrNull() ?: return).visitedAt - HISTORY_DAYS * 24 * 60 * 60 * 1000L, HISTORY_MAX_ROWS)
     }
 
     @Query("DELETE FROM history WHERE id = :id")
@@ -138,10 +142,10 @@ abstract class HistoryDao {
     abstract suspend fun clear()
 
     @Insert
-    abstract suspend fun insert(entry: HistoryEntry)
+    abstract suspend fun insert(entries: List<HistoryEntry>)
 
-    @Query("DELETE FROM history WHERE url = :url")
-    abstract suspend fun deleteUrl(url: String)
+    @Query("DELETE FROM history WHERE url IN (:urls)")
+    abstract suspend fun deleteUrls(urls: List<String>)
 
     @Query(
         """DELETE FROM history WHERE visited_at < :before OR id NOT IN
