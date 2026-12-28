@@ -13,6 +13,16 @@ Lirivon (called NovelReader before, a name the package and code keep) is an ad-f
 - Reference devices: Samsung Galaxy M52 5G and Redmi Note 7 Pro.
 - UI reference: [docs/design/mockup.jpg](docs/design/mockup.jpg) shows the three modes and the Browse Mode switcher. Match it for the look of the modes. The mockup's address bar, bottom bar, dropdown and sheet are not in the app, which has a row of three mode buttons. [docs/design/web-novels.png](docs/design/web-novels.png) shows the shelf, a novel's page and the reading view as they are now, and [welcome.png](docs/design/welcome.png), [books.png](docs/design/books.png), [comics.png](docs/design/comics.png) and [incognito.png](docs/design/incognito.png) the welcome screen, Books, Comics and incognito mode.
 
+## Releases
+
+Every release updates the documents with it, in the same pull request as the version number, without being asked:
+
+- `docs/releases/v<versionName>.md`: the release notes, which the app shows after an update.
+- `readme.html`: the version history, and the guide where a feature changed.
+- `docs/wiki`: the version in simple words in `Updates.md`, marked as the latest there and in `Home.md`, and every page whose feature changed, `All-Features.md` included. The Wiki workflow publishes the folder once it is on `main`.
+- `README.md` and this file, where what they say changed.
+- The pictures in `docs/design` and `docs/wiki/images`, where a screen changed.
+
 ## Coding guidelines
 
 The guidelines below come from [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills). Follow them for all coding work.
