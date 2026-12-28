@@ -1,0 +1,65 @@
+For anyone who wants to read or change the code. The rules for writing it are in [CLAUDE.md](https://github.com/arv-qa/LirivonReader/blob/main/CLAUDE.md).
+
+## At a glance
+
+| | |
+| --- | --- |
+| Language and UI | Kotlin, Jetpack Compose (Material 3) |
+| Android | minSdk 29 (Android 10), targetSdk 36, arm64-v8a only |
+| Web pages | Android WebView |
+| Ad filtering | Brave's [adblock-rust](https://github.com/brave/adblock-rust), called through JNI, with EasyList and EasyPrivacy |
+| Books | [Readium Kotlin toolkit](https://github.com/readium/kotlin-toolkit) for EPUB |
+| Kindle and MOBI | Code based on [foliate-js](https://github.com/johnfactotum/foliate-js) and [ebook-rs](https://github.com/SV-stark/ebook-rs), rewritten in Kotlin |
+| PDF | Android's own PDF renderer |
+| Data | Room and SharedPreferences |
+| Package name | `com.arvqa.novelreader`, kept from the app's first name so that updates install over it |
+
+## Modules
+
+- **`:app`** is the application, organised by package.
+- **`:adblock`** is the native filter library: a Rust crate, its JNI bridge and the `FilterEngine` interface. See its [README](https://github.com/arv-qa/LirivonReader/blob/main/adblock/README.md).
+
+## Packages in `:app`
+
+| Package | What it holds |
+| --- | --- |
+| `about` | The About screen and the shared ⋮ menu |
+| `backup` | Backup files, and the automatic backups |
+| `books` | The library, the book and page readers, comics, search and marks |
+| `books.convert` | MOBI, Kindle, KFX and FB2 to EPUB |
+| `browser` | The reading view: tabs, Clean Web, find in page and error pages |
+| `data` | The Room database and its tables |
+| `extract` | Finding the chapter text in a page |
+| `feedback` | The feedback form and the scrubbed log |
+| `home` | The welcome screen and the banners |
+| `incognito` | The second process, its storage and the lock |
+| `library` | Selecting, statuses and search shared by the lists |
+| `novels` | The Web Novels shelf, a novel's page and its chapter list |
+| `offline` | Downloads, saved chapters and the check before a download |
+| `reader` | Reader Mode, highlights and read aloud |
+| `settings` | Settings, and the mode of each site |
+| `storage` | The Lirivon folder |
+| `update` | The update check and the release notes |
+
+There are no ViewModels. State lives in the screens and in the classes that `NovelReaderApp` holds.
+
+## How the main parts work
+
+```mermaid
+flowchart LR
+    Site[Website] --> WebView
+    Filters[EasyList and EasyPrivacy] --> Engine[adblock-rust]
+    Engine -->|blocks and hides ads| WebView
+    WebView --> Clean[Clean Web]
+    WebView --> Normal[Normal Web]
+    WebView -->|rendered page| Extract[ChapterExtractor]
+    Extract --> Reader[Reader Mode]
+    Extract --> Files[Saved chapters]
+    Files --> Reader
+```
+
+- **Clean Web** checks each request a page makes against the filter lists before it goes out, and adds CSS that hides leftover ad boxes. The lists are compiled once after an install or update, and the engine loads when the first page opens.
+- **Reader Mode** takes the chapter from the page as the WebView rendered it. It never fetches the page a second time.
+- **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing.
+- **Books** are opened by what the file holds, whatever its name. MOBI, Kindle and FB2 files become an EPUB in the cache. Scripts are removed from book pages, and books can't load anything from the internet.
+- **Incognito mode** is the same app in a second process, with its own database, settings, files and WebView data, so neither mode can reach the other's library.

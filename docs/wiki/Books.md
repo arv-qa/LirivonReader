@@ -1,0 +1,90 @@
+An e-reader for the book files you have, with a library of its own.
+
+| The library | Selecting several books | Reading a book | The Aa sheet |
+| :-: | :-: | :-: | :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/books.png" width="230" alt="Drawn preview: The library"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/books-selecting.png" width="230" alt="Drawn preview: Selecting several books"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/book.png" width="230" alt="Drawn preview: Reading a book"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/book-settings.png" width="230" alt="Drawn preview: The Aa sheet"> |
+
+**On this page:** [Kinds of file](#kinds-of-file) · [Add books](#add-books) · [Your library](#your-library) · [Read a book](#read-a-book) · [PDF files](#pdf-files) · [Storage](#where-books-are-kept)
+
+## Kinds of file
+
+| File | How it opens |
+| --- | --- |
+| **EPUB** | As it is |
+| **Kindle and MOBI** (.mobi, .prc, .azw, .azw3, .azw8, .kfx) | Turned into an EPUB on the phone, with the same features. Your file isn't changed |
+| **FB2** (.fb2, .fb2.zip) | The same |
+| **PDF** | Page by page. See [PDF files](#pdf-files) |
+| **CBZ** | As a comic. See [Comics](https://github.com/arv-qa/LirivonReader/wiki/Comics) |
+
+**Not opened:** CBR and DjVu files, Kindle books made of fixed print pages, and books whose text is locked by copy protection. When you add a book that may be protected, Lirivon warns you first. You are responsible for having the right to use it, and the app doesn't remove protection.
+
+## Add books
+
+Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/add.png" width="20" height="20" align="top" alt="Plus button"> at the top of the library.
+
+- **Files** picks one or more files on your phone.
+- **Folder** adds every book in a folder and the folders inside it, which is best for many books. Android doesn't let apps have the whole Download folder, so pick a folder inside it.
+- **Link** takes the address of a book file, or its share link from **Google Drive, Dropbox or OneDrive**. Share the file with **Anyone with the link** first. If the link opens a web page instead, Lirivon offers to open it so you can sign in and tap the site's own Download button.
+
+Two more ways: when a site you have open in Lirivon downloads a book, the app asks whether to add it. And from a file manager or another app, you can open a book with Lirivon or share it to Lirivon.
+
+The largest file it takes is 500 MB.
+
+## Your library
+
+| | What it does |
+| :-: | --- |
+| **Continue** | Opens the last book at your place. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/menu.png" width="20" height="20" align="top" alt="Menu button"> | Opens Library, Comics, History and Bookmarks, and goes to Web Novels or incognito mode. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> | Searches by title or author. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> | Switches between a grid of covers and a list, sorts by last read, title, author or date added, and filters by status or category. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/add.png" width="20" height="20" align="top" alt="Plus button"> | Adds books. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, send feedback, and About and updates. |
+
+- **Categories:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button">, then **Edit categories**, to make your own. A book can be in several.
+- **Status:** Reading, Completed, On Hold, Dropped or Plan to Read.
+- **Press and hold a book** to select it. Then **⋮** has **Status and categories**, **Locate the file** and, for a book added by a link, **Keep on phone**.
+- **Remove several at once:** select one, tap the others, then tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/delete.png" width="20" height="20" align="top" alt="Bin">. The files on your phone are not deleted.
+- <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/bookmark.png" width="20" height="20" align="top" alt="Bookmark"> **Bookmarks** covers all your books and comics, and <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/history.png" width="20" height="20" align="top" alt="History"> **History** shows what you read on each of the last 90 days. History can be turned off or cleared.
+
+## Read a book
+
+Tap the middle of the page to show or hide the controls.
+
+- **Turn pages:** swipe across at least a third of the screen, tap a side of the page, or press a volume key.
+- **Move around:** drag the slider at the bottom to go anywhere, then tap **Back to** to return. **Contents** lists the chapters, and your bookmarks and highlights.
+- **Bookmark:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/bookmark_border.png" width="20" height="20" align="top" alt="Bookmark button"> at the top.
+- **Highlights and notes:** press and hold text, then pick a colour: yellow, green or pink. Tap a highlight to change its colour, write a note or remove it.
+- **Search:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> to find words in the whole book.
+- **Read aloud:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/play_arrow.png" width="20" height="20" align="top" alt="Play button"> to hear the chapter from the page you are on. It goes on with the screen off and stops at the end of the chapter.
+- **Pictures:** tap one to see it on the whole screen, and pinch to zoom.
+
+### How a book looks
+
+Tap **Aa**. Your choices apply to all your books.
+
+| Setting | Choices |
+| --- | --- |
+| Text size and margins | Sliders |
+| Theme | Light, Sepia, Dark or Black |
+| Font | Original, Serif, Sans or Mono |
+| Keep the book's own styling | Turn it off to set the line spacing and alignment |
+| Brightness | The phone's, or your own |
+| Scroll instead of turning pages | On or off |
+| Page turn | Slide, Curl (like paper) or None |
+| Tap the sides or press a volume key to turn the page | On or off |
+| Keep the screen on while reading | On or off |
+
+## PDF files
+
+PDF pages show as they are printed. Pinch to zoom, and drag to move a zoomed page. Themes, brightness, bookmarks and page turns work as in other books. Text size, fonts and highlights don't.
+
+**Search, read aloud and passwords** need Android 15, or Android 12 to 14 with recent system updates. Search and read aloud also need a PDF that holds text rather than scanned pages. On Android 10 and 11 they don't work.
+
+A PDF with a password asks for it each time you open it. The password isn't saved.
+
+## Where books are kept
+
+- **Books from your phone** are read from where they are, and aren't copied. If a file has moved, Lirivon asks you to choose it again and keeps your place.
+- **Books added by a link** are downloaded once. These, and the EPUBs made from other files, take at most 500 MB. Beyond that, the ones you haven't read for longest are cleared, and download again when you open them.
+- **Keep on phone** stops a book from being cleared. It is on to begin with for books you download from a site.

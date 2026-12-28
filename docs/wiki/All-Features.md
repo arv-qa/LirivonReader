@@ -1,0 +1,73 @@
+Everything Lirivon does, on one page.
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/reader_mode.png" width="20" height="20" align="top" alt="Reader"> Web Novels
+
+- A shelf of novels as a [list or a grid](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels), with Continue, search, sorting and status filters
+- Add a novel from any chapter, by Chrome's Share menu, by its address, or while reading another
+- Chapter lists made of the chapters you open and download, with five ways to sort them
+- A check for new chapters
+- Your place kept in every mode, to the paragraph
+- Statuses: Reading, Completed, On Hold, Dropped, Plan to Read
+- Seasonal and festive banners
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/clean_web.png" width="20" height="20" align="top" alt="Clean"> Reading on the web
+
+- [Three modes](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes): Clean Web, Reader Mode and Normal Web, remembered for each site
+- Blocking of ads, trackers, pop-ups, forced redirects and floods of messages in Clean Web
+- [Tabs](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#tabs), background tabs and links opened by holding them
+- Bookmarks, 90 days of history, find in page, desktop site and full screen
+- Clear error pages that say what to try
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> Reader Mode
+
+- [Text size, line spacing, three fonts, and Sepia, Dark and Black themes](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode)
+- Page turns by tapping or with the volume keys, and going on to the next chapter by scrolling
+- Highlights in three colours, search in the chapter, and read aloud with the screen off
+- Show it the right text on a site where it goes wrong, and report the problem
+- Keep the screen on
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/download.png" width="20" height="20" align="top" alt="Download arrow"> Offline
+
+- [Save one chapter or a whole novel](https://github.com/arv-qa/LirivonReader/wiki/Offline-Downloads), from any mode
+- Follows Next and Previous to fill gaps and reach the ends
+- Runs in the background, with pause, resume, cancel and retry
+- Wi-Fi only, a check before it starts, and an estimate of the storage
+- Clear reasons when it pauses
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/book.png" width="20" height="20" align="top" alt="Book"> Books
+
+- [EPUB, PDF, Kindle, MOBI and FB2](https://github.com/arv-qa/LirivonReader/wiki/Books)
+- Add files, whole folders, links from Google Drive, Dropbox and OneDrive, a site's downloads, or from another app
+- A library as a grid or a list, with search, sorting, statuses and your own categories
+- Pages that slide or curl, or scrolling
+- Text size, margins, font, line spacing, alignment, four themes and brightness
+- Highlights with notes, bookmarks, contents and a slider through the book
+- Search in the whole book, and read aloud
+- Pictures on the whole screen
+- PDFs with zoom, themes and passwords
+- Reading history
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/comics.png" width="20" height="20" align="top" alt="Comics"> Comics
+
+- [CBZ files](https://github.com/arv-qa/LirivonReader/wiki/Comics), with a folder of chapters as one comic
+- Left to right, right to left, or webtoon, remembered for each comic
+- Chapters that follow each other, zoom, bookmarks and a slider that runs the way you read
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/incognito.png" width="20" height="20" align="top" alt="Incognito"> Incognito mode
+
+- [A separate library](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode) with its own history, bookmarks, settings and sign-ins
+- Locked with your fingerprint, face or PIN
+- No screenshots, no titles in notifications, private downloads, and a backup of its own
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/offline_pin.png" width="20" height="20" align="top" alt="Tick"> Your data
+
+- [One folder](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage) on your phone, which stays if you uninstall the app
+- Automatic backups that restore themselves, and backups by hand
+- [No account, ads or analytics](https://github.com/arv-qa/LirivonReader/wiki/Privacy-and-Permissions)
+
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/refresh.png" width="20" height="20" align="top" alt="Refresh"> The app
+
+- [A daily check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback), and release notes after an update
+- Feedback and Reader reports by a GitHub form
+- Hold to select, and remove several novels, books or comics at once
+- About 5 MB to download

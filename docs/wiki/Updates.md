@@ -1,0 +1,255 @@
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.2.2. The oldest is first.
+
+Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
+
+| Major version | What it brought |
+| --- | --- |
+| [Version 1](#version-1) | Clean Web, Reader Mode and Normal Web, a library and bookmarks |
+| [Version 2](#version-2) | Text settings, dark themes, read aloud, history, and backup and restore |
+| [Version 3](#version-3) | Tabs, highlights and novel statuses |
+| [Version 4](#version-4) | Your place kept between modes, and saved chapters |
+| [Version 5](#version-5) | Whole novels to read offline |
+| [Version 6](#version-6) | Books, the welcome screen and automatic backups |
+| [Version 7](#version-7) | The Web Novels shelf, more book formats, and Comics |
+| [Version 8](#version-8) | The name Lirivon, incognito mode, and chapter lists that follow your reading |
+
+> Up to version 7.6.0 the app was called NovelReader. Some things named below, such as the address bar and incognito tabs, were removed or replaced in a later version. [All features](https://github.com/arv-qa/LirivonReader/wiki/All-Features) lists what the app has now.
+
+## Version 1
+
+### [1.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v1.0.0) · 18 December 2026
+
+**The first version: a web browser made for reading novels, without the ads.**
+
+- **Clean Web** shows a novel's website with the ads, trackers and pop-ups taken out.
+- **Reader Mode** shows only the words of the chapter, like a page in a book.
+- **Normal Web** shows the website as it is, for when you want the original.
+- **A library and bookmarks** remember your novels, and **Continue** takes you back to the last one.
+
+### [1.0.1](https://github.com/arv-qa/LirivonReader/releases/tag/v1.0.1) · 21 December 2026
+
+**Tells you when a new version is out.**
+
+- **Update notices.** The app looks for a new version once a day and tells you about it. After you update, it shows what is new.
+- **Fixed:** the app no longer turns dark by mistake when the phone is in dark mode.
+
+### [1.0.2](https://github.com/arv-qa/LirivonReader/releases/tag/v1.0.2) · 21 December 2026
+
+**A way to talk to the maker of the app.**
+
+- **Send feedback** opens a form to report a problem or suggest an idea, with screenshots.
+- **An About screen** shows which version you have and has a button to check for a newer one.
+
+### [1.0.3](https://github.com/arv-qa/LirivonReader/releases/tag/v1.0.3) · 21 December 2026
+
+**A home screen.**
+
+- **Your recent sites** show as icons under the address bar, so you can open them with one tap. Hold an icon to remove it.
+- **A Home button** takes you back there, and your page stays open.
+
+## Version 2
+
+### [2.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v2.0.0) · 21 December 2026
+
+**Reading made comfortable.**
+
+- **Make the text yours.** Tap **Aa** to change the text's size, spacing and font.
+- **Dark and black pages** for reading at night.
+- **Turn pages** with a tap or the volume keys, and scroll past the end of a chapter to start the next one.
+- **Read aloud.** The phone reads the chapter to you, even with the screen off.
+- **History** shows the pages you opened in the last 90 days, and you can search it.
+- **Back up and restore** saves your library as a file, so you can bring it to another phone.
+- **Each site remembers** which way you like to read it.
+
+### [2.1.0](https://github.com/arv-qa/LirivonReader/releases/tag/v2.1.0) · 21 December 2026
+
+**Easier to find and open pages.**
+
+- **Search the web** by typing words in the address bar.
+- **A Refresh button** to load a page again.
+- **Error pages that help.** When a page won't open, the app says why and what to try.
+- **Reader Mode works on wtr-lab,** a novel site where it didn't before.
+
+### [2.1.1](https://github.com/arv-qa/LirivonReader/releases/tag/v2.1.1) · 21 December 2026
+
+**Reader Mode works better.**
+
+- **It opens only when you ask for it,** and no longer by itself.
+- **It finds the full chapter on more sites.**
+
+### [2.1.3](https://github.com/arv-qa/LirivonReader/releases/tag/v2.1.3) · 21 December 2026
+
+**More sites open, and the app is much smaller.**
+
+- **A smaller app:** about 7 MB to download instead of 34 MB.
+- **More sites open,** such as noveldex, which used to turn the app away.
+- **Full chapters on webnovel and similar sites,** where Reader Mode showed only one paragraph.
+- **Sites open as normal first,** so they always load. Pick Clean Web to hide the ads, and the app remembers it for that site.
+
+## Version 3
+
+### [3.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v3.0.0) · 21 December 2026
+
+**Several pages open at once.**
+
+- **Tabs** let you keep two novels open, or a chapter and its list, and switch between them.
+- **Hold a link** to open it in a new tab.
+- **Incognito tabs** left no history behind. These were removed in 7.0.0, and 8.1.0 brought a full incognito mode.
+- **Turning the phone sideways** no longer loads the page again.
+
+### [3.5.0](https://github.com/arv-qa/LirivonReader/releases/tag/v3.5.0) · 21 December 2026
+
+**Mark what you like, and keep track of what you read.**
+
+- **Highlights.** Hold a word in Reader Mode and colour it yellow, green or pink.
+- **Labels for novels:** Reading, Completed, On Hold, Dropped or Plan to Read.
+- **Find a word** in a chapter or on a web page.
+- **Three buttons** switch between Clean, Reader and Normal with one tap.
+- **The screen can stay on** while you read.
+
+## Version 4
+
+### [4.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v4.0.0) · 21 December 2026
+
+**Never lose your place.**
+
+- **Your place moves with you.** Switch between the web page and Reader Mode, and you stay at the same paragraph.
+- **Save a chapter** on your phone and read it without internet.
+- **Teach Reader Mode.** If it picks the wrong text, tap the right paragraph once, and it gets that site right from then on.
+
+## Version 5
+
+### [5.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v5.0.0) · 21 December 2026
+
+**Whole novels without internet.**
+
+- **Download a whole novel.** It runs in the background, waits when the site needs you, and carries on after the phone restarts.
+- **Full screen** hides the phone's bars for a bigger page.
+
+### [5.0.1](https://github.com/arv-qa/LirivonReader/releases/tag/v5.0.1) · 21 December 2026
+
+**Small helpers for stubborn sites.**
+
+- **Desktop site** shows a page the way a computer would, for sites that hide things from phones.
+- **A page that fails for a moment** is tried again by itself.
+
+### [5.0.2](https://github.com/arv-qa/LirivonReader/releases/tag/v5.0.2) · 24 December 2026
+
+**Safer.**
+
+- **Security fixes,** so that a bad page or backup file can do less harm.
+- **More private** incognito tabs and feedback reports.
+
+## Version 6
+
+### [6.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v6.0.0) · 24 December 2026
+
+**The app becomes a book reader too.**
+
+- **Books.** Read EPUB books from your phone, in a library with covers, categories, bookmarks and history.
+- **Add a book from a link,** such as one from Google Drive, Dropbox or OneDrive.
+- **Pages that turn** by sliding or curling like paper, and a slider to jump through the book.
+- **Highlights, notes, search and read aloud** in books.
+
+### [6.0.1](https://github.com/arv-qa/LirivonReader/releases/tag/v6.0.1) · 24 December 2026
+
+**A quick repair.**
+
+- **Fixed:** the app closed when you opened a book.
+
+### [6.1.0](https://github.com/arv-qa/LirivonReader/releases/tag/v6.1.0) · 24 December 2026
+
+**Your library is kept safe.**
+
+- **Automatic backups.** The app saves a copy of your library by itself, and can bring it back after you install it again.
+- **One folder** holds the app's downloads, so you can find them in your file manager.
+- **A daily log** helps find out why something went wrong. It is deleted when the day is over.
+
+### [6.2.0](https://github.com/arv-qa/LirivonReader/releases/tag/v6.2.0) · 24 December 2026
+
+**A welcome screen.**
+
+- **Choose where to start.** Each time the app starts, it asks if you want the web or your books.
+
+### [6.3.0](https://github.com/arv-qa/LirivonReader/releases/tag/v6.3.0) · 28 December 2026
+
+**A calmer book reader.**
+
+- **Fewer page turns by accident.** A page turns only when you swipe across a third of the screen.
+- **A tidier Books screen,** with a menu at the side and a search button.
+
+## Version 7
+
+### [7.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v7.0.0) · 28 December 2026
+
+**A shelf for your web novels, in place of the browser.**
+
+- **Web Novels.** Each novel has its own page, with its chapters, your place and a Continue button.
+- **Add a novel from Chrome** with Share, or with the + button. If you come across another novel while reading, one tap adds it.
+- **Your place is kept** whichever way you read.
+- **Taken out:** the address bar, web search, the home screen with recent sites, and incognito tabs.
+
+### [7.1.0](https://github.com/arv-qa/LirivonReader/releases/tag/v7.1.0) · 28 December 2026
+
+**Many more kinds of book.**
+
+- **PDF, Kindle, MOBI and FB2 books, and CBZ comics** now open, not only EPUB.
+- **PDFs and comics show page by page,** and you can pinch to zoom. PDFs with a password ask for it.
+- **A warning** when a book may be copy-protected. Locked books can't be opened.
+
+### [7.5.1](https://github.com/arv-qa/LirivonReader/releases/tag/v7.5.1) · 28 December 2026
+
+**Comics get their own place, and your files stay yours.**
+
+- **Comics.** A folder of chapters becomes one comic. Read it left to right, right to left like manga, or by scrolling down.
+- **One folder that stays.** The app's files are in one folder on your phone that stays if you remove the app. Install it again, and your library comes back.
+- **Remove several books or novels at once.**
+- **A new icon:** a moon over an open book.
+
+### [7.6.0](https://github.com/arv-qa/LirivonReader/releases/tag/v7.6.0) · 28 December 2026
+
+**Smaller and lighter.**
+
+- **Less than half the download:** about 4.8 MB instead of 10.8 MB, with nothing taken away.
+- **A lighter start.** The app gets its ad blocking ready only when you open a web page.
+
+## Version 8
+
+### [8.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.0.0) · 28 December 2026
+
+**A new name: Lirivon.**
+
+- **NovelReader became Lirivon.** It is the same app, and everything you had is still there.
+- **Hold to select.** Hold a novel, book or comic, then tap others to pick several.
+- **Download from anywhere.** The download arrow is there however you are reading.
+- **Pictures instead of a list.** Your web novels can show as a grid.
+- **Long comics keep going.** Scroll past the end of a chapter and the next one opens.
+
+### [8.1.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.1.0) · 28 December 2026
+
+**A private library.**
+
+- **Incognito mode.** A second library with its own novels, books, comics and history, opened with your fingerprint or PIN. Neither library shows what is in the other.
+- **A new icon:** a lyre, a small harp, on an open book.
+
+### [8.2.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.0) · 28 December 2026
+
+**Chapter lists that grow as you read.**
+
+- **Start from any chapter.** Add a novel from the chapter you are on. Its list fills up with the chapters you open or download.
+- **See what is saved.** A tick means a chapter is on your phone, a cloud means it isn't. You can sort the list too.
+- **Next and Previous don't skip chapters.**
+- **The comic slider goes the way you read:** from right to left for manga, down the side for long scrolling comics.
+- **Quicker** with very long pages and novels with thousands of chapters.
+- **More private incognito mode.** The keyboard is asked not to remember what you type there.
+- **Fixed:** a damaged Kindle book now shows a message instead of closing the app.
+
+### [8.2.2](https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.2) · 28 December 2026 · latest
+
+**Incognito mode stays shut.**
+
+- **It opens only from the menu.** It closes when you go back to normal mode or leave the app, so the Back button, the recent apps and notifications can't bring it up. Your place in each novel and book is kept.
+
+---
+
+Versions 2.1.2 and 8.2.1 were prepared but never published. Their changes are in the versions after them.

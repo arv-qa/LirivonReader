@@ -1,0 +1,23 @@
+## Getting new versions
+
+- **Notices:** once a day, when the phone is online and its battery isn't low, Lirivon checks for a new version. A notification then says that it is available. Tap it to download the new .apk, and open it to install.
+- **What's new:** the first time you open the app after an update, it shows that version's release notes once.
+- **Check now:** tap **⋮ > About and updates**, on the shelf or in Books, then **Check for updates**. This screen also shows your version, when it was last updated and the licence, and links to the release notes and the source code.
+
+Updating installs over the app you have and keeps everything.
+
+## Send feedback
+
+Tap **⋮ > Send feedback**, on the shelf or in Books, to report a problem or suggest an idea. It opens a GitHub form with your app version, Android version and phone model filled in, plus a short log of what the app did since you opened it. You need a GitHub account to send it, and you can attach screenshots.
+
+**The form is public.** The log never holds web addresses, page titles, passwords or anything you typed, and you can delete it before you submit.
+
+You can also [open an issue](https://github.com/arv-qa/LirivonReader/issues) directly.
+
+## Report a Reader problem
+
+When Reader Mode shows the wrong text or none, tap **⋮ > Report text that looks wrong** in Reader Mode, or **⋮ > Report a Reader problem** on the web page. The form is titled with the site and holds the page's address and how the page is built (the names of its parts, not its text). You see all of it before you send it.
+
+## If the app closes by itself
+
+Open it again the same day and attach the log from **Lirivon > Logs** to your feedback. It is deleted on the next day you use the app.
