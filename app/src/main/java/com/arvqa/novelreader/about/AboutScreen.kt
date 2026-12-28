@@ -3,7 +3,6 @@ package com.arvqa.novelreader.about
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,8 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
@@ -103,7 +102,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
                     modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp))
-                        .background(colorResource(R.color.ic_launcher_background)),
+                        .paint(painterResource(R.drawable.ic_launcher_background)),
                 )
                 Spacer(Modifier.height(12.dp))
                 Text("NovelReader", style = MaterialTheme.typography.headlineSmall)

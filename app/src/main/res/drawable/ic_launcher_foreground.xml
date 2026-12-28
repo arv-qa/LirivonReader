@@ -1,23 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launcher icon foreground: green book with an amber ribbon and the Clean Web sparkle. -->
+<!-- Launcher icon foreground: a moon and two stars rising from an open book. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <path android:pathData="M54,28 A18,18 0 0,1 54,64 A18,18 0 0,1 54,28 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="28"
+                android:endX="54"
+                android:endY="62"
+                android:startColor="#FFFFD36E"
+                android:endColor="#FFFF5C8A" />
+        </aapt:attr>
+    </path>
     <path
-        android:fillColor="#FFFBF6EC"
-        android:pathData="M40,31 H70 A4,4 0 0,1 74,35 V74 A4,4 0 0,1 70,78 H40 A4,4 0 0,1 36,74 V35 A4,4 0 0,1 40,31 Z" />
+        android:fillColor="#FFFFE9C7"
+        android:pathData="M76,32.8 Q76.672,36.328 80.2,37 Q76.672,37.672 76,41.2 Q75.328,37.672 71.8,37 Q75.328,36.328 76,32.8 Z" />
     <path
-        android:fillColor="#FF4F6A49"
-        android:pathData="M38,29 H68 A4,4 0 0,1 72,33 V71 A4,4 0 0,1 68,75 H38 A4,4 0 0,1 34,71 V33 A4,4 0 0,1 38,29 Z" />
+        android:fillColor="#FFFFE9C7"
+        android:pathData="M33,38.2 Q33.448,40.552 35.8,41 Q33.448,41.448 33,43.8 Q32.552,41.448 30.2,41 Q32.552,40.552 33,38.2 Z" />
     <path
-        android:fillColor="#FF435B3E"
-        android:pathData="M37,29 H37 A3,3 0 0,1 40,32 V72 A3,3 0 0,1 37,75 H37 A3,3 0 0,1 34,72 V32 A3,3 0 0,1 37,29 Z" />
-    <path
-        android:fillColor="#FFC27A3E"
-        android:pathData="M61,29 L69,29 L69,47 L65,43.5 L61,47 Z" />
-    <path
-        android:fillColor="#FFF7EEDC"
-        android:pathData="M54,45 Q55.44,52.56 63,54 Q55.44,55.44 54,63 Q52.56,55.44 45,54 Q52.56,52.56 54,45 Z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,56 C48,51 40,49.5 33,50.5 A2,2 0 0,0 31.5,52.5 V69 A2,2 0 0,0 33.7,71 C41,70.3 48,71.8 54,76 Z" />
+    <path android:pathData="M54,56 C60,51 68,49.5 75,50.5 A2,2 0 0,1 76.5,52.5 V69 A2,2 0 0,1 74.3,71 C67,70.3 60,71.8 54,76 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="60"
+                android:endX="74"
+                android:endY="60"
+                android:startColor="#FFC9CCFF"
+                android:endColor="#FFF1F1FF" />
+        </aapt:attr>
+    </path>
 </vector>

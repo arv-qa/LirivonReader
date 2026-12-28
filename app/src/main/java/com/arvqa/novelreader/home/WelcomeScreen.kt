@@ -3,7 +3,6 @@ package com.arvqa.novelreader.home
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,7 +57,7 @@ fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    Modifier.size(72.dp).clip(CircleShape).background(colorResource(R.color.ic_launcher_background)),
+                    Modifier.size(72.dp).clip(CircleShape).paint(painterResource(R.drawable.ic_launcher_background)),
                     contentAlignment = Alignment.Center,
                 ) {
                     // The launcher icon's picture has an 18 dp margin on each side, cut off here.
