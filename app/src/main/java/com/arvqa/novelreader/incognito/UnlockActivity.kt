@@ -102,6 +102,6 @@ class UnlockActivity : ComponentActivity() {
         finish()
     }
 
-    /** This screen stays, over incognito mode. */
+    /** Normal mode closes this screen, with incognito mode under it. */
     private fun leave() = startActivity(Intent(this, MainActivity::class.java))
 }

@@ -17,7 +17,6 @@ import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.NovelCounts
 import com.arvqa.novelreader.data.OfflineNovel
-import com.arvqa.novelreader.incognito.IncognitoActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -129,10 +128,10 @@ open class DownloadService : Service() {
         return builder.build()
     }
 
-    // The launcher's intent brings the app back as it was, rather than opening a second copy.
-    private fun openApp() = PendingIntent.getActivity(
+    // The launcher's intent brings the app back as it was, rather than opening a second copy. Only the menu opens incognito mode.
+    private fun openApp() = if (app.incognito) null else PendingIntent.getActivity(
         this, 0,
-        if (app.incognito) Intent(this, IncognitoActivity::class.java) else Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+        Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
         PendingIntent.FLAG_IMMUTABLE,
     )
 

@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.incognito
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -9,9 +10,15 @@ import android.view.WindowManager
 import com.arvqa.novelreader.MainActivity
 import com.arvqa.novelreader.NovelReaderApp
 
-/** The app in incognito mode. Each time it comes back on screen, [UnlockActivity] opens over it first. */
+/**
+ * The app in incognito mode. Each time it comes back on screen, [UnlockActivity] opens over it first.
+ * Only the menu in normal mode opens it: it closes when the reader goes to normal mode or leaves the app.
+ */
 class IncognitoActivity : MainActivity() {
     private val content get() = findViewById<View>(android.R.id.content)
+
+    /** Another screen opened from here, such as the one that picks a file, and comes back here. */
+    private var opening = false
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(IncognitoStorage(base))
 
@@ -40,6 +47,7 @@ class IncognitoActivity : MainActivity() {
     /** Not in [onStart], as a quick unlock comes back here before Android has stopped this screen. */
     override fun onResume() {
         super.onResume()
+        opening = false
         if (!Lock.open) return
         content.visibility = View.VISIBLE
         Lock.asking = false
@@ -49,6 +57,20 @@ class IncognitoActivity : MainActivity() {
         super.onStop()
         // The lock screen itself may be what covers this one, and may have just been opened.
         if (!Lock.asking) Lock.open = false
+    }
+
+    /** Every way to start another screen from this one ends here. */
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        opening = true
+        @Suppress("DEPRECATION")
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    /** Home, the recent apps or another app, but not the phone's screen going off. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!opening) finishAndRemoveTask()
     }
 
     /** Opens the section the reader came from, when they came from normal mode. */
@@ -64,5 +86,11 @@ class IncognitoActivity : MainActivity() {
 
         /** Opens incognito mode, in Books or in Web Novels. */
         fun intent(context: Context, books: Boolean): Intent = Intent(context, IncognitoActivity::class.java).putExtra(BOOKS, books)
+
+        /** Closes incognito mode if it is open. Its downloads and read aloud go on. */
+        fun close(context: Context) = context.getSystemService(ActivityManager::class.java).appTasks.forEach { task ->
+            // A task that is closing already can't be asked.
+            runCatching { if (task.taskInfo.baseIntent.component?.className == IncognitoActivity::class.java.name) task.finishAndRemoveTask() }
+        }
     }
 }

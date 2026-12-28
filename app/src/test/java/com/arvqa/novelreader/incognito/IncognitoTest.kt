@@ -1,8 +1,11 @@
 package com.arvqa.novelreader.incognito
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import androidx.room.Room
+import com.arvqa.novelreader.MainActivity
 import com.arvqa.novelreader.backup.exportBackup
 import com.arvqa.novelreader.backup.importBackup
 import com.arvqa.novelreader.browser.BrowseMode
@@ -24,7 +27,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAppTask
 
 /** What one mode keeps must never reach the other. */
 @RunWith(RobolectricTestRunner::class)
@@ -117,6 +122,16 @@ class IncognitoTest {
         runBlocking { importBackup(again, Settings(incognito), backup, incognito = true) }
         assertHasOnly(again, "secret")
         again.close()
+    }
+
+    @Test
+    fun normalModeClosesIncognitoModeAndNotItself() {
+        val tasks = listOf(IncognitoActivity::class.java, MainActivity::class.java).map { screen ->
+            ShadowAppTask.newInstance().also { shadowOf(it).setTaskInfo(ActivityManager.RecentTaskInfo().apply { baseIntent = Intent(normal, screen) }) }
+        }
+        shadowOf(normal.getSystemService(ActivityManager::class.java)).setAppTasks(tasks)
+        IncognitoActivity.close(normal)
+        assertEquals(listOf(true, false), tasks.map { shadowOf(it).isFinishedAndRemoved })
     }
 
     private companion object {
