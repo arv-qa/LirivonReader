@@ -256,14 +256,18 @@ private fun NovelsList(
     if (selected != null) {
         val chosen = items.filter { it.key in selected }
         SelectionBar(
-            chosen.size, "novel", "Your places in them and their saved chapters are deleted. Bookmarks, history and highlights stay.",
+            chosen.size, "novel", if (chosen.size == 1) LOST_WITH_NOVEL else "Your places in them and their saved chapters are deleted. Bookmarks, history and highlights stay.",
             onAll = { onSelect(items.map { it.key }.toSet()) },
             onRemove = {
                 scope.launch { chosen.forEach { remove(it, database, actions) } }
                 onSelect(null)
             },
             onClose = { onSelect(null) },
-        )
+        ) {
+            chosen.singleOrNull()?.let { item ->
+                NovelMenu(item, actions, onStatus = { scope.launch(Dispatchers.IO) { saveStatus(database, item, it) } }, onDone = { onSelect(null) })
+            }
+        }
     }
     LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
         if (everything) {
@@ -271,7 +275,7 @@ private fun NovelsList(
             if (last != null) {
                 item(key = "continue") {
                     NovelRow(
-                        last, listOf(last.chapter, "${(last.percent * 100).toInt()}% of the chapter"), database, actions,
+                        last, listOf(last.chapter, "${(last.percent * 100).toInt()}% of the chapter"),
                         onClick = { if (selected != null) toggle(last) else actions.onContinue(last) },
                         onSelect = { toggle(last) },
                         picked = selected?.contains(last.key),
@@ -292,7 +296,7 @@ private fun NovelsList(
         }
         items(items, key = { it.key }) { item ->
             NovelRow(
-                item, listOf(item.site, item.line), database, actions,
+                item, listOf(item.site, item.line),
                 onClick = { if (selected != null) toggle(item) else item.counts?.let { actions.onNovel(it.novel.id) } ?: actions.onContinue(item) },
                 onSelect = { toggle(item) },
                 picked = selected?.contains(item.key),
@@ -303,75 +307,52 @@ private fun NovelsList(
     }
 }
 
-/** A novel with [lines] under its title and [button] at its end. Pressing and holding it shows its menu. [picked] is null unless novels are being selected. */
+/** A novel with [lines] under its title and [button] at its end. Pressing and holding it selects it. [picked] is null unless novels are being selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NovelRow(
     item: ShelfItem,
     lines: List<String>,
-    database: AppDatabase,
-    actions: ShelfActions,
     onClick: () -> Unit,
     onSelect: () -> Unit,
     picked: Boolean?,
     button: @Composable () -> Unit,
 ) {
-    var menu by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = { if (picked == null) menu = true else onSelect() }, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = onSelect, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         NovelTile(item.title)
         Column(Modifier.weight(1f)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text("Select") },
-                    onClick = {
-                        menu = false
-                        onSelect()
-                    },
-                )
-                item.chapterUrl?.let { url ->
-                    DropdownMenuItem(
-                        text = { Text("Open in a new tab") },
-                        onClick = {
-                            menu = false
-                            actions.onMore(url, true)
-                        },
-                    )
-                }
-                ReadingStatus.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option.label) },
-                        leadingIcon = { if (option == item.status) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp)) },
-                        onClick = {
-                            menu = false
-                            scope.launch(Dispatchers.IO) { saveStatus(database, item, option) }
-                        },
-                    )
-                }
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = { Text("Remove") },
-                    onClick = {
-                        menu = false
-                        removing = true
-                    },
-                )
-            }
         }
         if (picked == null) button() else Checkbox(picked, onCheckedChange = null)
     }
-    if (removing) {
-        RemoveDialog(item.title, onDismiss = { removing = false }) {
-            removing = false
-            scope.launch { remove(item, database, actions) }
-        }
+}
+
+/** What can be done with one novel besides removing it. Each calls [onDone] first. */
+@Composable
+private fun NovelMenu(item: ShelfItem, actions: ShelfActions, onStatus: (ReadingStatus) -> Unit, onDone: () -> Unit) {
+    item.chapterUrl?.let { url ->
+        DropdownMenuItem(
+            text = { Text("Open in a new tab") },
+            onClick = {
+                onDone()
+                actions.onMore(url, true)
+            },
+        )
+    }
+    ReadingStatus.entries.forEach { option ->
+        DropdownMenuItem(
+            text = { Text(option.label) },
+            leadingIcon = { if (option == item.status) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp)) },
+            onClick = {
+                onDone()
+                onStatus(option)
+            },
+        )
     }
 }
 
@@ -389,13 +370,15 @@ private suspend fun saveStatus(database: AppDatabase, item: ShelfItem, status: R
     item.progress?.let { database.novelStatuses().save(NovelStatus(it.siteDomain, it.novelTitle.orEmpty(), status.name, System.currentTimeMillis())) }
 }
 
+private const val LOST_WITH_NOVEL = "Your place in it and its saved chapters are deleted. Bookmarks, history and highlights stay."
+
 /** Asks before a novel is taken off the shelf. */
 @Composable
 internal fun RemoveDialog(title: String, onDismiss: () -> Unit, onRemove: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Remove “$title”?") },
-        text = { Text("Your place in it and its saved chapters are deleted. Bookmarks, history and highlights stay.") },
+        text = { Text(LOST_WITH_NOVEL) },
         confirmButton = { TextButton(onClick = onRemove) { Text("Remove") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
