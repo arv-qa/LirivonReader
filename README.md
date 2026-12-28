@@ -1,48 +1,65 @@
 # Lirivon
 
-An ad-free Android app for reading web novels and books, with a section for each. Web Novels keeps a shelf of novels from the web and strips the ads from their pages. Books is an e-reader for the book files you have: EPUB, PDF, Kindle, MOBI, FB2 and CBZ comics. A welcome screen asks which one to open.
+An ad-free Android app for reading web novels, books and comics.
+
+- **Web Novels** keeps a shelf of novels from the web and strips the ads from their pages.
+- **Books** is an e-reader for the book files you have: EPUB, PDF, Kindle, MOBI and FB2.
+- **Comics** reads CBZ files as pages or as a webtoon. It is a list of its own inside Books.
+
+A welcome screen asks which section to open.
 
 <img src="docs/design/welcome.png" alt="Design preview of the welcome screen, with a Web Novels button and a Books button" width="280">
 
-The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser.
+The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser. The pictures here and in the guide are drawn design previews, not photos of a phone.
+
+## Web Novels
+
+![Design previews of the shelf as a grid, a novel's page, a chapter in Clean Web with the download menu open, and the same chapter in Reader Mode](docs/design/web-novels.png)
+
+- **Add a novel** by the page that lists its chapters, from Chrome's Share menu or by its address. Without a page like that, add it from any chapter, and the list grows by the site's Next links as you read or download.
+- **Your shelf** is a list or a grid, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at.
+- **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
+- **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.
+- **Reader** has themes, text settings, highlights, search and read aloud. Bookmarks, history and tabs cover all your novels.
 
 ## Books
 
-![Design previews of the library, its view and filter menu, a book being read and the side menu](docs/design/books.png)
+![Design previews of the library, several books selected, a book being read, and its text settings](docs/design/books.png)
 
 - **Add books** from files, a whole folder, or a link, including share links from Google Drive, Dropbox and OneDrive. Files on the phone are read from where they are.
-- **Library** as a grid of covers or a list, with search, sorting, reading status and your own categories. History and bookmarks cover all your books.
-- **Comics** have their own list. A folder of CBZ chapters is one comic, and each comic is read left to right, right to left or as a webtoon you scroll.
+- **Your library** is a grid of covers or a list, with search, sorting, reading status and your own categories. **Continue** opens the last book at your place.
 - **Reading:** pages that slide or curl, or scrolling; text size, font, margins, themes and brightness; a slider through the book and its contents.
-- **Highlights and notes, bookmarks, search and read aloud.**
+- **Highlights and notes, search and read aloud** in the whole book.
+- **Bookmarks and history** cover all your books and comics.
 
 | File | How it opens |
 | --- | --- |
 | EPUB | As it is |
 | Kindle and MOBI (.mobi, .prc, .azw, .azw3, .azw8, .kfx), FB2 | Converted to an EPUB on the phone, with the same features |
 | PDF | Page by page, with zoom, themes and bookmarks. Search, read aloud and passwords need Android 15, or Android 12 to 14 with recent system updates |
-| CBZ comics | Page by page with zoom, or as a webtoon to scroll, with bookmarks |
 
 A book whose text is locked by copy protection can't be opened.
 
-## Web Novels
+## Comics
 
-![Design previews of the shelf, a novel's page, the reading view and the offer to add another novel](docs/design/web-novels.png)
+![Design previews of the comics list, a comic's page with its controls, the reading direction setting, and a webtoon](docs/design/comics.png)
 
-- **Add a novel** by the page that lists its chapters, from Chrome's Share menu or by its address. Without a page like that, add it from a chapter, and the list grows as you read or download.
-- **Your place** is kept in every mode, and **Continue** goes back to it.
-- **Download chapters** to read offline.
-- **Bookmarks, history, highlights, tabs and read aloud.**
+- **Add comics** (CBZ) from files, a folder or a link. A folder of chapters becomes one comic, and files you put in it later show up as new chapters.
+- **Your comics** have a list of their own, apart from your other books, with the same grid or list, search, sorting, status and categories.
+- **Reading direction:** left to right, right to left as for manga, or a webtoon you scroll. Each comic remembers its own.
+- **Chapters follow each other:** turn or scroll past the last page and the next one opens. Contents lists them all.
+- **Pages** zoom with two fingers and turn with a slide or a curl, in their own colours. Bookmark any of them.
 
-A novel's pages show in one of three modes:
+## In every section
 
-- **Normal Web** (default): the site unfiltered.
-- **Clean Web**: the site with ads and trackers filtered out.
-- **Reader**: the chapter text extracted from the page and shown natively.
+- **Hold to select:** press and hold a novel, book or comic, tap others, and remove them together.
+- **One folder on your phone,** named Lirivon, holds downloaded chapters, books added by a link, backups and logs. With the access it asks for, the folder stays if you uninstall the app.
+- **Automatic backups** keep your library, places, bookmarks and highlights, and come back by themselves when you install the app again.
+- **Small to download:** about 5 MB, with no ads and no account.
 
 ## Install
 
-Download the APK from the [latest release](https://github.com/arv-qa/Novel-Reader/releases/latest). It needs a 64-bit ARM phone with Android 10 or newer. The app checks for new versions once a day.
+Download the APK from the [latest release](https://github.com/arv-qa/Novel-Reader/releases/latest). It needs a 64-bit ARM phone with Android 10 or newer. The first time it opens, tap **Allow access** so it can make its folder. The app checks for new versions once a day.
 
 ## Stack
 
@@ -50,7 +67,7 @@ Download the APK from the [latest release](https://github.com/arv-qa/Novel-Reade
 - Android WebView, with filtering by Brave's adblock-rust through JNI
 - [Readium](https://github.com/readium/kotlin-toolkit) for EPUB books
 - Code from [foliate-js](https://github.com/johnfactotum/foliate-js), and [ebook-rs](https://github.com/SV-stark/ebook-rs), rewritten in Kotlin, for Kindle and MOBI books, which are converted to EPUB
-- Android's own PDF renderer for PDF files
+- Android's own PDF renderer for PDF files, and the same page view for CBZ comics
 - Room and SharedPreferences for local data
 - minSdk 29 (Android 10), targetSdk 36
 
