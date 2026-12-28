@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.Flow
  * [lastReadAt] is null until the book is opened. [status] is a
  * [com.arvqa.novelreader.library.ReadingStatus] name, or null until the reader sets one.
  * A book added by [link] is read from a downloaded copy, which may be cleared and downloaded
- * again unless the reader chose to [keep] it.
+ * again unless the reader chose to [keep] it. [type] is a [BookType] name, or null when it
+ * isn't known yet, as for books added before version 7.5.0. [direction] is how a comic is read, a
+ * [com.arvqa.novelreader.books.ComicDirection] name, or null until the reader sets one.
  */
 @Entity(tableName = "book", indices = [Index("fingerprint", unique = true)])
 data class Book(
@@ -32,7 +34,17 @@ data class Book(
     val status: String? = null,
     val link: String? = null,
     val keep: Boolean = false,
-)
+    val type: String? = null,
+    val direction: String? = null,
+) {
+    val isComic: Boolean get() = type == BookType.Comic.name || isComicFolder
+
+    /** Whether [uri] is a folder with a file for each chapter. */
+    val isComicFolder: Boolean get() = type == BookType.ComicFolder.name
+}
+
+/** What a [Book] is: one to read as text or a PDF, a comic in one file, or a comic with its chapters in a folder. */
+enum class BookType { Book, Comic, ComicFolder }
 
 @Dao
 interface BookDao {
@@ -59,6 +71,12 @@ interface BookDao {
 
     @Query("UPDATE book SET status = :status WHERE id = :id")
     suspend fun setStatus(id: Long, status: String)
+
+    @Query("UPDATE book SET type = :type WHERE id = :id")
+    suspend fun setType(id: Long, type: String)
+
+    @Query("UPDATE book SET direction = :direction WHERE id = :id")
+    suspend fun setDirection(id: Long, direction: String)
 
     @Query("DELETE FROM book WHERE id = :id")
     suspend fun delete(id: Long)

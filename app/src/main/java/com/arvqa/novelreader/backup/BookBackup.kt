@@ -67,6 +67,8 @@ internal fun SavedBook.toJson(): JSONObject = JSONObject()
     .put("status", book.status)
     .put("link", book.link)
     .put("keep", book.keep)
+    .put("type", book.type)
+    .put("direction", book.direction)
     .put("categories", JSONArray(categories))
     .put(
         "marks",
@@ -114,6 +116,8 @@ internal fun savedBookFrom(json: JSONObject): SavedBook? {
             status = json.optStringOrNull("status"),
             link = json.optStringOrNull("link")?.takeIf(::isWebUrl),
             keep = json.optBoolean("keep"),
+            type = json.optStringOrNull("type"),
+            direction = json.optStringOrNull("direction"),
         ),
         categories = if (categories == null) emptyList() else (0 until categories.length()).map { categories.getString(it) },
         marks = json.optJSONArray("marks").objects().map {
