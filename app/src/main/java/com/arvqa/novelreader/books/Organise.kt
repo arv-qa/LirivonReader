@@ -40,6 +40,13 @@ internal fun chosen(books: List<Book>, links: List<BookCategoryLink>, status: Re
     return books.filter { (status == null || ReadingStatus.from(it.status) == status) && (category == null || it.id in inCategory) }
 }
 
+/** What removing [books] from the library loses. A book added by a link has a copy of its own, which goes too. */
+internal fun lostWith(books: List<Book>): String = "Your places, bookmarks and highlights in them are lost. " + when {
+    books.all { it.link == null } -> "The files themselves are not deleted."
+    books.all { it.link != null } -> "The downloaded copies are deleted."
+    else -> "Downloaded copies are deleted, but files you added from your phone are not."
+}
+
 /** The reading status and the categories of [book]. */
 @Composable
 fun OrganiseDialog(book: Book, categories: List<BookCategory>, links: List<BookCategoryLink>, library: BookLibrary, onDismiss: () -> Unit) {
