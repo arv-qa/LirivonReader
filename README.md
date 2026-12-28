@@ -1,11 +1,9 @@
 # NovelReader
 
-An ad-free Android app for reading web novels and book files. It has two sections, chosen on the welcome screen:
+An ad-free Android app for reading web novels and books. It has two sections, chosen on the welcome screen:
 
 - **Web Novels** is a shelf of novels, each added by the page that lists its chapters, from Chrome's Share menu or by its address. The reader's place is kept in every mode, and chapters can be downloaded to read offline.
 - **Books** reads EPUB, PDF, Kindle, MOBI, FB2 and CBZ files from the phone or from a link. A book whose text is locked by copy protection can't be opened.
-
-It is not a general browser: it has no address bar or web search.
 
 ![Design previews of the shelf, a novel's page, the reading view and the offer to add another novel](docs/design/web-novels.png)
 
