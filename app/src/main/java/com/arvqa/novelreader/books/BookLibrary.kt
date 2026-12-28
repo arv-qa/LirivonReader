@@ -17,6 +17,7 @@ import com.arvqa.novelreader.browser.chromeUserAgent
 import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookDao
 import com.arvqa.novelreader.data.BookShelfDao
+import com.arvqa.novelreader.data.BookType
 import com.arvqa.novelreader.data.BookVisit
 import com.arvqa.novelreader.data.HISTORY_DAYS
 import com.arvqa.novelreader.feedback.SessionLog
@@ -74,6 +75,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
 
     init {
         edit { shelf.deleteVisitsBefore(LocalDate.now().toEpochDay() - HISTORY_DAYS) }
+        edit { findComics() }
     }
 
     /** Makes a [change] that goes on when the screen that asked for it closes. */
@@ -83,7 +85,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
 
     /** Adds the files at [uris]. With [open], opens the one added. A single file already in the library opens too. */
     fun add(uris: List<Uri>, open: Boolean = false) = adding("Adding") {
-        show(addAll(uris.map { it to takeAccess(it) }), open)
+        show(addAll(uris.map { ToAdd(it, takeAccess(it)) }), open)
     }
 
     /** Downloads the book behind [link] and adds it. With [keep], its copy stays on the phone. */
@@ -92,7 +94,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
             is Download.Done -> {
                 val result = withContext(Dispatchers.IO) { addFile(got.file, got.name) }
                 val refused = if (result is AddResult.Refused) listOf("The link" to result.reason) else emptyList()
-                message = addedMessage(if (result is AddResult.Added) 1 else 0, if (result is AddResult.AlreadyHere) 1 else 0, refused)
+                message = summary(listOf(result), refused)
                 show(listOf(result), open = false)
             }
             is Download.WebPage -> pageLink = link
@@ -126,12 +128,26 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
         if (toOpen != null) message = null
     }
 
-    /** Adds every book in the folder [tree] and the folders inside it. */
+    /** Adds every book in the folder [tree] and the folders inside it. A folder of comic files is one comic, with those as its chapters. */
     fun addFolder(tree: Uri) = adding("Adding") {
         takeAccess(tree)
         progress = "Looking for books"
-        val files = withContext(Dispatchers.IO) { booksIn(tree) }
-        addAll(files.map { it to true })
+        val files = withContext(Dispatchers.IO) { booksIn(rootOf(tree)) }
+        val comics = comicFolders(files, FoundFile::name, FoundFile::parent)
+        addAll(comics.map { ToAdd(it.first().parent, lasting = true, chapters = it) } + (files - comics.flatten().toSet()).map { ToAdd(it.uri, lasting = true) })
+    }
+
+    /** Points the comic [book], whose chapters are in a folder, at the one in [tree], where the reader found it. */
+    fun locateFolder(book: Book, tree: Uri) = adding("Checking the folder") {
+        val folder = rootOf(tree)
+        takeAccess(tree)
+        if (withContext(Dispatchers.IO) { chaptersIn(app, folder) }.isEmpty()) {
+            message = "There are no CBZ files in that folder. Choose the one that has the chapters of “${book.title}” in it."
+        } else {
+            dao.setFile(book.id, folder.toString(), link = null, keep = false)
+            withContext(Dispatchers.IO) { addCover(NewFile(book.fingerprint, folder.toString(), lasting = true, folder = true)) }
+            toOpen = book.id
+        }
     }
 
     /** Points [book] at [uri], where the reader found its file. */
@@ -173,10 +189,28 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
     fun coverOf(book: Book): File = coverFile(book.fingerprint)
 
     /** Opens the file of [book]. A PDF may need a [password], which isn't kept. */
-    suspend fun open(book: Book, password: String?): OpenResult = openBook(app, Uri.parse(book.uri), convertedFile(book.fingerprint), password)
+    suspend fun open(book: Book, password: String?): OpenResult =
+        if (book.isComicFolder) openFolder(Uri.parse(book.uri)) else openBook(app, Uri.parse(book.uri), convertedFile(book.fingerprint), password)
 
-    /** Whether the file at [uri] is still there and can be read. */
-    fun isReadable(uri: String): Boolean = runCatching { open(Uri.parse(uri)).close() }.isSuccess
+    private suspend fun openFolder(uri: Uri): OpenResult {
+        val chapters = withContext(Dispatchers.IO) { chaptersIn(app, uri) }
+        return if (chapters.isEmpty()) OpenResult.Failed("There are no chapters in its folder") else OpenResult.Chapters(ComicFolder(app, chapters))
+    }
+
+    /** Whether the file or folder of [book] is still there and can be read. */
+    fun isReadable(book: Book): Boolean {
+        val uri = Uri.parse(book.uri)
+        return if (book.isComicFolder) chaptersIn(app, uri).isNotEmpty() else runCatching { open(uri).close() }.isSuccess
+    }
+
+    /** Finds the comics among the books added before version 7.5.0, which don't say what they are. */
+    private suspend fun findComics() {
+        for (book in dao.all().first().filter { it.type == null }) {
+            // One that can't be read now is looked at again next time.
+            val comic = isComic(app, Uri.parse(book.uri)) ?: continue
+            dao.setType(book.id, (if (comic) BookType.Comic else BookType.Book).name)
+        }
+    }
 
     private fun adding(doing: String, work: suspend () -> Unit) {
         scope.launch { busy(doing, work) }
@@ -292,20 +326,74 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
 
     private fun downloaded(done: Long, total: Long) = "Downloaded ${done / MB}" + (if (total > 0) " of ${total / MB}" else "") + " MB"
 
-    /** Adds [files], each with whether it can be read again later, and sums up in [message]. */
-    private suspend fun addAll(files: List<Pair<Uri, Boolean>>): List<AddResult> {
+    /** A file to add, and whether it can be read again later. With [chapters], it is a folder with those of a comic. */
+    private class ToAdd(val uri: Uri, val lasting: Boolean, val chapters: List<FoundFile>? = null)
+
+    /** Adds [files], and sums up in [message]. */
+    private suspend fun addAll(files: List<ToAdd>): List<AddResult> {
         val refused = mutableListOf<Pair<String, String>>()
-        val results = files.mapIndexed { i, (uri, lasting) ->
+        val results = files.mapIndexed { i, file ->
             if (files.size > 1) progress = "Adding ${i + 1} of ${files.size}"
             withContext(Dispatchers.IO) {
-                val name = nameOf(uri)
-                add(uri, lasting, name).also { if (it is AddResult.Refused) refused += name to it.reason }
+                val name = nameOf(file.uri)
+                val result = if (file.chapters == null) add(file.uri, file.lasting, name) else addComic(file.uri, name, file.chapters)
+                result.also { if (it is AddResult.Refused) refused += name to it.reason }
             }
         }
         val added = results.count { it is AddResult.Added }
         SessionLog.log("Books: $added added, ${results.size - added - refused.size} already here, ${refused.size} refused")
-        message = addedMessage(added, results.size - added - refused.size, refused)
+        message = summary(results, refused)
         return results
+    }
+
+    private fun summary(results: List<AddResult>, refused: List<Pair<String, String>>): String = addedMessage(
+        added = results.count { it is AddResult.Added },
+        alreadyHere = results.count { it is AddResult.AlreadyHere },
+        refused = refused,
+        comics = results.count { it is AddResult.Added && it.isComic },
+    )
+
+    /** Adds the folder at [uri] as one comic with [chapters]. */
+    private suspend fun addComic(uri: Uri, name: String, chapters: List<FoundFile>): AddResult {
+        // Not made from the files, as the folder can gain chapters.
+        val fingerprint = fingerprint(documentOf(uri).orEmpty().byteInputStream())!!
+        val result = addFile(NewFile(fingerprint, uri.toString(), lasting = true, folder = true), name)
+        val id = when (result) {
+            is AddResult.Added -> result.id
+            is AddResult.AlreadyHere -> result.id
+            is AddResult.Refused -> return result
+        }
+        takeIn(id, chapters)
+        return result
+    }
+
+    /** Makes the [chapters] that were added as comics of their own part of the comic [id], with where they were read, bookmarks and categories. */
+    private suspend fun takeIn(id: Long, chapters: List<FoundFile>) {
+        val names = ComicFolder(app, chapters).chapters
+        val documents = chapters.map { documentOf(it.uri) }
+        val loose = dao.all().first().filter { it.id != id }
+            .mapNotNull { book -> documentOf(Uri.parse(book.uri))?.let(documents::indexOf)?.takeIf { it >= 0 }?.let { book to names[it] } }
+            .sortedBy { it.first.lastReadAt ?: 0L }
+        val visits = shelf.history().first().groupBy { it.bookId }
+        val categories = shelf.categoryLinks().first().groupBy { it.bookId }
+        for ((book, chapter) in loose) {
+            fun moved(place: String) = placeFrom(place)?.let { inChapter(it, chapter) }
+            val place = book.place?.let(::moved)
+            val readAt = book.lastReadAt
+            if (place != null && readAt != null && readAt > (dao.get(id)?.lastReadAt ?: 0L)) {
+                dao.savePlace(id, place.toJSON().toString(), place.locations.totalProgression!!.toFloat(), readAt)
+            }
+            shelf.marks(book.id).first().forEach { mark ->
+                moved(mark.place)?.let { shelf.addMark(mark.copy(id = 0, bookId = id, place = it.toJSON().toString(), chapter = pageName(pageAt(it), chapter.name))) }
+            }
+            visits[book.id].orEmpty().forEach { visit ->
+                moved(visit.place)?.let {
+                    shelf.recordVisit(visit.copy(bookId = id, place = it.toJSON().toString(), chapter = pageName(pageAt(it), chapter.name), percent = it.locations.totalProgression!!.toFloat()))
+                }
+            }
+            categories[book.id].orEmpty().forEach { shelf.link(it.copy(bookId = id)) }
+            remove(book)
+        }
     }
 
     private suspend fun add(uri: Uri, lasting: Boolean, name: String): AddResult {
@@ -371,20 +459,29 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
         }
     }
 
+    /** Keeps the first page of [book] as the cover of [file]. */
+    private suspend fun coverFrom(book: PageBook, file: NewFile) {
+        try {
+            book.draw(0, COVER_WIDTH, COVER_WIDTH * 3 / 2)?.let { saveCover(it, file) }
+        } finally {
+            book.close()
+        }
+    }
+
     /** Opens [file] to check it, and keeps its cover. Without [ask], the reader has already accepted it. */
     private suspend fun inspect(file: NewFile, name: String, ask: Boolean = true): Inspected = try {
-        when (val opened = openBook(app, Uri.parse(file.uri), convertedFile(file.fingerprint), mayOpenProtected = { !ask || askAboutProtection() })) {
+        val uri = Uri.parse(file.uri)
+        when (val opened = if (file.folder) openFolder(uri) else openBook(app, uri, convertedFile(file.fingerprint), mayOpenProtected = { !ask || askAboutProtection() })) {
             is OpenResult.Failed -> Inspected.Refused(opened.reason.replaceFirstChar { it.lowercase() })
             // Its first page isn't shown to someone without the password.
             is OpenResult.NeedsPassword -> Inspected.Readable(titleFrom(name), author = null)
             is OpenResult.Pages -> {
-                val book = opened.book
-                try {
-                    book.draw(0, COVER_WIDTH, COVER_WIDTH * 3 / 2)?.let { saveCover(it, file) }
-                    Inspected.Readable(titleFrom(name), author = null)
-                } finally {
-                    book.close()
-                }
+                coverFrom(opened.book, file)
+                Inspected.Readable(titleFrom(name), author = null, type = if (opened.book is ComicBook) BookType.Comic else BookType.Book)
+            }
+            is OpenResult.Chapters -> {
+                coverFrom(opened.comic.open(0), file)
+                Inspected.Readable(name, author = null, type = BookType.ComicFolder)
             }
             is OpenResult.Opened -> {
                 val book = opened.book
@@ -450,32 +547,24 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull() ?: "Book"
 
-    private fun booksIn(tree: Uri): List<Uri> {
-        val found = mutableListOf<Uri>()
-        val folders = ArrayDeque(listOf(DocumentsContract.getTreeDocumentId(tree)))
-        val columns = arrayOf(
-            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-            DocumentsContract.Document.COLUMN_MIME_TYPE,
-            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-        )
+    /** The books in the folder at [root] and the folders inside it. */
+    private fun booksIn(root: Uri): List<FoundFile> {
+        val found = mutableListOf<FoundFile>()
+        val folders = ArrayDeque(listOf(root))
         while (folders.isNotEmpty()) {
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folders.removeFirst())
-            // A folder that can't be listed is left out.
-            runCatching { resolver.query(children, columns, null, null, null) }.getOrNull()?.use { row ->
-                while (row.moveToNext()) {
-                    val id = row.getString(0)
-                    val type = row.getString(1)
-                    if (type == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        folders += id
-                    } else if (type in BOOK_TYPES || isBookName(row.getString(2).orEmpty())) {
-                        found += DocumentsContract.buildDocumentUriUsingTree(tree, id)
-                    }
-                }
-            }
+            val (files, inside) = filesIn(app, folders.removeFirst())
+            found += files
+            folders += inside
         }
         return found
     }
 }
+
+/** The folder the reader chose, as one of the documents in [tree]. */
+private fun rootOf(tree: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+
+/** What names the document at [uri] however the reader chose it: by itself, or inside one folder or another. */
+private fun documentOf(uri: Uri): String? = runCatching { "${uri.authority}/${DocumentsContract.getDocumentId(uri)}" }.getOrNull()
 
 const val EPUB_TYPE = "application/epub+zip"
 private const val COVER_WIDTH = 480

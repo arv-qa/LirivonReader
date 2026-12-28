@@ -24,11 +24,12 @@ import kotlin.math.roundToInt
 
 /**
  * The Aa sheet of a book: its text, colours, brightness and page turning. A book of pictures
- * has no [hasText] to change, and [hasTheme] only when it isn't a comic.
+ * has no [hasText] to change, and [hasTheme] only when it isn't a comic. A comic has a
+ * [direction] instead, which [onDirection] changes for that comic alone.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean = true, hasTheme: Boolean = true) {
+fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean = true, hasTheme: Boolean = true, direction: ComicDirection? = null, onDirection: (ComicDirection) -> Unit = {}) {
     val style = settings.bookStyle
     fun change(to: BookStyle) {
         settings.bookStyle = to
@@ -38,6 +39,7 @@ fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean =
             Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            if (direction != null) Options("Reading direction", ComicDirection.entries, direction, onDirection) { it.label }
             if (hasText) {
                 Level("Text size", "${percent(style.textSize)}%", style.textSize, BOOK_TEXT_SIZES, step = 0.1f) { change(style.copy(textSize = it)) }
                 Level("Margins", "${percent(style.margins)}%", style.margins, BOOK_MARGINS, step = 0.25f) { change(style.copy(margins = it)) }
@@ -54,7 +56,8 @@ fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean =
             Toggle("Use the phone's brightness", style.brightness == null) { change(style.copy(brightness = if (it) null else 0.5f)) }
             style.brightness?.let { Level("Brightness", "${percent(it)}%", it, 0f..1f) { level -> change(style.copy(brightness = level)) } }
             if (hasText) Toggle("Scroll instead of turning pages", style.scroll) { change(style.copy(scroll = it)) }
-            if (!hasText || !style.scroll) Choices("Page turn", PageTurn.entries, settings.pageTurn, { settings.pageTurn = it }) { it.name }
+            val scrolls = if (hasText) style.scroll else direction == ComicDirection.Webtoon
+            if (!scrolls) Choices("Page turn", PageTurn.entries, settings.pageTurn, { settings.pageTurn = it }) { it.name }
             Toggle("Tap the sides or press a volume key to turn the page", settings.pageTurning) { settings.pageTurning = it }
             Toggle("Keep the screen on while reading", settings.keepScreenOn) { settings.keepScreenOn = it }
         }

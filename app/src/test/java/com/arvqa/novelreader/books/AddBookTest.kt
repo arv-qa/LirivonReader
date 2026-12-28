@@ -2,6 +2,7 @@ package com.arvqa.novelreader.books
 
 import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookDao
+import com.arvqa.novelreader.data.BookType
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -19,13 +20,20 @@ class AddBookTest {
 
     private fun add(fingerprint: String, uri: String, lasting: Boolean = true, found: Inspected = Inspected.Readable("Title", "Author")): AddResult {
         readable += uri
-        return runBlocking { addBook(dao, NewFile(fingerprint, uri, lasting), { it in readable }, now = 5) { found } }
+        return runBlocking { addBook(dao, NewFile(fingerprint, uri, lasting), { it.uri in readable }, now = 5) { found } }
     }
 
     @Test
     fun addsAReadableBook() {
         add("a", "content://one")
-        assertEquals(listOf(Book(1, "a", "content://one", "Title", "Author", addedAt = 5)), dao.books)
+        assertEquals(listOf(Book(1, "a", "content://one", "Title", "Author", addedAt = 5, type = "Book")), dao.books)
+    }
+
+    @Test
+    fun aComicIsAddedAsOne() {
+        val result = add("a", "content://one", found = Inspected.Readable("Title", null, BookType.ComicFolder)) as AddResult.Added
+        assertTrue(result.isComic)
+        assertTrue(dao.books.single().isComic)
     }
 
     @Test
@@ -65,7 +73,7 @@ class AddBookTest {
         val copy = "file:///cache/a.epub"
         readable += copy
         add("a", copy, lasting = false)
-        runBlocking { addBook(dao, NewFile("a", copy, lasting = false, link = "https://a.com/a"), { it in readable }, now = 6) { error("Known") } }
+        runBlocking { addBook(dao, NewFile("a", copy, lasting = false, link = "https://a.com/a"), { it.uri in readable }, now = 6) { error("Known") } }
         assertEquals("https://a.com/a", dao.books.single().link)
         // Cleared, then shared from another app.
         readable.clear()
@@ -89,6 +97,8 @@ class AddBookTest {
     @Test
     fun sumsUpWhatWasAdded() {
         assertEquals("Added 1 book.\n2 books already in the library.\nx.epub: too large.", addedMessage(1, 2, listOf("x.epub" to "too large")))
+        assertEquals("Added 1 book.\nAdded 2 comics to Comics.", addedMessage(3, 0, emptyList(), comics = 2))
+        assertEquals("Added 1 comic to Comics.", addedMessage(1, 0, emptyList(), comics = 1))
         assertEquals("No books found.", addedMessage(0, 0, emptyList()))
         assertEquals(6, addedMessage(0, 0, List(9) { "$it" to "bad" }).lines().size)
     }
@@ -119,6 +129,8 @@ internal class FakeBookDao : BookDao {
     override suspend fun savePlace(id: Long, place: String, percent: Float, now: Long) =
         books.replaceAll { if (it.id == id) it.copy(place = place, percent = percent, lastReadAt = now) else it }
     override suspend fun setStatus(id: Long, status: String) = books.replaceAll { if (it.id == id) it.copy(status = status) else it }
+    override suspend fun setType(id: Long, type: String) = books.replaceAll { if (it.id == id) it.copy(type = type) else it }
+    override suspend fun setDirection(id: Long, direction: String) = books.replaceAll { if (it.id == id) it.copy(direction = direction) else it }
     override suspend fun delete(id: Long) {
         books.removeAll { it.id == id }
     }

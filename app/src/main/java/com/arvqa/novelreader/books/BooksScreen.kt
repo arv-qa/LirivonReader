@@ -67,6 +67,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -146,7 +147,9 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
 private sealed interface Reading {
     class Text(val book: Publication, val start: Locator?) : Reading
 
-    class Pages(val title: String, val book: PageBook, val start: Int) : Reading
+    class Pages(val title: String, val book: PageBook, val start: Locator?) : Reading
+
+    class Chapters(val title: String, val comic: ComicFolder, val start: Locator?) : Reading
 }
 
 /** Opens the book [id] over the library, at [place] or where the reader stopped, and shows its pages, or says why it can't. */
@@ -160,14 +163,17 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
     // The password that opening waits for, and whether the one before was wrong.
     var password by remember(id) { mutableStateOf<CompletableDeferred<String>?>(null) }
     var wrong by remember(id) { mutableStateOf(false) }
-    val locate = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        missing?.let { if (uri != null) library.locate(it, uri) }
-        onClose()
+    // How a comic is read, or null for other books.
+    var direction by remember(id) { mutableStateOf<ComicDirection?>(null) }
+    fun changeDirection(to: ComicDirection) {
+        direction = to
+        library.edit { dao.setDirection(id, to.name) }
     }
+    val locate = rememberLocate(library, onDone = onClose)
 
     LaunchedEffect(id) {
         var book = library.dao.get(id) ?: return@LaunchedEffect onClose()
-        if (!withContext(Dispatchers.IO) { library.isReadable(book.uri) }) {
+        if (!withContext(Dispatchers.IO) { library.isReadable(book) }) {
             if (book.link == null) {
                 missing = book
                 return@LaunchedEffect
@@ -195,7 +201,14 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
                 // The file may have changed since, and lost the chapter.
                 (place ?: book.place)?.let(::placeFrom)?.takeIf { result.book.linkWithHref(it.href) != null },
             )
-            is OpenResult.Pages -> reading = Reading.Pages(book.title, result.book, (place ?: book.place)?.let(::placeFrom)?.let(::pageAt) ?: 0)
+            is OpenResult.Pages -> {
+                if (result.book is ComicBook) direction = ComicDirection.from(book.direction)
+                reading = Reading.Pages(book.title, result.book, (place ?: book.place)?.let(::placeFrom))
+            }
+            is OpenResult.Chapters -> {
+                direction = ComicDirection.from(book.direction)
+                reading = Reading.Chapters(book.title, result.comic, (place ?: book.place)?.let(::placeFrom))
+            }
             is OpenResult.NeedsPassword -> Unit
             is OpenResult.Failed -> failure = result.reason
         }
@@ -206,7 +219,11 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
         DisposableEffect(current) {
             onDispose { current.book.close() }
         }
-        PagesReaderScreen(id, current.title, current.book, current.start, library, settings, onClose = onClose, modifier = modifier)
+        PagesReaderScreen(id, current.title, current.book, current.start, library, settings, onClose = onClose, modifier = modifier, direction = direction, onDirection = ::changeDirection)
+        return
+    }
+    if (current is Reading.Chapters) {
+        ChaptersScreen(id, current, library, settings, direction, ::changeDirection, onClose, modifier)
         return
     }
     if (current is Reading.Text) {
@@ -232,9 +249,9 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
     missing?.let { book ->
         AlertDialog(
             onDismissRequest = onClose,
-            title = { Text("File not found") },
-            text = { Text("The file for “${book.title}” was moved or deleted. Choose it again to go on reading. Your place is kept.") },
-            confirmButton = { TextButton(onClick = { locate.launch(PICKED_TYPES) }) { Text("Locate") } },
+            title = { Text(if (book.isComicFolder) "Folder not found" else "File not found") },
+            text = { Text("The ${if (book.isComicFolder) "folder" else "file"} for “${book.title}” was moved or deleted. Choose it again to go on reading. Your place is kept.") },
+            confirmButton = { TextButton(onClick = { locate(book) }) { Text("Locate") } },
             dismissButton = { TextButton(onClick = onClose) { Text("Close") } },
         )
     }
@@ -253,6 +270,58 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
                 }
             },
         )
+    }
+}
+
+/** A comic with a file for each chapter, a chapter at a time. */
+@Composable
+private fun ChaptersScreen(
+    id: Long,
+    reading: Reading.Chapters,
+    library: BookLibrary,
+    settings: Settings,
+    direction: ComicDirection?,
+    onDirection: (ComicDirection) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
+) {
+    val chapters = reading.comic.chapters
+    var start by remember(reading) { mutableStateOf(reading.start) }
+    val index = start?.let { chapterAt(it, chapters) } ?: 0
+    val opened by produceState<Pair<Int, PageBook>?>(null, reading, index) {
+        val book = reading.comic.open(index)
+        value = index to book
+        awaitDispose { book.close() }
+    }
+    // Not the chapter before, while this one opens.
+    val pages = opened?.takeIf { it.first == index }?.second
+    if (pages == null) {
+        BackHandler(onBack = onClose)
+        Surface(modifier.fillMaxSize(), color = Color.Black) {}
+        return
+    }
+    val part = OpenChapter(chapters[index], chapters, open = { start = it })
+    // Another chapter is another book to the screen.
+    key(pages) {
+        PagesReaderScreen(id, reading.title, pages, start, library, settings, onClose, modifier, direction, onDirection, part)
+    }
+}
+
+/** Asks the reader for the file of a book, or for the folder of a comic that is one, and points the book at it. Calls [onDone] after. */
+@Composable
+private fun rememberLocate(library: BookLibrary, onDone: () -> Unit = {}): (Book) -> Unit {
+    var locating by remember { mutableStateOf<Book?>(null) }
+    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        locating?.let { if (uri != null) library.locate(it, uri) }
+        onDone()
+    }
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+        locating?.let { if (tree != null) library.locateFolder(it, tree) }
+        onDone()
+    }
+    return { book ->
+        locating = book
+        if (book.isComicFolder) folder.launch(null) else file.launch(PICKED_TYPES)
     }
 }
 
@@ -284,6 +353,7 @@ private fun PasswordDialog(wrong: Boolean, onOpen: (String) -> Unit, onDismiss: 
 /** The parts of Books, in the order of the side menu. */
 private enum class Section(val icon: Int) {
     Library(R.drawable.ic_book),
+    Comics(R.drawable.ic_comics),
     History(R.drawable.ic_history),
     Bookmarks(R.drawable.ic_bookmark),
 }
@@ -315,6 +385,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                 Section.entries.forEach {
                     MenuItem(it.name, it.icon, selected = section == it) {
                         section = it
+                        query = null
                         scope.launch { menu.close() }
                     }
                 }
@@ -340,7 +411,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                             Icon(painterResource(R.drawable.ic_menu), contentDescription = "Menu")
                         }
                         Text(section.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
-                        if (section == Section.Library) {
+                        if (section == Section.Library || section == Section.Comics) {
                             IconButton(onClick = { query = "" }) {
                                 Icon(painterResource(R.drawable.ic_search), contentDescription = "Search")
                             }
@@ -355,7 +426,13 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                     Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 }
                 when (section) {
-                    Section.Library -> BooksList(all, categories, library, settings, query.orEmpty(), status, picked, selected, onSelect = { selected = it }, onOpen = { onOpen(it.id, null) })
+                    Section.Library, Section.Comics -> {
+                        val comics = section == Section.Comics
+                        // Each keeps its own place in the list.
+                        key(section) {
+                            BooksList(all?.filter { it.isComic == comics }, comics, categories, library, settings, query.orEmpty(), status, picked, selected, onSelect = { selected = it }, onOpen = { onOpen(it.id, null) })
+                        }
+                    }
                     Section.History -> HistoryList(all.orEmpty(), library, settings, onOpen)
                     Section.Bookmarks -> BookmarksList(all.orEmpty(), library, onOpen)
                 }
@@ -510,12 +587,13 @@ internal fun <T> Options(title: String, options: List<T>, picked: T, onPick: (T)
 }
 
 /**
- * The books that match [query], [status] and the category with id [picked], with [all] null until
- * they have loaded. While some are [selected], by id, a tap selects more and a bar removes them.
+ * The books, or [comics], that match [query], [status] and the category with id [picked], with [all]
+ * null until they have loaded. While some are [selected], by id, a tap selects more and a bar removes them.
  */
 @Composable
 private fun BooksList(
     all: List<Book>?,
+    comics: Boolean,
     categories: List<BookCategory>,
     library: BookLibrary,
     settings: Settings,
@@ -540,7 +618,7 @@ private fun BooksList(
         if (selecting) {
             val chosen = books.filter { it.id in selected }
             SelectionBar(
-                chosen.size, "book", lostWith(chosen),
+                chosen.size, if (comics) "comic" else "book", lostWith(chosen),
                 onAll = { onSelect(books.map { it.id }.toSet()) },
                 onRemove = {
                     chosen.forEach(library::remove)
@@ -551,7 +629,11 @@ private fun BooksList(
         }
         if (all != null && books.isEmpty()) {
             Text(
-                if (everything) "Tap + to choose books on your phone (EPUB, PDF, Kindle, MOBI, FB2 or CBZ), which stay where they are, or to paste a link to one." else "No books match.",
+                when {
+                    !everything -> if (comics) "No comics match." else "No books match."
+                    comics -> "Tap + to choose comics on your phone (CBZ), which stay where they are. A folder with a file for each chapter is added as one comic."
+                    else -> "Tap + to choose books on your phone (EPUB, PDF, Kindle, MOBI or FB2), which stay where they are, or to paste a link to one. Comics (CBZ) go to Comics, in the menu."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(32.dp),
             )
@@ -792,7 +874,7 @@ private fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.p
 @Composable
 private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise: () -> Unit, onSelect: () -> Unit, onClose: () -> Unit) {
     var removing by remember { mutableStateOf(false) }
-    val locate = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { library.locate(book, it) } }
+    val locate = rememberLocate(library)
     DropdownMenu(expanded = open, onDismissRequest = onClose) {
         DropdownMenuItem(
             text = { Text("Select") },
@@ -819,10 +901,10 @@ private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise
             )
         }
         DropdownMenuItem(
-            text = { Text("Locate the file") },
+            text = { Text(if (book.isComicFolder) "Locate the folder" else "Locate the file") },
             onClick = {
                 onClose()
-                locate.launch(PICKED_TYPES)
+                locate(book)
             },
         )
         DropdownMenuItem(
@@ -837,7 +919,7 @@ private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise
         AlertDialog(
             onDismissRequest = { removing = false },
             title = { Text("Remove “${book.title}”?") },
-            text = { Text("Your place, bookmarks and highlights in it are lost. " + (if (book.link == null) "The file itself is not deleted." else "The downloaded copy is deleted.")) },
+            text = { Text("Your place, bookmarks and highlights in it are lost. " + (if (book.link == null) if (book.isComicFolder) "The files themselves are not deleted." else "The file itself is not deleted." else "The downloaded copy is deleted.")) },
             confirmButton = {
                 TextButton(onClick = {
                     removing = false

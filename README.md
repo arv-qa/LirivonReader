@@ -12,6 +12,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 
 - **Add books** from files, a whole folder, or a link, including share links from Google Drive, Dropbox and OneDrive. Files on the phone are read from where they are.
 - **Library** as a grid of covers or a list, with search, sorting, reading status and your own categories. History and bookmarks cover all your books.
+- **Comics** have their own list. A folder of CBZ chapters is one comic, and each comic is read left to right, right to left or as a webtoon you scroll.
 - **Reading:** pages that slide or curl, or scrolling; text size, font, margins, themes and brightness; a slider through the book and its contents.
 - **Highlights and notes, bookmarks, search and read aloud.**
 
@@ -20,7 +21,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 | EPUB | As it is |
 | Kindle and MOBI (.mobi, .prc, .azw, .azw3, .azw8, .kfx), FB2 | Converted to an EPUB on the phone, with the same features |
 | PDF | Page by page, with zoom, themes and bookmarks. Search, read aloud and passwords need Android 15, or Android 12 to 14 with recent system updates |
-| CBZ comics | Page by page, with zoom and bookmarks |
+| CBZ comics | Page by page with zoom, or as a webtoon to scroll, with bookmarks |
 
 A book whose text is locked by copy protection can't be opened.
 

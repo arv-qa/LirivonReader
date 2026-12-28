@@ -4,7 +4,7 @@ Guidance for anyone, human or AI, writing code in this repository.
 
 ## Project
 
-NovelReader is an ad-free Android app for reading web novels and books. Its Web Novels section is a shelf of novels, each added by its index page (package `novels`), whose pages show in three modes: Clean Web (filtered), Reader (native extracted chapter) and Normal Web (unfiltered, default). Its Books section reads EPUB files with Readium (package `books`). MOBI, Kindle and FB2 files are converted to EPUB in the cache (package `books.convert`), and PDF and CBZ files show as pictures of pages (`PagesReaderScreen`).
+NovelReader is an ad-free Android app for reading web novels and books. Its Web Novels section is a shelf of novels, each added by its index page (package `novels`), whose pages show in three modes: Clean Web (filtered), Reader (native extracted chapter) and Normal Web (unfiltered, default). Its Books section reads EPUB files with Readium (package `books`). MOBI, Kindle and FB2 files are converted to EPUB in the cache (package `books.convert`), and PDF and CBZ files show as pictures of pages (`PagesReaderScreen`). Comics are listed apart from other books, and a folder of CBZ files is one comic (`Comics.kt`).
 
 - Kotlin, Jetpack Compose. There are no ViewModels: state lives in the screens and in the classes that `NovelReaderApp` holds. One `:app` module organized by package, plus one `:adblock` module for the native filter library.
 - Only the filter engine sits behind an interface (`FilterEngine`). Don't add others without a reason.

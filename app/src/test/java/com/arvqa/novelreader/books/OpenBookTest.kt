@@ -60,7 +60,7 @@ class OpenBookTest {
 
         val settings = Settings(app)
         val activity = activity(app)
-        activity.setContent { PagesReaderScreen(1, "A comic", book, 1, library(app, settings), settings, onClose = {}) }
+        activity.setContent { PagesReaderScreen(1, "A comic", book, pagePlace(1, 2), library(app, settings), settings, onClose = {}, direction = ComicDirection.RightToLeft) }
         settle()
         activity.setContent {}
         settle()
