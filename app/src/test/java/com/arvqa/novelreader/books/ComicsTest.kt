@@ -1,9 +1,16 @@
 package com.arvqa.novelreader.books
 
+import android.app.Application
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+// Places need Android's Uri.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class ComicsTest {
     private val chapters = List(4) { ComicChapter("Chapter ${it + 1}", it, 4) }
 
