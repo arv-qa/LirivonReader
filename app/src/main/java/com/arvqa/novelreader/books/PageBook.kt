@@ -89,10 +89,10 @@ private fun fit(width: Int, height: Int, toWidth: Int, toHeight: Int, zoom: Zoom
     }
 }
 
-private val FOUND = Paint().apply { color = 0x66E65100 }
-
 /** A PDF, drawn by Android. How much Android can do with one depends on the phone: see [READS_PDF_TEXT]. */
 private class PdfBook(private val file: PdfFile) : PageBook(file.pageCount, file.hasText) {
+    private val found = Paint().apply { color = 0x66E65100 }
+
     override suspend fun drawPage(page: Int, width: Int, height: Int, zoom: Zoom, find: String?): Bitmap = file.open(page).use {
         val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         // Pages have no colour of their own where nothing is printed.
@@ -102,7 +102,7 @@ private class PdfBook(private val file: PdfFile) : PageBook(file.pageCount, file
         if (find != null) {
             val canvas = Canvas(picture)
             canvas.setMatrix(place)
-            it.find(find).forEach { area -> canvas.drawRect(area, FOUND) }
+            it.find(find).forEach { area -> canvas.drawRect(area, found) }
         }
         picture
     }
@@ -170,7 +170,7 @@ private class PdfUpdated(private val pdf: PdfRendererPreV) : PdfFile(pdf.pageCou
 }
 
 /** Whether Android can read the text of a PDF here, and open one with a password. */
-private val READS_PDF_TEXT = Build.VERSION.SDK_INT >= 35 ||
+private val READS_PDF_TEXT get() = Build.VERSION.SDK_INT >= 35 ||
     Build.VERSION.SDK_INT >= 31 && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
 
 /** Opens the PDF at [uri], with [password] if it needs one. */

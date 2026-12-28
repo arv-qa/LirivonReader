@@ -74,7 +74,7 @@ internal fun answer(status: Int, type: String?, start: ByteArray): Answer = when
     status == 401 || status == 403 -> Answer.WebPage // The site wants the reader to sign in.
     status !in 200..299 -> Answer.Error
     // By its content first, as some sites call every file a web page.
-    start.toString(Charsets.ISO_8859_1).let { it.startsWith("PK") || it.startsWith("%PDF-") || it.contains("<FictionBook") } -> Answer.File
+    start.toString(Charsets.ISO_8859_1).let { it.startsWith("PK") || it.startsWith("%PDF-") || it.startsWith("BOOKMOBI", 60) || it.contains("<FictionBook") } -> Answer.File
     type.orEmpty().contains("html", ignoreCase = true) || startsLikeMarkup(start) -> Answer.WebPage
     else -> Answer.File // Refused later, when it is opened.
 }

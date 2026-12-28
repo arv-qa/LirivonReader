@@ -89,7 +89,7 @@ class AddBookTest {
     @Test
     fun sumsUpWhatWasAdded() {
         assertEquals("Added 1 book.\n2 books already in the library.\nx.epub: too large.", addedMessage(1, 2, listOf("x.epub" to "too large")))
-        assertEquals("No EPUB files found.", addedMessage(0, 0, emptyList()))
+        assertEquals("No books found.", addedMessage(0, 0, emptyList()))
         assertEquals(6, addedMessage(0, 0, List(9) { "$it" to "bad" }).lines().size)
     }
 

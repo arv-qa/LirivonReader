@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.books
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,20 +46,33 @@ class BookLinksTest {
         assertEquals(Answer.Error, answer(404, "text/html", page))
         assertEquals(Answer.File, answer(200, "text/html", book))
         assertEquals(Answer.File, answer(200, null, book))
+        assertEquals(Answer.File, answer(200, "text/html", "%PDF-1.7".toByteArray()))
+        assertEquals(Answer.File, answer(200, "text/html", ("x".repeat(60) + "BOOKMOBI").toByteArray()))
+        assertEquals(Answer.File, answer(200, "text/xml", "<?xml version=\"1.0\"?><FictionBook>".toByteArray()))
     }
 
     @Test
-    fun knowsEpubDownloads() {
-        assertTrue(isEpubDownload("https://a.com/get?id=1", null, EPUB_TYPE))
-        assertTrue(isEpubDownload("https://a.com/get?id=1", "attachment; filename=\"A.EPUB\"", "application/octet-stream"))
-        assertTrue(isEpubDownload("https://a.com/b.epub?x=1", null, null))
-        assertFalse(isEpubDownload("https://a.com/b.pdf", "attachment; filename=b.pdf", "application/pdf"))
+    fun knowsBookDownloads() {
+        assertTrue(isBookDownload("https://a.com/get?id=1", null, EPUB_TYPE))
+        assertTrue(isBookDownload("https://a.com/get?id=1", null, "application/pdf; charset=binary"))
+        assertTrue(isBookDownload("https://a.com/get?id=1", "attachment; filename=\"A.EPUB\"", "application/octet-stream"))
+        assertTrue(isBookDownload("https://a.com/get?id=1", "attachment; filename=a.azw3; size=1", "application/octet-stream"))
+        assertTrue(isBookDownload("https://a.com/b.mobi?x=1", null, null))
+        assertFalse(isBookDownload("https://a.com/b.zip", "attachment; filename=b.pdf.zip", "application/zip"))
+        assertFalse(isBookDownload("https://a.com/b.txt", null, "text/plain"))
+    }
+
+    @Test
+    fun aFileNameGivesTheTitle() {
+        assertEquals("The Sea", titleFrom("The Sea.pdf"))
+        assertEquals("The Sea", titleFrom("The Sea.fb2.zip"))
+        assertEquals("Vol. 2", titleFrom("Vol. 2"))
     }
 
     @Test
     fun clearsTheLongestUnusedFirst() {
-        val copies = listOf(Cached(1, size = 40, lastUsed = 1), Cached(2, size = 40, lastUsed = 3), Cached(3, size = 40, lastUsed = 2))
-        assertEquals(listOf(1L), toClear(copies, limit = 100).map { it.id })
+        val copies = listOf(1L to 1L, 2L to 3L, 3L to 2L).map { (name, used) -> Cached(File("$name"), size = 40, lastUsed = used) }
+        assertEquals(listOf("1"), toClear(copies, limit = 100).map { it.file.name })
         assertTrue(toClear(copies, limit = 120).isEmpty())
     }
 

@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.webkit.WebSettings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.HttpURLConnection
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -88,7 +90,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
     fun addLink(link: String, keep: Boolean = false) = adding("Downloading") {
         when (val got = download(link, keep)) {
             is Download.Done -> {
-                val result = withContext(Dispatchers.IO) { addFile(got.file, "Book") }
+                val result = withContext(Dispatchers.IO) { addFile(got.file, got.name) }
                 val refused = if (result is AddResult.Refused) listOf("The link" to result.reason) else emptyList()
                 message = addedMessage(if (result is AddResult.Added) 1 else 0, if (result is AddResult.AlreadyHere) 1 else 0, refused)
                 show(listOf(result), open = false)
@@ -228,7 +230,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
     }
 
     private sealed interface Download {
-        class Done(val file: NewFile) : Download
+        class Done(val file: NewFile, val name: String) : Download
 
         data object WebPage : Download
 
@@ -255,7 +257,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
                             val total = connection.contentLengthLong
                             if (total > MAX_FILE_BYTES) return@withContext Download.Failed("The file is too large.")
                             keepCopy(Counted(body) { progress = downloaded(it, total) }, link, keep)
-                                ?.let { Download.Done(it) } ?: Download.Failed("The file is too large.")
+                                ?.let { Download.Done(it, nameOf(connection)) } ?: Download.Failed("The file is too large.")
                         }
                         Answer.WebPage -> Download.WebPage
                         Answer.Error -> Download.Failed(if (status == 404) "There is no file at this link." else "The site answered with error $status.")
@@ -270,6 +272,12 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
             }
         }
     }
+
+    /** The name the site gives the file, for a book that doesn't say its title. */
+    private fun nameOf(download: HttpURLConnection): String =
+        URLUtil.guessFileName(download.url.toString(), download.getHeaderField("Content-Disposition"), download.contentType)
+            // Android's name for a file without one.
+            .takeUnless { it.startsWith("downloadfile") } ?: "Book"
 
     /** Tells [onMegabyte] how many bytes have been read, once for each megabyte. */
     private class Counted(from: InputStream, private val onMegabyte: (Long) -> Unit) : FilterInputStream(from) {
