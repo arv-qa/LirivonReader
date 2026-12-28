@@ -18,5 +18,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NovelReader"
+rootProject.name = "Lirivon"
 include(":app", ":adblock")

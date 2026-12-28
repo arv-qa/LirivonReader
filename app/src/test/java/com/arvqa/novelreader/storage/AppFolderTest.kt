@@ -68,8 +68,8 @@ class AppFolderTest {
     @Test
     fun movesOnlyBackupsOutOfDownload() {
         val old = File(temp.root, "Download/NovelReader")
-        val backups = File(temp.root, "NovelReader/Backups").apply { mkdirs() }
-        val name = backupName(LocalDateTime.of(2026, 12, 27, 9, 0))
+        val backups = File(temp.root, "Lirivon/Backups").apply { mkdirs() }
+        val name = "NovelReader-backup-2026-12-27-090000.json"
         write(old, name, "{}")
         write(old, "mine.txt", "mine")
         moveBackups(old, backups)
@@ -78,6 +78,36 @@ class AppFolderTest {
         File(old, "mine.txt").delete()
         moveBackups(old, backups)
         assertFalse(old.exists())
+    }
+
+    @Test
+    fun renamesTheFolderFromBeforeTheAppWasRenamed() {
+        write(temp.root, "NovelReader/Backups/a.json", "{}")
+        write(temp.root, "NovelReader/Chapters/Novels/1.txt", "one")
+        val folder = folderIn(temp.root)
+        assertEquals(File(temp.root, "Lirivon"), folder)
+        assertEquals("{}", File(folder, "Backups/a.json").readText())
+        assertEquals("one", File(folder, "Chapters/Novels/1.txt").readText())
+        assertEquals(listOf("Lirivon"), temp.root.list()!!.toList())
+        assertEquals(folder, folderIn(temp.root))
+    }
+
+    @Test
+    fun leavesAnotherAppsFolderWithTheOldName() {
+        write(temp.root, "NovelReader/theirs.txt", "theirs")
+        assertEquals(File(temp.root, "Lirivon"), folderIn(temp.root))
+        assertEquals("theirs", File(temp.root, "NovelReader/theirs.txt").readText())
+    }
+
+    @Test
+    fun ordersBackupsByTimeWhateverTheAppWasCalled() {
+        val dir = File(temp.root, "Backups")
+        write(dir, "NovelReader-backup-2026-12-27-090000.json", "first")
+        write(dir, "NovelReader-backup-2026-12-28-090000.json", "second")
+        val backups = BackupFolder { dir }
+        assertEquals(listOf("second", "first"), backups.files().map { it.readText() })
+        backups.save("third", LocalDateTime.of(2026, 12, 28, 10, 0))
+        assertEquals(listOf("third", "first"), backups.files().map { it.readText() })
     }
 
     @Test
@@ -92,7 +122,7 @@ class AppFolderTest {
     @Test
     fun keepsTheLastBackupOfEachOfTheLastThreeDays() {
         val names = listOf(20 to 9, 21 to 9, 21 to 18, 23 to 7, 24 to 8, 24 to 12).map { (day, hour) -> backupName(LocalDateTime.of(2026, 12, day, hour, 5)) }
-        assertEquals("NovelReader-backup-2026-12-24-120500.json", names.last())
+        assertEquals("Lirivon-backup-2026-12-24-120500.json", names.last())
         val outdated = outdated(names + "holiday.json")
         assertEquals(setOf(names[0], names[1], names[4]), outdated)
         assertTrue(isBackupName(names[2]))

@@ -11,9 +11,9 @@ import java.io.IOException
 
 /**
  * The app's own files that the reader may want to see, in one folder at the top of the
- * phone's storage: NovelReader. It stays when the app is uninstalled. The app can use it only
+ * phone's storage: Lirivon. It stays when the app is uninstalled. The app can use it only
  * once the reader has given it access to all files. Until then the files are in
- * Android/media/com.arvqa.novelreader/NovelReader, which Android deletes with the app.
+ * Android/media/com.arvqa.novelreader/Lirivon, which Android deletes with the app.
  * The database, settings, website data and compiled filters stay in private storage.
  *
  * Which of the two it is stays the same until the app starts again; [restartApp] moves over.
@@ -22,7 +22,7 @@ import java.io.IOException
  */
 class AppFolder(private val context: Context) {
     private val prefs by lazy { context.getSharedPreferences("app_folder", Context.MODE_PRIVATE) }
-    private val top = File(Environment.getExternalStorageDirectory(), NAME)
+    private val top by lazy { folderIn(Environment.getExternalStorageDirectory()) }
 
     /** Whether the reader has given the app access to all files. */
     val hasAccess: Boolean
@@ -49,9 +49,9 @@ class AppFolder(private val context: Context) {
         FOLDERS.forEach { File(root, it).mkdirs() }
         // Keeps book covers and pictures out of the phone's gallery.
         runCatching { File(root, ".nomedia").createNewFile() }
-        if (root == top) {
+        if (hadAccess && root == top) {
             // Versions before 7.5.1 kept the backups there.
-            val old = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), NAME)
+            val old = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), OLD_NAME)
             moveBackups(old, File(root, BACKUPS))
         }
         root
@@ -59,9 +59,9 @@ class AppFolder(private val context: Context) {
 
     private fun ownFolder(): File {
         @Suppress("DEPRECATION") // Its replacement, MediaStore, is for pictures, music and video.
-        val shared = context.externalMediaDirs.firstOrNull()?.let { File(it, NAME) }
+        val shared = context.externalMediaDirs.firstOrNull()?.let(::folderIn)
         // Private storage when the phone doesn't offer the shared folder.
-        return shared?.takeIf { it.isDirectory || it.mkdirs() } ?: File(context.filesDir, NAME)
+        return shared?.takeIf { it.isDirectory || it.mkdirs() } ?: folderIn(context.filesDir)
     }
 
     private fun topFolder(): File {
@@ -93,17 +93,30 @@ class AppFolder(private val context: Context) {
     private fun moved(old: String, new: String): File = moveFolder(File(context.filesDir, old), File(root, new))
 
     private companion object {
-        const val NAME = "NovelReader"
         const val USED = "used_top_folder"
         const val ASKED = "asked"
         const val LOGS = "Logs"
-        const val BACKUPS = "Backups"
         const val CACHE = "Cache"
         const val BOOKS = "Books"
-        const val NOVELS = "Chapters/Novels"
-        const val SAVED = "Chapters/Saved"
         val FOLDERS = listOf(LOGS, BACKUPS, CACHE, BOOKS, NOVELS, SAVED)
     }
+}
+
+private const val NAME = "Lirivon"
+private const val OLD_NAME = "NovelReader"
+private const val BACKUPS = "Backups"
+private const val NOVELS = "Chapters/Novels"
+private const val SAVED = "Chapters/Saved"
+
+/**
+ * The app's folder in [parent]. The app was called NovelReader before, so a folder with that name is
+ * renamed first, if it has the app's folders in it. It is still the old one when that fails.
+ */
+internal fun folderIn(parent: File): File {
+    val old = File(parent, OLD_NAME)
+    val new = File(parent, NAME)
+    val another = old.exists() && listOf(BACKUPS, NOVELS, SAVED).none { File(old, it).isDirectory }
+    return if (another) new else moveFolder(old, new)
 }
 
 /**

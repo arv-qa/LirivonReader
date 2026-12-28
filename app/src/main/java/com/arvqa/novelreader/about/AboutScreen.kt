@@ -78,7 +78,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             when {
                 latest == null -> result = "Couldn't reach GitHub. Check your connection and try again."
                 isNewer(latest.tag, version) -> {
-                    result = "NovelReader ${latest.tag} is available."
+                    result = "Lirivon ${latest.tag} is available."
                     newer = latest
                 }
                 else -> result = "You have the latest version."
@@ -105,7 +105,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         .paint(painterResource(R.drawable.ic_launcher_background)),
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("NovelReader", style = MaterialTheme.typography.headlineSmall)
+                Text("Lirivon", style = MaterialTheme.typography.headlineSmall)
                 Text("Ad-free reading for web novels and books", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(24.dp))
                 Detail("Version", version)

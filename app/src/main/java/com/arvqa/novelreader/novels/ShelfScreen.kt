@@ -276,7 +276,7 @@ private fun NovelsList(
         if (all != null && items.isEmpty()) {
             item(key = "empty") {
                 Empty(
-                    if (everything) "Tap + to add a novel by its index, the page that lists its chapters. In Chrome, open that page and tap Share, then NovelReader."
+                    if (everything) "Tap + to add a novel by its index, the page that lists its chapters. In Chrome, open that page and tap Share, then Lirivon."
                     else "No novels match.",
                 )
             }

@@ -48,8 +48,8 @@ suspend fun exportBackup(database: AppDatabase, settings: Settings): String {
  */
 suspend fun importBackup(database: AppDatabase, settings: Settings, text: String) {
     val json = runCatching { JSONObject(text) }.getOrNull()?.takeIf { it.has("format") }
-        ?: throw IllegalArgumentException("This isn't a NovelReader backup")
-    require(json.getInt("format") <= BACKUP_FORMAT) { "This backup is from a newer NovelReader. Update the app first." }
+        ?: throw IllegalArgumentException("This isn't a Lirivon backup")
+    require(json.getInt("format") <= BACKUP_FORMAT) { "This backup is from a newer Lirivon. Update the app first." }
 
     val progressDao = database.chapterProgress()
     val progressNow = progressDao.all().associate { it.chapterUrl to it.updatedAt }

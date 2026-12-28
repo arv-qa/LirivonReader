@@ -64,7 +64,7 @@ fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit
                     Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, Modifier.requiredSize(108.dp))
                 }
                 Text(
-                    "Welcome to NovelReader",
+                    "Welcome to Lirivon",
                     style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),

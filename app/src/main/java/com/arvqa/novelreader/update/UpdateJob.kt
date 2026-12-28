@@ -70,7 +70,7 @@ class UpdateJob : JobService() {
         val notes = plainNotes(release.notes)
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_reader_mode)
-            .setContentTitle("NovelReader ${release.tag} is available")
+            .setContentTitle("Lirivon ${release.tag} is available")
             .setContentText("Tap to download")
             .setStyle(Notification.BigTextStyle().bigText("Tap to download.\n\n$notes"))
             .setContentIntent(download)
