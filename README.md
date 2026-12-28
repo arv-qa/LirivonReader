@@ -1,12 +1,12 @@
 # NovelReader
 
-An ad-free Android browser for reading web novels.
+An ad-free Android browser for reading web novels, with a Books section for EPUB files. The [user guide](readme.html) covers every feature.
 
 ## Modes
 
-- **Clean Web** (default): the site with ads and trackers filtered out.
+- **Normal Web** (default): the site unfiltered.
+- **Clean Web**: the site with ads and trackers filtered out.
 - **Reader**: the chapter text extracted from the page and shown natively.
-- **Normal Web**: the site unfiltered, as a fallback when filtering breaks a page.
 
 ![NovelReader UI mockup](docs/design/mockup.jpg)
 
@@ -14,7 +14,8 @@ An ad-free Android browser for reading web novels.
 
 - Kotlin, Jetpack Compose, MVVM
 - Android WebView, with filtering by Brave's adblock-rust through JNI
-- Room and DataStore for local data
+- [Readium](https://github.com/readium/kotlin-toolkit) for EPUB books
+- Room and SharedPreferences for local data
 - minSdk 29 (Android 10), targetSdk 36
 
 ## Modules
