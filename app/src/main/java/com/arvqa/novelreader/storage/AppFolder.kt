@@ -50,7 +50,7 @@ class AppFolder(private val context: Context) {
         // Keeps book covers and pictures out of the phone's gallery.
         runCatching { File(root, ".nomedia").createNewFile() }
         if (root == top) {
-            // Versions before 7.2.0 kept the backups there.
+            // Versions before 7.5.0 kept the backups there.
             val old = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), NAME)
             moveBackups(old, File(root, BACKUPS))
         }
