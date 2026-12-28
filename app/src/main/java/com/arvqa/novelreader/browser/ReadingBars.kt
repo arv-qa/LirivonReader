@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.browser
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,12 +57,12 @@ fun PlainTopBar(title: String, onClose: () -> Unit, menu: @Composable () -> Unit
 /** A line of the reading view's menu. [checked] shows a check box when not null. */
 class ReadingOption(val label: String, val enabled: Boolean = true, val checked: Boolean? = null, val onClick: () -> Unit)
 
-/** The three-dot button of the reading view, with [options]. */
+/** The three-dot button of the reading view, or one with another [icon], with [options]. */
 @Composable
-fun ReadingMenu(options: List<ReadingOption>) {
+fun ReadingMenu(options: List<ReadingOption>, @DrawableRes icon: Int = R.drawable.ic_more_vert, description: String = "More options") {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More options") }
+        IconButton(onClick = { open = true }) { Icon(painterResource(icon), contentDescription = description) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
@@ -76,6 +77,23 @@ fun ReadingMenu(options: List<ReadingOption>) {
             }
         }
     }
+}
+
+/**
+ * The download arrow, the same in all three modes. [onSave] saves the chapter to read offline or,
+ * when it is [saved], removes it. [onNovel] opens the download of its novel's chapters, and is
+ * null when the novel isn't on the shelf.
+ */
+@Composable
+fun DownloadButton(saved: Boolean, canSave: Boolean, onSave: () -> Unit, onNovel: (() -> Unit)?) {
+    ReadingMenu(
+        listOf(
+            ReadingOption(if (saved) "Remove the saved chapter" else "Save this chapter", enabled = saved || canSave, onClick = onSave),
+            ReadingOption(if (onNovel != null) "Download the novel" else "Download the novel (add it first)", enabled = onNovel != null) { onNovel?.invoke() },
+        ),
+        icon = if (saved) R.drawable.ic_offline_pin else R.drawable.ic_download,
+        description = "Download",
+    )
 }
 
 /** Says that the page belongs to a novel other than the one being read, with a button to add it, or to open it when it is on the shelf. */

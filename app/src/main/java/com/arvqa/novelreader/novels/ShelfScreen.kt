@@ -504,7 +504,7 @@ private fun DownloadsList(novels: List<NovelCounts>, offline: List<SavedChapter>
     val chapters = offline.filter { matches(words, it.novelTitle, it.chapterTitle, it.url) }
         .groupBy { it.novelTitle ?: Uri.parse(it.url).host.orEmpty() }
     if (downloads.isEmpty() && chapters.isEmpty()) {
-        Empty(if (query.isBlank()) "Novels you download from their page, and chapters you save in Reader Mode, show up here." else "No saved chapters match.")
+        Empty(if (query.isBlank()) "Novels and chapters you save with the download arrow show up here." else "No saved chapters match.")
     }
     LazyColumn {
         items(downloads, key = { "download:${it.novel.id}" }) { download ->

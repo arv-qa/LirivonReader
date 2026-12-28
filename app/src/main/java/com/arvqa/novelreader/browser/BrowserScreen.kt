@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -146,6 +147,8 @@ fun BrowserScreen(
     var download by remember { mutableStateOf<String?>(null) }
     // It was opened from Downloads, where chapters open only from the phone.
     var downloadedOnly by remember { mutableStateOf(false) }
+    // The chapter Reader Mode showed when that screen was opened from it, to go back to.
+    var chapterBehind by remember { mutableStateOf<Chapter?>(null) }
     var finding by remember { mutableStateOf(false) }
     // Showing Reader Mode where the chapter text is: the next tap on the page picks it.
     var picking by remember { mutableStateOf(false) }
@@ -161,6 +164,8 @@ fun BrowserScreen(
     val savedChapters by offline.saved.collectAsState()
     val novels by remember { dao.novels() }.collectAsState(emptyList())
     val novel = novels.find { it.novel.id == selectedTab.novelId }
+    // The novel of the page itself, which may be another one than the novel being read.
+    val pageNovel = selectedTab.other.let { other -> if (other == null) novel else novels.find { it.novel.id == other.shelfId } }
     val pageKey = normalizeUrl(pageUrl)
     val bookmarked by remember(pageKey) { database.bookmarks().isSaved(pageKey) }.collectAsState(false)
 
@@ -172,6 +177,7 @@ fun BrowserScreen(
         novelPage = null
         download = null
         downloadedOnly = false
+        chapterBehind = null
     }
 
     /**
@@ -549,6 +555,37 @@ fun BrowserScreen(
         }
     }
 
+    /** Saves the chapter on the selected tab's web page to read offline, as Reader Mode would show it. */
+    fun saveThisChapter() {
+        val view = tabs.selected.webView ?: return
+        val url = view.url ?: return
+        scope.launch {
+            // Part of a page could be saved as if it were the whole chapter.
+            if (view.run("document.readyState") == "loading") {
+                toast("The page is still loading. Try again in a moment.")
+                return@launch
+            }
+            val html = view.run(HTML_SCRIPT) as? String ?: return@launch
+            val result = withContext(Dispatchers.Default) { ChapterExtractor.extract(html, url, settings.readerSelectorFor(url)) }
+            SessionLog.log("Save chapter: ${result::class.simpleName}")
+            when (result) {
+                is ExtractionResult.Success -> {
+                    withContext(Dispatchers.IO) { offline.save(downloads.alongList(result.chapter)) }
+                    toast("Chapter saved to read offline")
+                }
+                is ExtractionResult.LowConfidence -> toast("Not saved: ${result.reason}. Open Reader to check the text and save it there.")
+                is ExtractionResult.Failed -> toast("Not saved: ${result.reason}")
+            }
+        }
+    }
+
+    /** Opens the Download chapters screen over whatever is open, for the novel with its index at [indexUrl]. */
+    fun downloadNovel(indexUrl: String) {
+        if (download != indexUrl) chapterBehind = chapter
+        chapter = null
+        download = indexUrl
+    }
+
     /** Opens a GitHub issue about how Reader Mode reads this page, with the page's outline but none of its text. */
     fun reportExtraction() {
         val view = tabs.selected.webView ?: return
@@ -816,7 +853,18 @@ fun BrowserScreen(
                 if (finding && findView != null) {
                     WebFindBar(findView, onClose = { finding = false })
                 } else {
-                    BrowseModeButtons(selectedTab.mode, onSelect = ::selectMode, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BrowseModeButtons(selectedTab.mode, onSelect = ::selectMode, modifier = Modifier.weight(1f))
+                        val saved = savedChapters.any { normalizeUrl(it.url) == pageKey }
+                        DownloadButton(
+                            saved = saved,
+                            canSave = selectedTab.pageError == null,
+                            onSave = {
+                                if (saved) scope.launch(Dispatchers.IO) { offline.remove(listOf(pageUrl)) } else saveThisChapter()
+                            },
+                            onNovel = pageNovel?.let { { downloadNovel(it.novel.indexUrl) } },
+                        )
+                    }
                 }
                 selectedTab.other?.let { OtherNovelStrip(it, busy = adding?.busy == true, onAdd = ::addThisPage, onOpen = { id -> novelPage = id }) }
             }
@@ -937,6 +985,12 @@ fun BrowserScreen(
             fun close() {
                 download = null
                 downloadedOnly = false
+                val behind = chapterBehind ?: return
+                chapterBehind = null
+                scope.launch {
+                    startParagraph = progress.get(normalizeUrl(behind.url))?.paragraphIndex ?: 0
+                    chapter = behind
+                }
             }
             BackHandler(onBack = ::close)
             DownloadScreen(
@@ -953,6 +1007,12 @@ fun BrowserScreen(
                 .collectAsState(emptyList())
             // Whether the page underneath is this chapter's, rather than the shelf or a novel's page with a downloaded copy over it.
             val overPage = !onShelf && novelPage == null && download == null
+            val saved = savedChapters.any { normalizeUrl(it.url) == normalizeUrl(current.url) }
+            // The novel that lists the chapter, or the page's when it is a chapter its list doesn't have.
+            val listedIn by produceState<Long?>(null, current.url, novels) {
+                value = withContext(Dispatchers.IO) { dao.chapter(normalizeUrl(current.url))?.novelId }
+            }
+            val chapterNovel = novels.find { it.novel.id == listedIn } ?: pageNovel.takeIf { overPage }
             ReaderScreen(
                 chapter = current,
                 loading = loadingChapter,
@@ -978,12 +1038,17 @@ fun BrowserScreen(
                 onBack = { chapter = null },
                 onReport = ::reportExtraction,
                 onPickText = if (overPage) ::startPicking else null,
-                saved = savedChapters.any { normalizeUrl(it.url) == normalizeUrl(current.url) },
-                onSaveOffline = { saved: Boolean ->
-                    scope.launch(Dispatchers.IO) {
-                        if (saved) offline.remove(listOf(current.url)) else offline.save(current)
-                    }
-                    Unit
+                downloadButton = {
+                    DownloadButton(
+                        saved = saved,
+                        canSave = true,
+                        onSave = {
+                            scope.launch(Dispatchers.IO) {
+                                if (saved) offline.remove(listOf(current.url)) else offline.save(current)
+                            }
+                        },
+                        onNovel = chapterNovel?.let { { downloadNovel(it.novel.indexUrl) } },
+                    )
                 },
                 onForgetPick = {
                     settings.setReaderSelector(current.url, null)
