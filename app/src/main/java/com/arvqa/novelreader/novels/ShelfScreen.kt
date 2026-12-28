@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -55,14 +60,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.about.ShelfMenu
+import com.arvqa.novelreader.books.COVER_SHAPE
 import com.arvqa.novelreader.books.MenuItem
 import com.arvqa.novelreader.books.Options
 import com.arvqa.novelreader.books.SearchBar
+import com.arvqa.novelreader.books.ViewOptions
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.HISTORY_DAYS
@@ -217,18 +225,19 @@ fun ShelfScreen(
     }
 }
 
-/** A button for the menu of how the novels are sorted and filtered, with a dot while a filter is on. */
+/** A button for the menu of how the novels are shown, sorted and filtered, with a dot while a filter is on. */
 @Composable
 private fun FilterButton(settings: Settings, status: ReadingStatus?, onStatus: (ReadingStatus?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
             BadgedBox(badge = { if (status != null) Badge() }) {
-                Icon(painterResource(R.drawable.ic_tune), contentDescription = if (status != null) "Sorting and filters, a filter is on" else "Sorting and filters")
+                Icon(painterResource(R.drawable.ic_tune), contentDescription = if (status != null) "View and filters, a filter is on" else "View and filters")
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Column(Modifier.width(304.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ViewOptions(!settings.novelsAsGrid) { settings.novelsAsGrid = !it }
                 Options("Sort by", NovelSort.entries, settings.novelSort, { settings.novelSort = it }) { it.label }
                 Options("Status", listOf(null) + ReadingStatus.entries, status, onStatus) { it?.label ?: "Any" }
             }
@@ -269,25 +278,32 @@ private fun NovelsList(
             }
         }
     }
-    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+    LazyVerticalGrid(
+        columns = if (settings.novelsAsGrid) GridCells.Adaptive(104.dp) else GridCells.Fixed(1),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (settings.novelsAsGrid) 12.dp else 0.dp),
+    ) {
         if (everything) {
-            item(key = "banner") { HomeBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().height(88.dp)) }
+            item(key = "banner", span = { GridItemSpan(maxLineSpan) }) { HomeBanner(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(88.dp)) }
             if (last != null) {
-                item(key = "continue") {
-                    NovelRow(
-                        last, listOf(last.chapter, "${(last.percent * 100).toInt()}% of the chapter"),
-                        onClick = { if (selected != null) toggle(last) else actions.onContinue(last) },
-                        onSelect = { toggle(last) },
-                        picked = selected?.contains(last.key),
-                    ) {
-                        FilledTonalButton(onClick = { actions.onContinue(last) }) { Text("Continue") }
+                item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        NovelRow(
+                            last, listOf(last.chapter, "${(last.percent * 100).toInt()}% of the chapter"),
+                            onClick = { if (selected != null) toggle(last) else actions.onContinue(last) },
+                            onSelect = { toggle(last) },
+                            picked = selected?.contains(last.key),
+                        ) {
+                            FilledTonalButton(onClick = { actions.onContinue(last) }) { Text("Continue") }
+                        }
+                        HorizontalDivider()
                     }
-                    HorizontalDivider()
                 }
             }
         }
         if (all != null && items.isEmpty()) {
-            item(key = "empty") {
+            item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                 Empty(
                     if (everything) "Tap + to add a novel by its index, the page that lists its chapters. In Chrome, open that page and tap Share, then Lirivon."
                     else "No novels match.",
@@ -295,14 +311,34 @@ private fun NovelsList(
             }
         }
         items(items, key = { it.key }) { item ->
-            NovelRow(
-                item, listOf(item.site, item.line),
-                onClick = { if (selected != null) toggle(item) else item.counts?.let { actions.onNovel(it.novel.id) } ?: actions.onContinue(item) },
-                onSelect = { toggle(item) },
-                picked = selected?.contains(item.key),
-            ) {
-                if (item.counts == null) OutlinedButton(onClick = { actions.onAdd(item) }) { Text("Find index") }
+            val onClick = { if (selected != null) toggle(item) else item.counts?.let { actions.onNovel(it.novel.id) } ?: actions.onContinue(item) }
+            val picked = selected?.contains(item.key)
+            if (settings.novelsAsGrid) {
+                NovelCell(item, onClick, onSelect = { toggle(item) }, picked, onFindIndex = { actions.onAdd(item) })
+            } else {
+                NovelRow(item, listOf(item.site, item.line), onClick, onSelect = { toggle(item) }, picked) {
+                    if (item.counts == null) OutlinedButton(onClick = { actions.onAdd(item) }) { Text("Find index") }
+                }
             }
+        }
+    }
+}
+
+/** A novel in the grid. Pressing and holding it selects it. [picked] is null unless novels are being selected. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun NovelCell(item: ShelfItem, onClick: () -> Unit, onSelect: () -> Unit, picked: Boolean?, onFindIndex: () -> Unit) {
+    Column(Modifier.combinedClickable(onLongClick = onSelect, onClick = onClick)) {
+        Box {
+            NovelTile(item.title, Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE), MaterialTheme.typography.displayMedium)
+            if (picked != null) {
+                Surface(Modifier.align(Alignment.TopEnd).padding(4.dp), shape = RoundedCornerShape(4.dp)) { Checkbox(picked, onCheckedChange = null, Modifier.padding(4.dp)) }
+            }
+        }
+        Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(item.line, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (item.counts == null && picked == null) {
+            TextButton(onClick = onFindIndex, contentPadding = PaddingValues(0.dp)) { Text("Find index") }
         }
     }
 }
@@ -321,7 +357,7 @@ private fun NovelRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = onSelect, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = onSelect, onClick = onClick).padding(vertical = 8.dp),
     ) {
         NovelTile(item.title)
         Column(Modifier.weight(1f)) {
@@ -388,12 +424,12 @@ private val TILE_COLORS = listOf(0xFF24404E, 0xFF5B2333, 0xFF2D2A55, 0xFF455F3F,
 
 /** Stands in for a cover: the novel's first letter on a colour of its own. */
 @Composable
-internal fun NovelTile(title: String, modifier: Modifier = Modifier) {
+internal fun NovelTile(title: String, modifier: Modifier = Modifier, letter: TextStyle = MaterialTheme.typography.titleLarge) {
     Box(
         modifier.size(width = 48.dp, height = 60.dp).clip(RoundedCornerShape(6.dp)).background(TILE_COLORS[Math.floorMod(title.hashCode(), TILE_COLORS.size)]),
         contentAlignment = Alignment.Center,
     ) {
-        Text(initialOf(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, color = Color.White)
+        Text(initialOf(title), style = letter, fontWeight = FontWeight.Medium, color = Color.White)
     }
 }
 

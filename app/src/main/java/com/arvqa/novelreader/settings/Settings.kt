@@ -194,6 +194,16 @@ class Settings(context: Context) {
             prefs.edit().putString(NOVEL_SORT, value.name).apply()
         }
 
+    private var novelsAsGridState by mutableStateOf(prefs.getBoolean(NOVELS_AS_GRID, false))
+
+    /** The Web Novels shelf is a grid of tiles instead of a list. */
+    var novelsAsGrid: Boolean
+        get() = novelsAsGridState
+        set(value) {
+            novelsAsGridState = value
+            prefs.edit().putBoolean(NOVELS_AS_GRID, value).apply()
+        }
+
     /** What the web browser of version 6 and earlier kept has been deleted. */
     var browsingRemoved: Boolean
         get() = prefs.getBoolean(BROWSING_REMOVED, false)
@@ -245,6 +255,7 @@ class Settings(context: Context) {
         .put(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         .put(HISTORY_ENABLED, historyEnabled)
         .put(NOVEL_SORT, novelSort.name)
+        .put(NOVELS_AS_GRID, novelsAsGrid)
         .put(SITE_MODES, formatSiteModes(siteModes))
         .put(SITE_SELECTORS, formatSiteSelectors(siteSelectors))
 
@@ -266,6 +277,7 @@ class Settings(context: Context) {
         downloadOnWifiOnly = json.optBoolean(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         historyEnabled = json.optBoolean(HISTORY_ENABLED, historyEnabled)
         novelSort = enumOr(json.optString(NOVEL_SORT), novelSort)
+        novelsAsGrid = json.optBoolean(NOVELS_AS_GRID, novelsAsGrid)
         siteModes = siteModes + parseSiteModes(json.optString(SITE_MODES))
         prefs.edit().putString(SITE_MODES, formatSiteModes(siteModes)).apply()
         siteSelectors = siteSelectors + parseSiteSelectors(json.optString(SITE_SELECTORS))
@@ -292,6 +304,7 @@ class Settings(context: Context) {
         const val SITE_SELECTORS = "site_reader_selectors"
         const val HISTORY_ENABLED = "history_enabled"
         const val NOVEL_SORT = "novel_sort"
+        const val NOVELS_AS_GRID = "novels_as_grid"
         const val BROWSING_REMOVED = "browsing_removed"
     }
 }
