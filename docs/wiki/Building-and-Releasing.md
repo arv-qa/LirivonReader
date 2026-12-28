@@ -19,7 +19,7 @@ This builds the APK, signed with the debug key, and runs the checks. The build d
 
 1. Change `versionCode` and `versionName` in `app/build.gradle.kts`.
 2. Add the notes as `docs/releases/v<versionName>.md`. The app shows them to readers after they update.
-3. Add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md`.
+3. Add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md`, and make it the latest version there and in `docs/wiki/Home.md`.
 4. Merge it to `main` through a pull request.
 
 The **Release** workflow then tags the version, and the tag's build publishes the signed APK as a GitHub release. The app finds it there on its next daily check.
