@@ -88,10 +88,10 @@ internal data class Strip(val page: Int, val top: Int, val rows: Int, val height
 /**
  * The pages of a webtoon [width] wide, cut into pieces at most about as high as the [screen], as a
  * page can be too tall to draw at once. [sizes] are those of its pictures. One without a size,
- * which can't be drawn, is a piece of no rows.
+ * which can't be drawn, is a piece of no rows, and so is one that is no more than a line.
  */
 internal fun strips(sizes: List<Pair<Int, Int>?>, width: Int, screen: Int): List<Strip> = sizes.flatMapIndexed { page, size ->
-    if (size == null) return@flatMapIndexed listOf(Strip(page, 0, 0, width))
+    if (size == null || size.second / size.first > MAX_TALL) return@flatMapIndexed listOf(Strip(page, 0, 0, width))
     val (wide, high) = size
     val scale = width / wide.toFloat()
     // Whole blocks of 8 rows, so pieces made smaller still fit together.
@@ -101,6 +101,9 @@ internal fun strips(sizes: List<Pair<Int, Int>?>, width: Int, screen: Int): List
         Strip(page, top, bottom - top, ((bottom * scale).toInt() - (top * scale).toInt()).coerceAtLeast(1))
     }
 }
+
+/** How many times as high as wide a page can be. More would make pieces without end. */
+private const val MAX_TALL = 1000
 
 /** The piece of [strips] that is [within] the way, from 0 to 1, through [page], and how far into that piece it is. */
 internal fun stripAt(strips: List<Strip>, page: Int, within: Double): Pair<Int, Int> {

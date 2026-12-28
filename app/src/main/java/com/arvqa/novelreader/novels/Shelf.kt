@@ -17,6 +17,7 @@ import com.arvqa.novelreader.offline.errorText
 import com.arvqa.novelreader.offline.hostOf
 import com.arvqa.novelreader.offline.isContinuation
 import com.arvqa.novelreader.offline.listChapter
+import com.arvqa.novelreader.offline.listChapters
 import com.arvqa.novelreader.offline.mayFollow
 import com.arvqa.novelreader.offline.novelPart
 import com.arvqa.novelreader.offline.numberIn
@@ -73,7 +74,7 @@ class Shelf(private val dao: OfflineDao, private val load: (String) -> Page, pri
                 id = dao.novelAt(url)?.id
                     ?: dao.insertNovel(OfflineNovel(title = kind.title.ifBlank { null }, siteDomain = hostOf(url).orEmpty(), indexUrl = url, updatedAt = now))
                 dao.listChapter(id, url, kind.name)
-                openedBefore(url).forEach { (opened, name) -> dao.listChapter(id, opened, name) }
+                dao.listChapters(id, openedBefore(url))
             }
         }
         SessionLog.log("Add a novel: ${dao.chapterUrls(id).size} chapters opened so far")

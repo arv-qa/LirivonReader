@@ -49,6 +49,7 @@ import com.arvqa.novelreader.home.WelcomeScreen
 import com.arvqa.novelreader.incognito.IncognitoActivity
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.incognito.Mode
+import com.arvqa.novelreader.incognito.PrivateTyping
 import com.arvqa.novelreader.novels.pageAddress
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.storage.FolderAccess
@@ -195,7 +196,7 @@ open class MainActivity : FragmentActivity() {
 @Composable
 private fun AppTheme(mode: Mode, content: @Composable () -> Unit) {
     MaterialTheme(if (mode.incognito) darkColorScheme() else lightColorScheme()) {
-        CompositionLocalProvider(LocalMode provides mode, content = content)
+        CompositionLocalProvider(LocalMode provides mode) { PrivateTyping(content) }
     }
 }
 

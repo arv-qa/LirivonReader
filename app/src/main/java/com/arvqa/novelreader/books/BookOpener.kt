@@ -189,6 +189,9 @@ private suspend fun convert(context: Context, uri: Uri, kind: BookKind, to: File
     } catch (e: RuntimeException) {
         SessionLog.log("Book: ${e.javaClass.simpleName} while converting", e)
         DAMAGED
+    } catch (e: StackOverflowError) {
+        // Its parts are nested without end.
+        DAMAGED
     } catch (e: OutOfMemoryError) {
         "This book is too large"
     } finally {
@@ -276,17 +279,20 @@ private suspend fun unpackedSize(files: Container<Resource>): Long =
 private fun cleaned(manifest: Manifest, href: Url, resource: Resource): Resource {
     val type = manifest.linkWithHref(href)?.mediaType
     val html = type?.matches(MediaType.HTML) == true || (type == null && href.extension?.value?.lowercase() in setOf("html", "htm"))
-    // XML can hold scripts under any XML type. A file of no known type is checked by its content.
+    // XML can hold scripts under any XML type. A file of another type is checked by its content, as a browser does when it doesn't know the type.
     val xml = type != null && type.subtype.contains("xml", ignoreCase = true)
-    if (type != null && !html && !xml) return resource
+    if (type != null && !html && !xml && (type.type in NOT_PAGES || type.matches(MediaType.CSS))) return resource
     return resource.map { bytes ->
-        Try.success(if (type != null || startsLikeMarkup(bytes)) withoutScripts(bytes, xml = !html) else bytes)
+        Try.success(if (html || xml || startsLikeMarkup(bytes)) withoutScripts(bytes, xml = !html) else bytes)
     }
 }
 
+/** The kinds of file that a browser never takes for a page. */
+private val NOT_PAGES = setOf("image", "audio", "video", "font")
+
 /** Whether [bytes] start with "<", after any byte order mark, white space and UTF-16 zero bytes. */
 internal fun startsLikeMarkup(bytes: ByteArray): Boolean {
-    val skipped = setOf(0x00, 0xEF, 0xBB, 0xBF, 0xFE, 0xFF, 0x20, 0x09, 0x0A, 0x0D)
+    val skipped = setOf(0x00, 0xEF, 0xBB, 0xBF, 0xFE, 0xFF, 0x20, 0x09, 0x0A, 0x0C, 0x0D)
     return bytes.asSequence().take(1024).map { it.toInt() and 0xFF }.firstOrNull { it !in skipped } == '<'.code
 }
 

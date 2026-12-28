@@ -46,7 +46,28 @@ class BookMarkupTest {
     @Test
     fun removesHandlersAddedByTheDoctype() {
         val page = withoutScripts("""<!DOCTYPE html [<!ATTLIST body onload CDATA "bad()">]><html><body>&nbsp;ok</body></html>""".toByteArray(), xml = true)
-        assertEquals("<html><body>&#xa0;ok</body></html>", page.decodeToString().substringAfter("?>"))
+        assertTrue(page.decodeToString().endsWith("</head><body>&#xa0;ok</body></html>"))
+    }
+
+    @Test
+    fun refusesInlineScriptsOnEveryPage() {
+        val rule = "Content-Security-Policy"
+        for (page in listOf("<html><head><title>T</title></head><body/></html>", "<html><head/><body/></html>", "<html><body/></html>")) {
+            for (xml in listOf(true, false)) {
+                assertTrue(page, withoutScripts(page.toByteArray(), xml).decodeToString().contains(Regex("<head>\\s*<meta http-equiv=\"$rule\"")))
+            }
+        }
+        // A drawing has no head to hold it.
+        assertFalse(withoutScripts("<svg xmlns=\"http://www.w3.org/2000/svg\"/>".toByteArray(), xml = true).decodeToString().contains(rule))
+    }
+
+    @Test
+    fun leavesNoTagsInText() {
+        val page = "<html><head><style>p::before { content: '<b>' } @media (400px <= width) {}</style></head><body><!-- <b> --><p title=\"<b>\">a &lt;b> c</p></body></html>"
+        val clean = withoutScripts(page.toByteArray(), xml = false).decodeToString()
+        assertFalse(clean, clean.contains("<b>"))
+        assertTrue(clean, clean.contains("a &lt;b&gt; c") && clean.contains("400px <= width"))
+        assertTrue(clean("<p><![CDATA[a <b> c]]></p>").contains("<p>a &lt;b&gt; c</p>"))
     }
 
     @Test
@@ -59,6 +80,7 @@ class BookMarkupTest {
     @Test
     fun knowsMarkupByItsStart() {
         assertTrue(startsLikeMarkup("\uFEFF \n<html/>".toByteArray()))
+        assertTrue(startsLikeMarkup("\u000C<html/>".toByteArray()))
         assertTrue(startsLikeMarkup("<html/>".toByteArray(Charsets.UTF_16)))
         assertFalse(startsLikeMarkup(byteArrayOf(0x89.toByte(), 'P'.code.toByte())))
         assertFalse(startsLikeMarkup(ByteArray(0)))

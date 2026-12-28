@@ -151,6 +151,10 @@ object ChapterExtractor {
     private fun densestElement(doc: Document): Element? =
         textScores(doc).maxByOrNull { it.value }?.key?.takeIf { it.text().isNotBlank() }
 
+    /** Whether [element] has exactly one block directly inside. Stops at the second, as a chapter can hold thousands. */
+    private fun holdsOneBlock(element: Element): Boolean =
+        generateSequence<Element>(element.firstElementChild()) { it.nextElementSibling() }.filter { it.isBlock }.take(2).count() == 1
+
     /** Each element's text score, as [densestElement] counts it. */
     private fun textScores(doc: Document): Map<Element, Int> {
         val scores = LinkedHashMap<Element, Int>()
@@ -165,7 +169,7 @@ object ChapterExtractor {
                 add(el.parent(), length / 2)
             } else {
                 var paragraph = el
-                while (paragraph.parent()?.let { it !== doc.body() && it.children().count { c -> c.isBlock } == 1 } == true) {
+                while (paragraph.parent()?.let { it !== doc.body() && holdsOneBlock(it) } == true) {
                     paragraph = paragraph.parent()!!
                 }
                 add(paragraph.parent(), length)

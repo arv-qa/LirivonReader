@@ -71,6 +71,8 @@ abstract class PageBook(val pageCount: Int, val hasText: Boolean) {
             null
         } catch (e: RuntimeException) {
             null
+        } catch (e: OutOfMemoryError) {
+            null // A picture too large for this phone.
         }
     }
 
