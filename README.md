@@ -5,6 +5,8 @@ An ad-free Android app for reading web novels and books. It has two sections, ch
 - **Web Novels** is a shelf of novels, each added by the page that lists its chapters, from Chrome's Share menu or by its address. The reader's place is kept in every mode, and chapters can be downloaded to read offline.
 - **Books** reads EPUB, PDF, Kindle, MOBI, FB2 and CBZ files from the phone or from a link. A book whose text is locked by copy protection can't be opened.
 
+![Design previews of the welcome screen, the Books library and its side menu](docs/design/welcome-and-books.png)
+
 ![Design previews of the shelf, a novel's page, the reading view and the offer to add another novel](docs/design/web-novels.png)
 
 The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser.

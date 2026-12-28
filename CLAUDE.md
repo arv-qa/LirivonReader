@@ -11,7 +11,7 @@ NovelReader is an ad-free Android app for reading web novels and books. Its Web 
 - Extract chapter text from the rendered WebView DOM. Don't re-fetch pages.
 - minSdk 29 (Android 10), targetSdk 36.
 - Reference devices: Samsung Galaxy M52 5G and Redmi Note 7 Pro.
-- UI reference: [docs/design/mockup.jpg](docs/design/mockup.jpg) shows the three modes and the Browse Mode switcher. Match it for the look of the modes. The mockup's address bar, bottom bar, dropdown and sheet are not in the app, which has a row of three mode buttons. [docs/design/web-novels.png](docs/design/web-novels.png) shows the shelf, a novel's page and the reading view as they are now.
+- UI reference: [docs/design/mockup.jpg](docs/design/mockup.jpg) shows the three modes and the Browse Mode switcher. Match it for the look of the modes. The mockup's address bar, bottom bar, dropdown and sheet are not in the app, which has a row of three mode buttons. [docs/design/web-novels.png](docs/design/web-novels.png) shows the shelf, a novel's page and the reading view as they are now, and [docs/design/welcome-and-books.png](docs/design/welcome-and-books.png) the welcome screen and Books.
 
 ## Coding guidelines
 
