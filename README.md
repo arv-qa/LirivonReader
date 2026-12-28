@@ -10,7 +10,7 @@ A welcome screen asks which section to open.
 
 <img src="docs/design/welcome.png" alt="Design preview of the welcome screen, with a Web Novels button and a Books button" width="280">
 
-The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser. The pictures here and in the guide are drawn design previews, not photos of a phone.
+The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser. The [wiki](https://github.com/arv-qa/LirivonReader/wiki) has the same by topic, with every version explained in simple words. The pictures here and in the guide are drawn design previews, not photos of a phone.
 
 ## Web Novels
 
@@ -90,7 +90,9 @@ Download the APK from the [latest release](https://github.com/arv-qa/LirivonRead
 
 `./gradlew assembleRelease lint testDebugUnitTest` builds the APK, signed with the debug key, and runs the checks. The Build workflow does the same when run by hand.
 
-To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, and add the version to the history in `readme.html`. Once that is on `main`, the Release workflow tags it, and the tag's build publishes the signed APK as a GitHub release.
+To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md`. Once that is on `main`, the Release workflow tags it, and the tag's build publishes the signed APK as a GitHub release.
+
+The wiki's pages are in `docs/wiki`. Change them there: once that is on `main`, the Wiki workflow publishes them, over any edit made on the wiki itself.
 
 ## Design
 
