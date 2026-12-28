@@ -69,7 +69,7 @@ A book whose text is locked by copy protection can't be opened.
 
 ## Install
 
-Download the APK from the [latest release](https://github.com/arv-qa/Novel-Reader/releases/latest). It needs a 64-bit ARM phone with Android 10 or newer. The first time it opens, tap **Allow access** so it can make its folder. The app checks for new versions once a day.
+Download the APK from the [latest release](https://github.com/arv-qa/LirivonReader/releases/latest). It needs a 64-bit ARM phone with Android 10 or newer. The first time it opens, tap **Allow access** so it can make its folder. The app checks for new versions once a day.
 
 ## Stack
 

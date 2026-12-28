@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-private const val RELEASES = "https://api.github.com/repos/arv-qa/Novel-Reader/releases"
+private const val RELEASES = "https://api.github.com/repos/arv-qa/LirivonReader/releases"
 
 class Release(val tag: String, val notes: String, val downloadUrl: String)
 

@@ -2,7 +2,7 @@ package com.arvqa.novelreader.feedback
 
 import java.net.URLEncoder
 
-private const val NEW_ISSUE = "https://github.com/arv-qa/Novel-Reader/issues/new"
+private const val NEW_ISSUE = "https://github.com/arv-qa/LirivonReader/issues/new"
 
 /** GitHub refuses much longer new-issue links, so the log keeps only its newest lines that fit. */
 internal const val MAX_URL_LENGTH = 7500
