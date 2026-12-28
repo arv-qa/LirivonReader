@@ -21,9 +21,10 @@ import kotlinx.coroutines.flow.Flow
         OfflineNovel::class, OfflineChapter::class,
         Book::class, BookCategory::class, BookCategoryLink::class, BookMark::class, BookVisit::class,
     ],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6, spec = ShelveDownloads::class),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -52,6 +53,11 @@ data class ChapterProgress(
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
 )
 
+/** Sites can give all their novels one name, so a chapter counts as a shelved novel's only by its address. */
+private const val NOT_SHELVED =
+    "chapter_url NOT IN (SELECT c.url FROM offline_chapter c JOIN offline_novel n ON n.id = c.novel_id WHERE n.on_shelf = 1) " +
+        "AND chapter_url NOT IN (SELECT place_url FROM offline_novel WHERE on_shelf = 1 AND place_url IS NOT NULL)"
+
 @Dao
 interface ChapterProgressDao {
     @Query("SELECT * FROM chapter_progress WHERE chapter_url = :chapterUrl")
@@ -63,15 +69,15 @@ interface ChapterProgressDao {
     @Upsert
     suspend fun save(progress: ChapterProgress)
 
-    /** The latest chapter read in each novel, most recent first. */
+    /** The latest chapter read in each novel whose chapter list isn't on the shelf, most recent first. */
     @Query(
         """SELECT * FROM chapter_progress WHERE updated_at IN
-           (SELECT MAX(updated_at) FROM chapter_progress GROUP BY site_domain, novel_title)
-           ORDER BY updated_at DESC""",
+           (SELECT MAX(updated_at) FROM chapter_progress WHERE $NOT_SHELVED GROUP BY site_domain, novel_title)
+           AND $NOT_SHELVED ORDER BY updated_at DESC""",
     )
-    fun novels(): Flow<List<ChapterProgress>>
+    fun unlisted(): Flow<List<ChapterProgress>>
 
-    @Query("DELETE FROM chapter_progress WHERE site_domain = :siteDomain AND novel_title IS :novelTitle")
+    @Query("DELETE FROM chapter_progress WHERE site_domain = :siteDomain AND novel_title IS :novelTitle AND $NOT_SHELVED")
     suspend fun deleteNovel(siteDomain: String, novelTitle: String?)
 }
 

@@ -34,4 +34,12 @@ class UrlKeyTest {
     fun unparsableUrlIsKeptAsIs() {
         assertEquals("not a url", normalizeUrl("not a url"))
     }
+
+    @Test
+    fun siteIsTheHostWithoutWww() {
+        assertEquals("lantern.blogspot.com", siteKey("https://lantern.blogspot.com/2026/11/chapter-12.html"))
+        assertEquals("novels.example", siteKey("http://WWW.Novels.example/read?id=7"))
+        assertEquals(null, siteKey("about:blank"))
+        assertEquals(null, siteKey("not a url"))
+    }
 }

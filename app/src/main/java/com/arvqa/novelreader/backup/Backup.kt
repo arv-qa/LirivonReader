@@ -1,22 +1,29 @@
 package com.arvqa.novelreader.backup
 
+import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Bookmark
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.Highlight
 import com.arvqa.novelreader.data.HistoryEntry
 import com.arvqa.novelreader.data.NovelStatus
+import com.arvqa.novelreader.data.OfflineDao
+import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.data.isWebUrl
+import com.arvqa.novelreader.novels.adoptProgress
 import com.arvqa.novelreader.settings.Settings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Bumped when the file's layout changes, so an older app can refuse a newer file. */
-const val BACKUP_FORMAT = 3
+const val BACKUP_FORMAT = 4
 
 /**
- * Reading progress, bookmarks, history, highlights, novel statuses, books (without their files)
+ * Reading progress, the novels on the shelf (without their chapter lists, which are read again), bookmarks,
+ * history, highlights, novel statuses, books (without their files)
  * and settings as one JSON document. Settings are read on the main thread, so call this from there; the database calls suspend.
  */
 suspend fun exportBackup(database: AppDatabase, settings: Settings): String {
@@ -29,6 +36,7 @@ suspend fun exportBackup(database: AppDatabase, settings: Settings): String {
         .put("history", JSONArray(database.history().all().first().map { it.toJson() }))
         .put("highlights", JSONArray(database.highlights().all().map { it.toJson() }))
         .put("novel_statuses", JSONArray(database.novelStatuses().all().first().map { it.toJson() }))
+        .put("novels", JSONArray(withContext(Dispatchers.IO) { database.offline().shelved() }.map { it.toJson() }))
         .put("books", JSONArray(savedBooks(database.books(), database.bookShelf()).map { it.toJson() }))
     return json.toString(2)
 }
@@ -36,7 +44,7 @@ suspend fun exportBackup(database: AppDatabase, settings: Settings): String {
 /**
  * Merges a backup into the app: a chapter, bookmark, history page or novel status already here keeps
  * whichever copy is newer, a highlight is added unless the same one is here,
- * and books merge as [mergeBook] says. Throws [IllegalArgumentException] for a file this app can't read.
+ * novels merge as [mergeNovel] says and books as [mergeBook] says. Throws [IllegalArgumentException] for a file this app can't read.
  */
 suspend fun importBackup(database: AppDatabase, settings: Settings, text: String) {
     val json = runCatching { JSONObject(text) }.getOrNull()?.takeIf { it.has("format") }
@@ -74,6 +82,11 @@ suspend fun importBackup(database: AppDatabase, settings: Settings, text: String
         .filter { isNewer(statusesNow[it.siteDomain to it.novelTitle], it.updatedAt) }
         .forEach { statusDao.save(it) }
 
+    withContext(Dispatchers.IO) {
+        json.optJSONArray("novels").objects().map(::novelFrom).filter { isWebUrl(it.indexUrl) }.forEach { mergeNovel(database.offline(), it) }
+        database.offline().adoptProgress()
+    }
+
     json.optJSONArray("books").objects().mapNotNull(::savedBookFrom)
         .forEach { mergeBook(database.books(), database.bookShelf(), it) }
 
@@ -82,6 +95,21 @@ suspend fun importBackup(database: AppDatabase, settings: Settings, text: String
 
 /** Whether a backup's row should replace the one here, last changed at [here] (null when there is none). */
 internal fun isNewer(here: Long?, backup: Long): Boolean = here == null || backup > here
+
+/** Puts a backup's novel on the shelf. One here already takes the backup's place in it when that is newer, and its status when it has none. */
+internal fun mergeNovel(dao: OfflineDao, saved: OfflineNovel) {
+    val here = dao.novelAt(saved.indexUrl)
+    if (here == null) {
+        dao.insertNovel(saved)
+        return
+    }
+    dao.shelve(here.id)
+    val url = saved.placeUrl
+    if (url != null && isWebUrl(url) && isNewer(here.readAt, saved.readAt ?: 0)) {
+        dao.setPlace(here.id, url, saved.placeTitle, saved.placeMode ?: BrowseMode.Normal.name, saved.placeText, saved.placePercent, saved.readAt ?: 0)
+    }
+    if (here.status == null) saved.status?.let { dao.setStatus(here.id, it) }
+}
 
 internal fun JSONArray?.objects(): List<JSONObject> =
     if (this == null) emptyList() else (0 until length()).map { getJSONObject(it) }
@@ -163,4 +191,32 @@ private fun statusFrom(json: JSONObject) = NovelStatus(
     novelTitle = json.getString("novel_title"),
     status = json.getString("status"),
     updatedAt = json.getLong("updated_at"),
+)
+
+internal fun OfflineNovel.toJson() = JSONObject()
+    .put("index_url", indexUrl)
+    .put("title", title)
+    .put("site_domain", siteDomain)
+    .put("status", status)
+    .put("place_url", placeUrl)
+    .put("place_title", placeTitle)
+    .put("place_mode", placeMode)
+    .put("place_text", placeText)
+    .put("place_percent", placePercent.toDouble())
+    .put("read_at", readAt)
+    .put("updated_at", updatedAt)
+
+internal fun novelFrom(json: JSONObject) = OfflineNovel(
+    title = json.optStringOrNull("title"),
+    siteDomain = json.getString("site_domain"),
+    indexUrl = json.getString("index_url"),
+    updatedAt = json.getLong("updated_at"),
+    onShelf = true,
+    status = json.optStringOrNull("status"),
+    placeUrl = json.optStringOrNull("place_url")?.takeIf(::isWebUrl),
+    placeTitle = json.optStringOrNull("place_title"),
+    placeMode = json.optStringOrNull("place_mode"),
+    placeText = json.optStringOrNull("place_text"),
+    placePercent = json.optDouble("place_percent", 0.0).toFloat(),
+    readAt = if (json.isNull("read_at")) null else json.getLong("read_at"),
 )

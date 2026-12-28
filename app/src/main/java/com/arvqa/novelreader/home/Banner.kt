@@ -3,7 +3,7 @@ package com.arvqa.novelreader.home
 import java.time.LocalDate
 import java.time.MonthDay
 
-/** What the home screen banner shows: a festival around its date, otherwise the season. */
+/** What the shelf banner shows: a festival around its date, otherwise the season. */
 enum class Banner(val title: String, val line: String) {
     Winter("Winter reading", "Curl up with the next chapter."),
     Spring("Spring reading", "Fresh chapters are blooming."),

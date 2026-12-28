@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  *
  * Feedback goes to a public GitHub issue and the file can be shared, so every line is
  * scrubbed of addresses, emails, secrets and long numbers before it is kept. Never pass page
- * titles or text, or anything done in an incognito tab.
+ * titles or text.
  */
 object SessionLog {
     private const val MAX_LINES = 300

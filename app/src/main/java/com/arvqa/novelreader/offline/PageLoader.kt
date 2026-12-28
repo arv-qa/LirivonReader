@@ -28,7 +28,7 @@ private const val IDLE_MILLIS = 30_000L
 /**
  * Renders pages for the downloader in a WebView that is never shown, so a chapter is
  * read from the page as the site's own scripts built it, as Reader Mode reads it. The
- * WebView filters ads as Clean Web does, loads no images, and shares the browser's
+ * WebView filters ads as Clean Web does, loads no images, and shares the reading view's
  * cookies, so a site the reader signed in to stays signed in. It is freed when no page
  * has been asked for in a while.
  */
@@ -164,7 +164,7 @@ class PageLoader(private val app: NovelReaderApp) {
                     val wait = errorResponse.responseHeaders.orEmpty().entries.firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
                     answered(errorResponse.statusCode, wait?.value?.trim()?.toIntOrNull())
                 }
-                // Not the browser's own retry: the downloader retries with its pacing.
+                // Not the reading view's own retry: the downloader retries with its pacing.
             }
         }
         pageClient.log = {} // The downloader logs how each chapter went.

@@ -12,7 +12,7 @@ internal const val MAX_URL_LENGTH = 7500
  * there and attaches screenshots with the form's own file picker. [log] is this session's
  * [SessionLog], folded away at the end; a link can't carry a file, so it goes in the text.
  * [pageUrl] goes without its query, which can hold a sign-in or a search, as issues are
- * public; it is empty for an incognito page. A bad-extraction report gives its own [title] and [details], the page's outline.
+ * public; it is empty when the feedback isn't about a page. A bad-extraction report gives its own [title] and [details], the page's outline.
  */
 fun feedbackUrl(
     appVersion: String,

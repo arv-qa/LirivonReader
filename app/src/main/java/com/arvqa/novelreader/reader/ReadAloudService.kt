@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import com.arvqa.novelreader.MainActivity
 import com.arvqa.novelreader.NovelReaderApp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
@@ -44,7 +45,7 @@ object ReadAloud {
     var playing by mutableStateOf(false)
         internal set
 
-    /** Whether each paragraph read is saved as reading progress; not for incognito tabs. */
+    /** Whether each paragraph read is saved as reading progress. Books keep their place themselves. */
     internal var saveProgress = true
         private set
 
@@ -160,6 +161,11 @@ class ReadAloudService : Service() {
             updatedAt = System.currentTimeMillis(),
         )
         scope.launch { (application as NovelReaderApp).database.chapterProgress().save(progress) }
+        scope.launch(Dispatchers.IO) {
+            (application as NovelReaderApp).shelf.savePlace(
+                chapter.url, chapter.chapterTitle, BrowseMode.Reader, textOf(chapter.blocks[index]).takeIf { index > 0 }, progress.percent,
+            )
+        }
     }
 
     private fun showNotification() {

@@ -40,11 +40,11 @@ import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 
 /**
- * Asks whether to open the browser or Books, over the faded app. [blurred] says the app
+ * Asks whether to open Web Novels or Books, over the faded app. [blurred] says the app
  * underneath is blurred too, so it needs less fading. [onLeave] is the phone's Back.
  */
 @Composable
-fun WelcomeScreen(blurred: Boolean, onBrowser: () -> Unit, onBooks: () -> Unit, onLeave: () -> Unit) {
+fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit, onLeave: () -> Unit) {
     BackHandler(onBack = onLeave)
     // A Surface takes the touches, so none reach the app underneath.
     Surface(
@@ -76,7 +76,7 @@ fun WelcomeScreen(blurred: Boolean, onBrowser: () -> Unit, onBooks: () -> Unit, 
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     val half = Modifier.weight(1f).fillMaxHeight()
-                    SectionButton(R.drawable.ic_normal_web, "Browser", "Web novels online", onBrowser, half)
+                    SectionButton(R.drawable.ic_reader_mode, "Web Novels", "Novels from the web", onWebNovels, half)
                     SectionButton(R.drawable.ic_book, "Books", "EPUBs you've added", onBooks, half)
                 }
             }

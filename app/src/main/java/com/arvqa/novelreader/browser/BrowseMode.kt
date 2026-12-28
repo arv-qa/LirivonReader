@@ -14,14 +14,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 
-/** How the browser shows a page. [shortLabel] fits on the mode buttons. */
+/** How the app shows a page. [shortLabel] fits on the mode buttons. */
 enum class BrowseMode(val label: String, val shortLabel: String, @DrawableRes val icon: Int) {
     Clean("Clean Web", "Clean", R.drawable.ic_clean_web),
     Reader("Reader Mode", "Reader", R.drawable.ic_reader_mode),
     Normal("Normal Web", "Normal", R.drawable.ic_normal_web),
 }
 
-/** The row of mode buttons under the address bar, with the current mode selected. */
+/** The row of mode buttons under the novel's name, with the current mode selected. */
 @Composable
 fun BrowseModeButtons(current: BrowseMode, onSelect: (BrowseMode) -> Unit, modifier: Modifier = Modifier) {
     SingleChoiceSegmentedButtonRow(modifier) {

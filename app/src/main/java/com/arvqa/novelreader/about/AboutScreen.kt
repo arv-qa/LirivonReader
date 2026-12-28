@@ -91,7 +91,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back to the browser")
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
                 }
                 Text("About", style = MaterialTheme.typography.titleLarge)
             }

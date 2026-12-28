@@ -52,23 +52,19 @@ fun TabsButton(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun TabsScreen(
     tabs: List<Tab>,
     selected: Tab,
-    incognitoSupported: Boolean,
     onSelect: (Tab) -> Unit,
     onClose: (Tab) -> Unit,
-    onNewTab: (incognito: Boolean) -> Unit,
+    onNewTab: () -> Unit,
     onBack: () -> Unit,
 ) {
     Surface(Modifier.fillMaxSize()) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back to the browser")
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
                 }
                 Text("Tabs", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onNewTab(false) }) { Text("New tab") }
-                if (incognitoSupported) {
-                    TextButton(onClick = { onNewTab(true) }, modifier = Modifier.padding(end = 8.dp)) { Text("Incognito") }
-                }
+                TextButton(onClick = onNewTab, modifier = Modifier.padding(end = 8.dp)) { Text("New tab") }
             }
             LazyColumn {
                 items(tabs) { tab ->
@@ -89,9 +85,8 @@ fun TabsScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            val detail = listOfNotNull("Incognito".takeIf { tab.incognito }, tab.url.ifEmpty { null }).joinToString(" · ")
-                            if (detail.isNotEmpty()) {
-                                Text(detail, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (tab.url.isNotEmpty()) {
+                                Text(tab.url, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         IconButton(onClick = { onClose(tab) }) {
@@ -104,30 +99,13 @@ fun TabsScreen(
     }
 }
 
-/** A link pressed and held on a page ([fromPage]) or in the Library, to open in Reader Mode when [read]. */
+/** A link pressed and held on a page ([fromPage]) or in a list of Web Novels, to open in Reader Mode when [read]. */
 data class LinkMenu(val url: String, val fromPage: Boolean, val read: Boolean = false)
 
-enum class LinkTarget { NewTab, Background, Incognito }
-
-/**
- * Where to open a link: a new tab, a background tab (for a link on a page) or an incognito
- * tab. With [privateOnly], for a link on an incognito page, every new tab is incognito.
- */
+/** Where to open a link: a new tab, or a background tab for a link on a page. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LinkSheet(
-    url: String,
-    privateOnly: Boolean,
-    canOpenInBackground: Boolean,
-    incognitoSupported: Boolean,
-    onOpen: (LinkTarget) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val options = buildList {
-        add((if (privateOnly) "Open in new incognito tab" else "Open in new tab") to LinkTarget.NewTab)
-        if (canOpenInBackground) add((if (privateOnly) "Open in background incognito tab" else "Open in background tab") to LinkTarget.Background)
-        if (incognitoSupported && !privateOnly) add("Open in incognito tab" to LinkTarget.Incognito)
-    }
+fun LinkSheet(url: String, canOpenInBackground: Boolean, onOpen: (inBackground: Boolean) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Text(
             url,
@@ -136,11 +114,11 @@ fun LinkSheet(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
         )
-        options.forEach { (label, target) ->
+        (if (canOpenInBackground) listOf(false, true) else listOf(false)).forEach { inBackground ->
             Text(
-                label,
+                if (inBackground) "Open in background tab" else "Open in new tab",
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.fillMaxWidth().clickable { onOpen(target) }.padding(horizontal = 24.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().clickable { onOpen(inBackground) }.padding(horizontal = 24.dp, vertical = 14.dp),
             )
         }
         Spacer(Modifier.padding(bottom = 24.dp))

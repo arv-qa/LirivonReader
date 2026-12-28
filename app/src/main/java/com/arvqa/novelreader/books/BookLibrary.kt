@@ -42,7 +42,7 @@ import org.readium.r2.shared.publication.Publication
  * The books in the Books section: adds, finds and removes them, and keeps the reader's
  * place. Books stay in the files the reader chose; only their covers are kept here, and
  * copies of the books added by a link. One for the whole app, so adding many books goes on
- * while the browser shows.
+ * while Web Novels shows.
  */
 class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShelfDao, private val settings: Settings, private val folder: AppFolder) {
     private val scope: CoroutineScope = MainScope()
@@ -223,7 +223,7 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
         val agent = chromeUserAgent(WebSettings.getDefaultUserAgent(app))
         return withContext(Dispatchers.IO) {
             try {
-                // With the browser's cookies, so a site the reader signed in to there gives the file.
+                // With the web pages' cookies, so a site the reader signed in to there gives the file.
                 val connection = connect(downloadAddress(link), agent) { CookieManager.getInstance().getCookie(it) }
                 try {
                     val status = connection.responseCode

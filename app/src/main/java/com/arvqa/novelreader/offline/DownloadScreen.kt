@@ -26,6 +26,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,7 +58,6 @@ fun DownloadScreen(
     downloads: Downloads,
     settings: Settings,
     indexUrl: String,
-    title: String?,
     onRead: (url: String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -68,6 +68,9 @@ fun DownloadScreen(
     val entry = novels?.find { it.novel.indexUrl == key }
     val id = entry?.novel?.id
     val chapters by remember(id) { if (id == null) flowOf(emptyList<OfflineChapter>()) else downloads.dao.listed(id) }.collectAsState(emptyList())
+
+    // A novel just added has its list, but none of its chapters has been tried.
+    LaunchedEffect(key) { downloads.check(indexUrl, again = false) }
 
     Surface(modifier.fillMaxSize()) {
         Column {
@@ -88,11 +91,11 @@ fun DownloadScreen(
                                     if (downloads.checking != null) "Another chapter list is being checked. Try again when it has finished."
                                     else "This page couldn't be checked.",
                                 )
-                                Button(onClick = { downloads.check(indexUrl, title, again = true) }, enabled = downloads.checking == null) {
+                                Button(onClick = { downloads.check(indexUrl, again = true) }, enabled = downloads.checking == null) {
                                     Text("Try again")
                                 }
                             }
-                            else -> Novel(downloads, settings, entry, chapters, onCheck = { downloads.check(indexUrl, title, again = true) }, onDeleted = onBack)
+                            else -> Novel(downloads, settings, entry, chapters, onCheck = { downloads.check(indexUrl, again = true) })
                         }
                     }
                 }
@@ -117,7 +120,7 @@ private fun Checking() {
 
 /** The report, the choice of chapters and the download's controls for one novel. */
 @Composable
-private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, chapters: List<OfflineChapter>, onCheck: () -> Unit, onDeleted: () -> Unit) {
+private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, chapters: List<OfflineChapter>, onCheck: () -> Unit) {
     val novel = entry.novel
     val report = remember(novel.report) { novel.report?.let(Report::decode) }
     val running = novel.intent == DownloadIntent.Running
@@ -172,7 +175,7 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
         Text("Download on Wi-Fi only", Modifier.weight(1f))
         Switch(checked = settings.downloadOnWifiOnly, onCheckedChange = { settings.downloadOnWifiOnly = it })
     }
-    TextButton(onClick = { confirmDelete = true }) { Text("Delete this novel's downloads") }
+    if (chosen > 0) TextButton(onClick = { confirmDelete = true }) { Text("Delete this novel's downloads") }
     if (chapters.isNotEmpty()) Text("Chapters", style = MaterialTheme.typography.titleSmall)
 
     if (confirmDelete) {
@@ -181,13 +184,12 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    downloads.delete(novel.id)
-                    onDeleted()
+                    downloads.deleteSaved(novel.id)
                 }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
             title = { Text("Delete the downloads?") },
-            text = { Text("This removes the novel's saved chapters from the phone. Your reading progress, bookmarks and highlights stay.") },
+            text = { Text("This removes the novel's saved chapters from the phone. The novel stays on your shelf, with your place in it.") },
         )
     }
 }

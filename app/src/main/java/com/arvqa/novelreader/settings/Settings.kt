@@ -11,7 +11,8 @@ import androidx.compose.ui.text.font.FontFamily
 import com.arvqa.novelreader.books.BookSort
 import com.arvqa.novelreader.books.BookStyle
 import com.arvqa.novelreader.browser.BrowseMode
-import com.arvqa.novelreader.home.siteKey
+import com.arvqa.novelreader.data.siteKey
+import com.arvqa.novelreader.novels.NovelSort
 import org.json.JSONObject
 
 enum class ReaderFont(val label: String, val family: FontFamily) {
@@ -25,13 +26,6 @@ enum class ReaderTheme(val label: String, val paper: Color, val ink: Color, val 
     Sepia("Sepia", Color(0xFFF7EEDF), Color(0xFF3B2F25), Color(0xFFE9DCC6), Color(0xFF5E7B57)),
     Dark("Dark", Color(0xFF1F1F1F), Color(0xFFD8D4CC), Color(0xFF3A3A3A), Color(0xFF5E7B57)),
     Black("Black", Color(0xFF000000), Color(0xFFB8B4AC), Color(0xFF262626), Color(0xFF4A6345)),
-}
-
-/** Where words typed in the address bar are searched. Google is the default. */
-enum class SearchEngine(val label: String, val searchUrl: String) {
-    Google("Google", "https://www.google.com/search?q="),
-    DuckDuckGo("DuckDuckGo", "https://duckduckgo.com/?q="),
-    Bing("Bing", "https://www.bing.com/search?q="),
 }
 
 /** How a book's pages turn. */
@@ -154,7 +148,7 @@ class Settings(context: Context) {
 
     private var inBooksState by mutableStateOf(prefs.getBoolean(IN_BOOKS, false))
 
-    /** The Books section shows instead of the browser. The app opens in the one used last, so this isn't in backups. */
+    /** The Books section shows instead of Web Novels. The app opens in the one used last, so this isn't in backups. */
     var inBooks: Boolean
         get() = inBooksState
         set(value) {
@@ -184,7 +178,7 @@ class Settings(context: Context) {
 
     private var historyEnabledState by mutableStateOf(prefs.getBoolean(HISTORY_ENABLED, true))
 
-    /** Whether visited pages are recorded in the Library's History. */
+    /** Whether visited pages are recorded in the Web Novels history. */
     var historyEnabled: Boolean
         get() = historyEnabledState
         set(value) {
@@ -192,13 +186,18 @@ class Settings(context: Context) {
             prefs.edit().putBoolean(HISTORY_ENABLED, value).apply()
         }
 
-    private var searchEngineState by mutableStateOf(enumOr(prefs.getString(SEARCH_ENGINE, null), SearchEngine.Google))
-    var searchEngine: SearchEngine
-        get() = searchEngineState
+    private var novelSortState by mutableStateOf(enumOr(prefs.getString(NOVEL_SORT, null), NovelSort.LastRead))
+    var novelSort: NovelSort
+        get() = novelSortState
         set(value) {
-            searchEngineState = value
-            prefs.edit().putString(SEARCH_ENGINE, value.name).apply()
+            novelSortState = value
+            prefs.edit().putString(NOVEL_SORT, value.name).apply()
         }
+
+    /** What the web browser of version 6 and earlier kept has been deleted. */
+    var browsingRemoved: Boolean
+        get() = prefs.getBoolean(BROWSING_REMOVED, false)
+        set(value) = prefs.edit().putBoolean(BROWSING_REMOVED, value).remove("search_engine").apply()
 
     private var siteModes = parseSiteModes(prefs.getString(SITE_MODES, "").orEmpty())
 
@@ -245,7 +244,7 @@ class Settings(context: Context) {
         .put(FULL_SCREEN, fullScreen)
         .put(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         .put(HISTORY_ENABLED, historyEnabled)
-        .put(SEARCH_ENGINE, searchEngine.name)
+        .put(NOVEL_SORT, novelSort.name)
         .put(SITE_MODES, formatSiteModes(siteModes))
         .put(SITE_SELECTORS, formatSiteSelectors(siteSelectors))
 
@@ -266,7 +265,7 @@ class Settings(context: Context) {
         fullScreen = json.optBoolean(FULL_SCREEN, fullScreen)
         downloadOnWifiOnly = json.optBoolean(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         historyEnabled = json.optBoolean(HISTORY_ENABLED, historyEnabled)
-        searchEngine = enumOr(json.optString(SEARCH_ENGINE), searchEngine)
+        novelSort = enumOr(json.optString(NOVEL_SORT), novelSort)
         siteModes = siteModes + parseSiteModes(json.optString(SITE_MODES))
         prefs.edit().putString(SITE_MODES, formatSiteModes(siteModes)).apply()
         siteSelectors = siteSelectors + parseSiteSelectors(json.optString(SITE_SELECTORS))
@@ -292,7 +291,8 @@ class Settings(context: Context) {
         const val SITE_MODES = "site_modes"
         const val SITE_SELECTORS = "site_reader_selectors"
         const val HISTORY_ENABLED = "history_enabled"
-        const val SEARCH_ENGINE = "search_engine"
+        const val NOVEL_SORT = "novel_sort"
+        const val BROWSING_REMOVED = "browsing_removed"
     }
 }
 

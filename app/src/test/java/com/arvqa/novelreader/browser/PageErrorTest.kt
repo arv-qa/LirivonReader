@@ -11,11 +11,10 @@ import org.junit.Test
 class PageErrorTest {
 
     @Test
-    fun mistypedSiteSuggestsCheckingTheAddressAndSearching() {
+    fun mistypedSiteSuggestsCheckingTheAddress() {
         val error = networkError("https://www.novelsite.cmo/ch/1", WebViewClient.ERROR_HOST_LOOKUP, "net::ERR_NAME_NOT_RESOLVED")
         assertEquals("Can't find this site", error.title)
         assertTrue("novelsite.cmo" in error.message)
-        assertTrue(error.offerSearch)
         assertFalse(error.fromSite)
         assertEquals("net::ERR_NAME_NOT_RESOLVED", error.detail)
     }
@@ -24,7 +23,6 @@ class PageErrorTest {
     fun noInternetSaysOfflineRatherThanSiteMissing() {
         val error = networkError("https://novels.example/", WebViewClient.ERROR_HOST_LOOKUP, "net::ERR_INTERNET_DISCONNECTED")
         assertEquals("You're offline", error.title)
-        assertFalse(error.offerSearch)
     }
 
     @Test

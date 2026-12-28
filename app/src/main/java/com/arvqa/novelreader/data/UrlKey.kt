@@ -19,6 +19,13 @@ fun normalizeUrl(url: String): String {
     return "https://$host$port$path" + if (query.isEmpty()) "" else "?$query"
 }
 
+/** A web page's site: its host in lower case without "www.", or null for a non-web address. */
+internal fun siteKey(url: String): String? {
+    val uri = runCatching { URI(url) }.getOrNull() ?: return null
+    if (uri.scheme != "http" && uri.scheme != "https") return null
+    return uri.host?.lowercase()?.removePrefix("www.")
+}
+
 /** Whether [url] is a web page's address. */
 fun isWebUrl(url: String): Boolean =
     url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)

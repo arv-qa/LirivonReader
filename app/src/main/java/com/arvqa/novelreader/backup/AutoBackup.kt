@@ -111,6 +111,7 @@ class AutoBackup(private val context: Context, private val database: AppDatabase
     private suspend fun isLibraryEmpty() = database.chapterProgress().all().isEmpty() &&
         database.bookmarks().all().first().isEmpty() &&
         database.history().all().first().isEmpty() &&
+        withContext(Dispatchers.IO) { database.offline().shelved() }.isEmpty() &&
         database.books().all().first().isEmpty()
 }
 

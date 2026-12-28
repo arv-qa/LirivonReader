@@ -85,6 +85,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.about.AppMenu
 import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.HISTORY_DAYS
@@ -105,10 +106,11 @@ import org.readium.r2.shared.publication.Publication
 
 /**
  * The Books section: the EPUBs in the [library], and the book being read over it.
- * [onBrowser] goes back to the browser, and [onLink] opens a link from a book there.
+ * [onWebNovels] opens the Web Novels section, [onLink] opens a link from a book as a
+ * web page, and [onAbout] opens About and updates.
  */
 @Composable
-fun BooksScreen(library: BookLibrary, settings: Settings, onBrowser: () -> Unit, onLink: (String) -> Unit, modifier: Modifier = Modifier) {
+fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier) {
     // Kept when Android closes the app, so the book is open again on return.
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Where to open it, for a bookmark or a day in the history, instead of where the reader stopped.
@@ -120,15 +122,16 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onBrowser: () -> Unit,
         library.toOpen = null
     }
 
-    BackHandler(onBack = onBrowser)
+    BackHandler(onBack = onWebNovels)
     LibraryScreen(
         library, settings,
         onOpen = { id, place ->
             openAt = place
             openId = id
         },
-        onBrowser = onBrowser,
+        onWebNovels = onWebNovels,
         onLink = onLink,
+        onAbout = onAbout,
         modifier = modifier,
     )
     openId?.let { OpenBook(it, openAt, library, settings, onLink, onClose = { openId = null }, modifier = modifier) }
@@ -144,7 +147,7 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
     var reading by remember(id) { mutableStateOf<Reading?>(null) }
     var missing by remember(id) { mutableStateOf<Book?>(null) }
     var failure by remember(id) { mutableStateOf<String?>(null) }
-    // The link of a book that couldn't be downloaded again, to try in the browser.
+    // The link of a book that couldn't be downloaded again, to try as a web page.
     var link by remember(id) { mutableStateOf<String?>(null) }
     val locate = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         missing?.let { if (uri != null) library.locate(it, uri) }
@@ -218,7 +221,7 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
                     TextButton(onClick = {
                         onClose()
                         onLink(it)
-                    }) { Text("Open in browser") }
+                    }) { Text("Open the page") }
                 }
             },
         )
@@ -233,7 +236,7 @@ private enum class Section(val icon: Int) {
 }
 
 @Composable
-private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onBrowser: () -> Unit, onLink: (String) -> Unit, modifier: Modifier) {
+private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onAbout: () -> Unit, modifier: Modifier) {
     var section by rememberSaveable { mutableStateOf(Section.Library) }
     // Null until the library has loaded, so it doesn't look empty for a moment.
     val all by remember { library.dao.all() }.collectAsState(null)
@@ -261,7 +264,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                     }
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
-                MenuItem("Go to browser", R.drawable.ic_normal_web, selected = false, onClick = onBrowser)
+                MenuItem("Go to Web Novels", R.drawable.ic_reader_mode, selected = false, onClick = onWebNovels)
             }
         },
         modifier = modifier,
@@ -273,7 +276,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
             Column {
                 val words = query
                 if (words != null) {
-                    SearchBar(words, onChange = { query = it }, onClose = { query = null })
+                    SearchBar(words, "Search by title or author", onChange = { query = it }, onClose = { query = null })
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(64.dp).padding(horizontal = 4.dp)) {
                         IconButton(onClick = { scope.launch { menu.open() } }) {
@@ -287,6 +290,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                             ViewButton(settings, categories, library, status, { status = it }, picked, { category = it })
                             AddButton(library)
                         }
+                        AppMenu(onAbout)
                     }
                 }
                 library.progress?.let {
@@ -312,22 +316,24 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
         AlertDialog(
             onDismissRequest = { library.pageLink = null },
             title = { Text("This link opens a web page") },
-            text = { Text("Open it in the browser, sign in if it asks, and tap the site's own Download button. The app then offers to add the book.") },
+            text = { Text("Open the page here, sign in if it asks, and tap the site's own Download button. The app then offers to add the book.") },
             confirmButton = {
                 TextButton(onClick = {
                     library.pageLink = null
                     onLink(link)
-                }) { Text("Open in browser") }
+                }) { Text("Open the page") }
             },
             dismissButton = { TextButton(onClick = { library.pageLink = null }) { Text("Cancel") } },
         )
     }
 }
 
+/** A line of a side menu, with [count] at its end if there is one. */
 @Composable
-private fun MenuItem(name: String, icon: Int, selected: Boolean, onClick: () -> Unit) {
+internal fun MenuItem(name: String, icon: Int, selected: Boolean, count: Int? = null, onClick: () -> Unit) {
     NavigationDrawerItem(
         label = { Text(name) },
+        badge = count?.let { { Text(it.toString()) } },
         selected = selected,
         onClick = onClick,
         icon = { Icon(painterResource(icon), contentDescription = null) },
@@ -337,13 +343,13 @@ private fun MenuItem(name: String, icon: Int, selected: Boolean, onClick: () -> 
 
 /** The search box, in the place of the top bar. */
 @Composable
-private fun SearchBar(query: String, onChange: (String) -> Unit, onClose: () -> Unit) {
+internal fun SearchBar(query: String, hint: String, onChange: (String) -> Unit, onClose: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     TextField(
         value = query,
         onValueChange = onChange,
-        placeholder = { Text("Search by title or author") },
+        placeholder = { Text(hint) },
         leadingIcon = {
             IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Close search") }
         },
@@ -418,7 +424,7 @@ private fun ViewButton(
 /** Chips named [title] to pick one of [options], with a tick on the [picked] one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Options(title: String, options: List<T>, picked: T, onPick: (T) -> Unit, label: (T) -> String) {
+internal fun <T> Options(title: String, options: List<T>, picked: T, onPick: (T) -> Unit, label: (T) -> String) {
     Text(title, style = MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->

@@ -1,0 +1,128 @@
+package com.arvqa.novelreader.browser
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.arvqa.novelreader.R
+
+/** The top of the reading view: Back to the shelf, the novel's name, its page with the chapters, the open tabs and [menu]. */
+@Composable
+fun ReadingTopBar(title: String, openTabs: Int, onBack: () -> Unit, onIndex: (() -> Unit)?, onTabs: () -> Unit, menu: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back to your novels") }
+        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
+        if (onIndex != null) {
+            IconButton(onClick = onIndex) { Icon(painterResource(R.drawable.ic_view_list), contentDescription = "Chapters") }
+        }
+        TabsButton(openTabs, onClick = onTabs)
+        menu()
+    }
+}
+
+/** The top of a page opened for Books, such as a link in a book or a cloud drive's sign-in: just Close and its name. */
+@Composable
+fun PlainTopBar(title: String, onClose: () -> Unit, menu: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Close and go back to Books") }
+        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
+        menu()
+    }
+}
+
+/** A line of the reading view's menu. [checked] shows a check box when not null. */
+class ReadingOption(val label: String, val enabled: Boolean = true, val checked: Boolean? = null, val onClick: () -> Unit)
+
+/** The three-dot button of the reading view, with [options]. */
+@Composable
+fun ReadingMenu(options: List<ReadingOption>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More options") }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    enabled = option.enabled,
+                    trailingIcon = option.checked?.let { { Checkbox(checked = it, onCheckedChange = null) } },
+                    onClick = {
+                        open = false
+                        option.onClick()
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Says that the page belongs to a novel other than the one being read, with a button to add it, or to open it when it is on the shelf. */
+@Composable
+fun OtherNovelStrip(other: OtherNovel, busy: Boolean, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(if (other.shelfId == null) R.drawable.ic_bookmark_border else R.drawable.ic_bookmark), contentDescription = null)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(other.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (other.shelfId == null) "Not on your shelf" else "On your shelf", style = MaterialTheme.typography.bodySmall)
+            }
+            if (other.shelfId != null) {
+                Button(onClick = { onOpen(other.shelfId) }) { Text("Open novel") }
+            } else {
+                Button(onClick = onAdd, enabled = !busy) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.padding(end = 4.dp))
+                    Text(if (busy) "Adding…" else "Add novel")
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Previous and Next through the novel's chapter list, with where the reader is between them:
+ * [title] over [line], and a bar of [percent] when the page is a chapter. Either button is off when null.
+ */
+@Composable
+fun ChapterBar(title: String, line: String, percent: Float?, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { onPrevious?.invoke() }, enabled = onPrevious != null) {
+                Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = null)
+                Text("Previous")
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (percent != null) {
+                    LinearProgressIndicator(progress = { percent }, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(3.dp))
+                }
+            }
+            TextButton(onClick = { onNext?.invoke() }, enabled = onNext != null) {
+                Text("Next")
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+            }
+        }
+    }
+}

@@ -92,8 +92,7 @@ import kotlinx.coroutines.launch
 /**
  * A chapter as plain text, with Previous and Next at the bottom, like the mockup's
  * Reader Mode, in the font, size and colours from [settings]. Opens at [startParagraph]
- * and reports the paragraph at the top as the reader scrolls. Read aloud saves its
- * progress only with [saveProgress], which is off in incognito tabs. Text selected in a
+ * and reports the paragraph at the top as the reader scrolls. Text selected in a
  * paragraph can be highlighted: [highlights] are this chapter's, and [onHighlight] and
  * [onRemoveHighlights] save and delete them. When Reader Mode closes, [onClose] gets the
  * text of the paragraph at the top, so the web page can scroll to it. [onReport] reports
@@ -108,7 +107,6 @@ fun ReaderScreen(
     loading: Boolean,
     settings: Settings,
     startParagraph: Int,
-    saveProgress: Boolean,
     onProgress: (paragraph: Int, percent: Float) -> Unit,
     onBack: () -> Unit,
     onClose: (chapterUrl: String, paragraphText: String) -> Unit,
@@ -329,8 +327,8 @@ fun ReaderScreen(
                     IconButton(onClick = {
                         when {
                             speaking -> ReadAloud.pause(context)
-                            readingThis -> ReadAloud.play(context, chapter, ReadAloud.paragraph, saveProgress)
-                            else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, saveProgress)
+                            readingThis -> ReadAloud.play(context, chapter, ReadAloud.paragraph, saveProgress = true)
+                            else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, saveProgress = true)
                         }
                     }) {
                         Icon(

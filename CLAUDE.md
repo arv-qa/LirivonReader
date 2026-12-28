@@ -4,14 +4,14 @@ Guidance for anyone, human or AI, writing code in this repository.
 
 ## Project
 
-NovelReader is an ad-free Android browser for web novels, with three modes: Clean Web (filtered), Reader (native extracted chapter) and Normal Web (unfiltered, default). Its Books section reads EPUB files with Readium (package `books`).
+NovelReader is an ad-free Android app for web novels. Its Web Novels section is a shelf of novels, each added by its index page (package `novels`), whose pages show in three modes: Clean Web (filtered), Reader (native extracted chapter) and Normal Web (unfiltered, default). It is not a general browser: it has no address bar or web search. Its Books section reads EPUB files with Readium (package `books`).
 
 - Kotlin, Jetpack Compose, MVVM. One `:app` module organized by package, plus one `:adblock` module for the native filter library.
 - Only the browser engine and the filter engine sit behind interfaces. Don't add others without a reason.
 - Extract chapter text from the rendered WebView DOM. Don't re-fetch pages.
 - minSdk 29 (Android 10), targetSdk 36.
 - Reference devices: Samsung Galaxy M52 5G and Redmi Note 7 Pro.
-- UI reference: [docs/design/mockup.jpg](docs/design/mockup.jpg) shows the three modes and the Browse Mode switcher. Match it when building screens, except the mode switcher: the app now uses a row of three mode buttons under the address bar instead of the dropdown and sheet.
+- UI reference: [docs/design/mockup.jpg](docs/design/mockup.jpg) shows the three modes and the Browse Mode switcher. Match it for the look of the modes. The app has no address bar or bottom bar any more, and uses a row of three mode buttons instead of the dropdown and sheet.
 
 ## Coding guidelines
 

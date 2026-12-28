@@ -51,12 +51,13 @@ internal fun blockAt(blocks: List<String>, pageText: String): Int? {
 
 /**
  * Script that scrolls the page so the visible text starting like [paragraph] is at the
- * top. Hidden copies of the text, such as a phone layout's, are passed over.
+ * top, and returns whether it found it. Hidden copies of the text, such as a phone
+ * layout's, are passed over.
  */
 fun scrollToTextScript(paragraph: String): String {
     val key = JSONObject.quote(squash(paragraph).take(30))
     return """(function(key) {
-  if (key.length < 10) return;
+  if (key.length < 10) return false;
   var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (var node = walker.nextNode(); node; node = walker.nextNode()) {
     var text = node.data.replace(/\s+/g, ' ').trim();
@@ -65,7 +66,14 @@ fun scrollToTextScript(paragraph: String): String {
     var el = node.parentElement;
     if (!el || el.getClientRects().length === 0) continue;
     el.scrollIntoView({block: 'start'});
-    return;
+    return true;
   }
+  return false;
 })($key)"""
 }
+
+/** Script returning how far down the page is scrolled, from 0 to 1. */
+const val SCROLLED_SCRIPT = """(function() {
+  var room = document.documentElement.scrollHeight - window.innerHeight;
+  return room > 0 ? Math.min(1, window.scrollY / room) : 0;
+})()"""

@@ -23,8 +23,7 @@ import java.net.URI
 /**
  * Why the top-level page failed to load, in words a reader can act on. [detail] is the
  * technical reason, for a bug report. [fromSite] means the site answered with an error
- * page of its own, which is still loaded underneath. [offerSearch] suggests searching the
- * web for the address, for one that may be mistyped.
+ * page of its own, which is still loaded underneath.
  */
 data class PageError(
     val url: String,
@@ -32,14 +31,12 @@ data class PageError(
     val message: String,
     val detail: String,
     val fromSite: Boolean = false,
-    val offerSearch: Boolean = false,
 )
 
 /** A failure before the site answered: no connection, no such site, a timeout. */
 internal fun networkError(url: String, code: Int, description: String): PageError {
     val host = hostOf(url)
-    fun error(title: String, message: String, offerSearch: Boolean = false) =
-        PageError(url, title, message, description.ifEmpty { "Error $code" }, offerSearch = offerSearch)
+    fun error(title: String, message: String) = PageError(url, title, message, description.ifEmpty { "Error $code" })
     return when {
         "ERR_INTERNET_DISCONNECTED" in description -> error(
             "You're offline",
@@ -50,7 +47,6 @@ internal fun networkError(url: String, code: Int, description: String): PageErro
             "No site called $host could be found. Check the address for typos, such as a missing letter " +
                 "or the wrong ending (.com, .net, .org). If the address is right, the site may have moved " +
                 "or shut down, or your network may be blocking it.",
-            offerSearch = true,
         )
         code == WebViewClient.ERROR_TIMEOUT -> error(
             "The site took too long to answer",
@@ -79,7 +75,6 @@ internal fun networkError(url: String, code: Int, description: String): PageErro
             "This address isn't valid",
             "NovelReader can only open web addresses that start with http:// or https://. Check the address " +
                 "and try again.",
-            offerSearch = true,
         )
         else -> error(
             "This page couldn't load",
@@ -150,7 +145,6 @@ fun ErrorPage(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
-    onSearch: (String) -> Unit,
     onShowSitePage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -167,17 +161,9 @@ fun ErrorPage(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text("Try again") }
-            if (error.offerSearch) {
-                val query = uriOf(error.url)?.host ?: error.url
-                OutlinedButton(onClick = { onSearch(query) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Search the web for $query")
-                }
-            }
             siteHome(error.url)?.let { home ->
-                if (!error.offerSearch) {
-                    OutlinedButton(onClick = { onOpen(home) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Open the site's home page")
-                    }
+                OutlinedButton(onClick = { onOpen(home) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open the site's home page")
                 }
             }
             if (canGoBack) {

@@ -9,6 +9,9 @@ import org.jsoup.nodes.TextNode
 import org.jsoup.select.NodeTraversor
 import org.jsoup.select.NodeVisitor
 
+/** Pages longer than this aren't read, as that could freeze the app or run it out of memory. */
+const val MAX_PAGE_CHARS = 5_000_000
+
 /**
  * Turns a page's rendered HTML into a [Chapter]. Blogger pages (the target sites) use
  * the Blogger rule, and infinite readers such as wtr-lab the chapter-block rule; other
@@ -22,6 +25,7 @@ object ChapterExtractor {
      * rules are used when it finds nothing.
      */
     fun extract(html: String, url: String, siteSelector: String? = null): ExtractionResult {
+        if (html.length > MAX_PAGE_CHARS) return ExtractionResult.Failed("This page is too long for Reader Mode")
         val doc = Jsoup.parse(html, url)
         doc.select(STRIPPED).remove()
         val blogger = isBlogger(doc, url)
@@ -68,6 +72,7 @@ object ChapterExtractor {
      */
     fun outline(html: String, url: String, siteSelector: String? = null): String {
         val result = extract(html, url, siteSelector)
+        if (html.length > MAX_PAGE_CHARS) return "Result: page too long, ${html.length} characters"
         val doc = Jsoup.parse(html, url)
         doc.select(STRIPPED).remove()
         val rule = when {
@@ -117,7 +122,7 @@ object ChapterExtractor {
      */
     private fun chapterBlock(doc: Document, url: String): ChapterBlock? {
         val match = CHAPTER_URL.find(url) ?: return null
-        val number = match.groupValues[1].toInt()
+        val number = match.groupValues[1].toIntOrNull() ?: return null
         val element = doc.getElementById("chapter-$number") ?: return null
         fun urlFor(n: Int) = url.replaceRange(match.groups[1]!!.range, n.toString())
         return ChapterBlock(
