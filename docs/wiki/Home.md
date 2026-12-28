@@ -6,18 +6,20 @@
 Free, open source, no account, and about 5 MB to download.</p>
 
 <p align="center">
-<a href="https://github.com/arv-qa/LirivonReader/releases/latest"><img src="https://img.shields.io/github/v/release/arv-qa/LirivonReader?label=latest%20version&color=6750A4" alt="Latest version"></a>
+<a href="https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.2"><img src="https://img.shields.io/badge/latest%20version-8.2.2-6750A4" alt="Latest version: 8.2.2"></a>
 <img src="https://img.shields.io/badge/Android-10%20or%20newer-6750A4" alt="Android 10 or newer">
 <a href="https://github.com/arv-qa/LirivonReader/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-6750A4" alt="Licence: Apache 2.0"></a>
 </p>
 
-<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download the latest version</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
+<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download version 8.2.2</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
 
 | Welcome screen | Web Novels | Books | Comics |
 | :-: | :-: | :-: | :-: |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/welcome.png" width="230" alt="Drawn preview: Welcome screen"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/novels-grid.png" width="230" alt="Drawn preview: Web Novels"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/books.png" width="230" alt="Drawn preview: Books"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/comics.png" width="230" alt="Drawn preview: Comics"> |
 
 > The pictures in this wiki are drawn previews of the app's design, not photos of a phone. The app on your phone may look a little different.
+
+**Latest version: [8.2.2](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-8), 28 December 2026.** Incognito mode now opens only from the menu, and closes when you leave the app.
 
 ## What it does
 
