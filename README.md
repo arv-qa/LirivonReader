@@ -50,12 +50,21 @@ A book whose text is locked by copy protection can't be opened.
 - **Chapters follow each other:** turn or scroll past the last page and the next one opens. Contents lists them all.
 - **Pages** zoom with two fingers and turn with a slide or a curl, in their own colours. Bookmark any of them.
 
+## Incognito mode
+
+![Design previews of the side menu with Go to incognito mode, the lock, and the Web Novels shelf and the library in incognito mode](docs/design/incognito.png)
+
+- **A second library** with its own web novels, books, comics, history, bookmarks, settings and website sign-ins. Nothing you do in one mode shows in the other.
+- **Open it** from the side menu of Web Novels or Books, with your fingerprint or the phone's PIN. The app always starts in normal mode.
+- **Kept private:** downloads stay out of the app's folder and out of the automatic backups, screenshots are blocked, and notifications show no titles.
+- **Not hidden:** websites and your internet provider still see your visits.
+- **Back it up yourself** with ⋮ > Back up inside incognito mode, as uninstalling the app deletes that library.
+
 ## In every section
 
 - **Hold to select:** press and hold a novel, book or comic, tap others, and remove them together.
 - **One folder on your phone,** named Lirivon, holds downloaded chapters, books added by a link, backups and logs. With the access it asks for, the folder stays if you uninstall the app.
 - **Automatic backups** keep your library, places, bookmarks and highlights, and come back by themselves when you install the app again.
-- **Incognito mode,** in both side menus, has a separate library, history and bookmarks behind your fingerprint or PIN. The app always starts in normal mode.
 - **Small to download:** about 5 MB, with no ads and no account.
 
 ## Install

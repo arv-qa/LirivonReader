@@ -11,7 +11,7 @@ Lirivon (called NovelReader before, a name the package and code keep) is an ad-f
 - Extract chapter text from the rendered WebView DOM. Don't re-fetch pages.
 - minSdk 29 (Android 10), targetSdk 36.
 - Reference devices: Samsung Galaxy M52 5G and Redmi Note 7 Pro.
-- UI reference: [docs/design/mockup.jpg](docs/design/mockup.jpg) shows the three modes and the Browse Mode switcher. Match it for the look of the modes. The mockup's address bar, bottom bar, dropdown and sheet are not in the app, which has a row of three mode buttons. [docs/design/web-novels.png](docs/design/web-novels.png) shows the shelf, a novel's page and the reading view as they are now, and [welcome.png](docs/design/welcome.png), [books.png](docs/design/books.png) and [comics.png](docs/design/comics.png) the welcome screen, Books and Comics.
+- UI reference: [docs/design/mockup.jpg](docs/design/mockup.jpg) shows the three modes and the Browse Mode switcher. Match it for the look of the modes. The mockup's address bar, bottom bar, dropdown and sheet are not in the app, which has a row of three mode buttons. [docs/design/web-novels.png](docs/design/web-novels.png) shows the shelf, a novel's page and the reading view as they are now, and [welcome.png](docs/design/welcome.png), [books.png](docs/design/books.png), [comics.png](docs/design/comics.png) and [incognito.png](docs/design/incognito.png) the welcome screen, Books, Comics and incognito mode.
 
 ## Coding guidelines
 
