@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -67,7 +65,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -78,6 +75,7 @@ import com.arvqa.novelreader.settings.Settings
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Locator
 
@@ -302,7 +300,7 @@ private fun ChapterList(part: OpenChapter, onPick: (ComicChapter) -> Unit) {
     }
 }
 
-/** The pages under each other, as wide as the screen, to scroll through, with a button to the [next] chapter if there is one. */
+/** The pages under each other, as wide as the screen, to scroll through. Scrolling the last one away goes on to the [next] chapter, if there is one. */
 @Composable
 private fun WebtoonPages(pages: TurnedPages, next: String?) {
     val size = pages.size
@@ -318,12 +316,18 @@ private fun WebtoonPages(pages: TurnedPages, next: String?) {
         list.scrollToItem(at, offset)
         // Where scrolling stops is the place, and so is each new page on the way there.
         snapshotFlow { Triple(list.firstVisibleItemIndex, list.isScrollInProgress, list.canScrollForward) }.collect { (index, scrolling, more) ->
+            if (next != null && index == pieces.size) return@collect
             val (page, within) = placeAt(pieces, index.coerceIn(pieces.indices), list.firstVisibleItemScrollOffset)
             val last = pages.book.pageCount - 1
             // The last page may be too short to get to the top.
             if (!more && page != last) pages.scrolledTo(last, 0.0)
             else if (!scrolling || page != pages.page) pages.scrolledTo(page, within)
         }
+    }
+    LaunchedEffect(pieces) {
+        if (next == null) return@LaunchedEffect
+        snapshotFlow { list.firstVisibleItemIndex }.first { it == pieces.size }
+        pages.turnOver(forward = true)
     }
     val scope = rememberCoroutineScope()
     DisposableEffect(pages, list) {
@@ -340,9 +344,9 @@ private fun WebtoonPages(pages: TurnedPages, next: String?) {
     LazyColumn(Modifier.fillMaxSize(), state = list) {
         items(pieces) { StripPicture(pages.book, it, size.width) }
         item {
-            Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("The end" + if (next == null) "" else " of this chapter", color = Color.White)
-                if (next != null) FilledTonalButton(onClick = { pages.turnOver(forward = true) }) { Text("Next: $next", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            // As high as the screen before another chapter, so the last page can be read to its end first.
+            Box(Modifier.fillMaxWidth().then(if (next == null) Modifier else Modifier.fillParentMaxHeight()).padding(32.dp), contentAlignment = Alignment.TopCenter) {
+                Text(if (next == null) "The end" else "Next: $next", color = Color.White)
             }
         }
     }
