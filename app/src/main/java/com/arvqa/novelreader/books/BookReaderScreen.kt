@@ -87,6 +87,9 @@ private const val FOUND_COLOR = 0xFFE65100.toInt()
 private const val SPOKEN_COLOR = 0xFF90A4AE.toInt()
 private const val PICTURE_WIDTH = 1600
 
+/** How much of the screen a swipe has to cross to turn the page, however fast it is. */
+private const val TURN_AFTER = 1 / 3f
+
 /**
  * Runs [restore], which brings back the activity's Fragments after Android closed the app,
  * and drops the book pages among them: they can't be shown again without their open book.
@@ -228,8 +231,9 @@ fun BookReaderScreen(
                 .clipToBounds()
                 .onSizeChanged { pages.resized(it) }
                 .pointerInput(pages, settings.pageTurn, style.scroll) {
-                    // Readium slides the pages itself. For the others, swipes are taken before it sees them.
-                    if (settings.pageTurn == PageTurn.Slide || style.scroll) return@pointerInput
+                    // Swipes are taken before Readium sees them, as it turns the page on any quick flick.
+                    // It keeps those of a fixed-layout book, whose pages can be zoomed and moved around.
+                    if (style.scroll || settings.pageTurn == PageTurn.Slide && book.metadata.layout == Layout.FIXED) return@pointerInput
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         var toLeft: Boolean? = null
@@ -252,8 +256,7 @@ fun BookReaderScreen(
                             val pulled = ((if (toLeft) -moved.x else moved.x) / size.width).coerceAtLeast(0f)
                             if (turning) pages.curler.drag(pulled)
                             if (event.changes.none { it.pressed }) {
-                                val quick = change.uptimeMillis - down.uptimeMillis < 300
-                                val over = pulled > if (quick) 0.05f else 0.3f
+                                val over = pulled > TURN_AFTER
                                 if (turning) pages.curler.release(over) else if (over) pages.endSwipe(toLeft)
                                 return@awaitEachGesture
                             }
@@ -262,7 +265,9 @@ fun BookReaderScreen(
                 },
         ) {
             AndroidView(factory = { FragmentContainerView(it).apply { id = R.id.book_pages } }, modifier = Modifier.fillMaxSize())
-            pages.curler.curl?.let { PageCurlOverlay(it, style.theme.paper, Modifier.fillMaxSize()) }
+            pages.curler.curl?.let {
+                if (it.slide) PageSlideOverlay(it, Modifier.fillMaxSize()) else PageCurlOverlay(it, style.theme.paper, Modifier.fillMaxSize())
+            }
             DisposableEffect(pages) {
                 // The state is not needed later: a restored book is dropped, see dropRestoredBookPages.
                 val fragments = activity.supportFragmentManager
@@ -593,10 +598,10 @@ private class BookPages(
         }
     }
 
-    /** Lifts the page for a swipe [toLeft]. False when it doesn't curl; then [endSwipe] turns it. */
+    /** Lifts the page for a swipe [toLeft]. False when it doesn't follow the finger; then [endSwipe] turns it. */
     fun startSwipe(toLeft: Boolean): Boolean {
         val forward = toLeft != rightToLeft
-        return settings.pageTurn == PageTurn.Curl && canGo(forward) && curler.start(forward, toLeft)
+        return settings.pageTurn != PageTurn.None && canGo(forward) && curler.start(forward, toLeft, slide = settings.pageTurn == PageTurn.Slide)
     }
 
     fun endSwipe(toLeft: Boolean) {

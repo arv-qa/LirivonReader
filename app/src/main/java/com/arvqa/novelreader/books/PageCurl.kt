@@ -19,6 +19,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import kotlin.coroutines.resume
 import kotlin.math.PI
@@ -42,8 +44,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * Turns the pages of [view] with a curl: a picture of the current page is laid over it,
- * [go] moves the book underneath, and the picture curls away. Going back curls the other way.
+ * Turns the pages of [view] with a curl or a slide: a picture of the current page is laid over it,
+ * [go] moves the book underneath, and the picture curls or slides away. Going back moves it the other way.
  * [hideControls] takes away what lies over the page, and says whether there was anything.
  */
 class PageCurler(
@@ -53,8 +55,8 @@ class PageCurler(
     private val go: (forward: Boolean) -> Unit,
     private val hideControls: () -> Boolean,
 ) {
-    /** The page curling away over the book, or null when no page is turning. */
-    class Curl(val page: ImageBitmap, val toLeft: Boolean) {
+    /** The page going away over the book, or null when no page is turning. It slides flat when [slide]. */
+    class Curl(val page: ImageBitmap, val toLeft: Boolean, val slide: Boolean) {
         val progress = Animatable(0f)
     }
 
@@ -66,13 +68,13 @@ class PageCurler(
     private var turning: Job? = null
 
     /** Starts a turn that follows [drag] until [release]. False while another page is turning. */
-    fun start(forward: Boolean, toLeft: Boolean): Boolean {
+    fun start(forward: Boolean, toLeft: Boolean, slide: Boolean = false): Boolean {
         if (turning?.isActive == true) return false
         finger = 0f
         released = CompletableDeferred()
         turning = scope.launch {
             try {
-                turn(forward, toLeft)
+                turn(forward, toLeft, slide)
             } finally {
                 curl = null
             }
@@ -90,7 +92,7 @@ class PageCurler(
         released.complete(over)
     }
 
-    private suspend fun turn(forward: Boolean, toLeft: Boolean) {
+    private suspend fun turn(forward: Boolean, toLeft: Boolean, slide: Boolean) {
         // Gone from the screen after two frames, so not in the picture.
         if (hideControls()) repeat(2) { withFrameNanos {} }
         val picture = copyOf(view(), window)
@@ -99,7 +101,7 @@ class PageCurler(
             if (released.await()) go(forward)
             return
         }
-        val curl = Curl(picture.asImageBitmap(), toLeft)
+        val curl = Curl(picture.asImageBitmap(), toLeft, slide)
         this.curl = curl
         // The picture has to be on screen before the page under it changes.
         repeat(2) { withFrameNanos {} }
@@ -206,6 +208,25 @@ fun PageCurlOverlay(curl: PageCurler.Curl, paper: Color, modifier: Modifier = Mo
                 // The back of the paper: the print shows through faintly, and it darkens towards the fold.
                 drawPath(folded, paper.copy(alpha = 0.85f))
                 drawPath(folded, Brush.linearGradient(listOf(Color(0x44000000), Color.Transparent), top, top + across * shadow * 2f))
+            }
+        }
+    }
+}
+
+/** Draws [curl] sliding off flat, with its shadow on the page underneath. */
+@Composable
+fun PageSlideOverlay(curl: PageCurler.Curl, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val gone = size.width * curl.progress.value
+        val shadow = 12f * density
+        scale(if (curl.toLeft) 1f else -1f, 1f) {
+            translate(left = -gone) {
+                drawRect(
+                    Brush.horizontalGradient(listOf(Color(0x33000000), Color.Transparent), startX = size.width, endX = size.width + shadow),
+                    topLeft = Offset(size.width, 0f),
+                    size = Size(shadow, size.height),
+                )
+                scale(if (curl.toLeft) 1f else -1f, 1f) { drawImage(curl.page) }
             }
         }
     }
