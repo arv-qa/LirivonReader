@@ -110,7 +110,6 @@ private object Kfx {
     const val CONTENTS = 212
     const val IMAGE = 271
     const val LIST = 276
-    const val LIST_ITEM = 277
     const val TABLE = 278
     const val CENTER = 320
     const val NUMERIC = 343

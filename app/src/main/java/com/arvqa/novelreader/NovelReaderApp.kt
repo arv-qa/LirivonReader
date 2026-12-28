@@ -85,16 +85,23 @@ class NovelReaderApp : Application() {
         }
     }
 
-    /** The file of the compiled engine, compiling the bundled lists first after an install or update. */
+    /**
+     * The file of the compiled engine, compiling the bundled lists first after an install or update.
+     * Both modes use the same one, as it says nothing about the reader.
+     */
     @Synchronized
     private fun compiledFilters(): File {
-        val cache = File(noBackupFilesDir, "filters.dat")
+        val folder = plain.noBackupFilesDir
+        // Incognito mode had a copy of its own in version 8.1.0.
+        if (incognito) File(noBackupFilesDir, "filters.dat").delete()
+        val cache = File(folder, "filters.dat")
         val installed = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
         if (cache.lastModified() < installed) {
             val lists = assets.list("filterlists")!!.map { name ->
                 assets.open("filterlists/$name").bufferedReader().use { it.readText() }
             }
-            val tmp = File(noBackupFilesDir, "filters.tmp")
+            // The other mode may be compiling too.
+            val tmp = File(folder, if (incognito) "filters-incognito.tmp" else "filters.tmp")
             tmp.writeBytes(AdblockRustEngine.compile(lists))
             tmp.renameTo(cache)
         }

@@ -48,6 +48,9 @@ class Tab(url: String = "", val plain: Boolean = false) {
     var beforeList by mutableStateOf<String?>(null)
     var afterList by mutableStateOf<String?>(null)
 
+    /** The page gave both links, so it needn't be read for them again. */
+    var linksFound = false
+
     /** The novel whose page the tab shows, when it isn't the one being read. */
     var other by mutableStateOf<OtherNovel?>(null)
 
