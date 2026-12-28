@@ -206,4 +206,14 @@ class ChapterExtractorTest {
         assertTrue(ChapterExtractor.extract(page, "https://n.example/c/2") is ExtractionResult.Failed)
         assertTrue(ChapterExtractor.outline(page, "https://n.example/c/2").startsWith("Result: page too long"))
     }
+
+    @Test
+    fun aLinkWithALongAndAShortLabelIsFound() {
+        val text = (1..6).joinToString("") { "<p>Paragraph $it. ${"The lanterns thinned as Eli walked on. ".repeat(3)}</p>" }
+        val page = "<html><body><h1>Chapter 1</h1><div>$text</div><a href='/c/0'><span>Previous</span><span>Prev</span></a>" +
+            "<a href='/c/2'><span>Next</span><span>Next</span></a></body></html>"
+        val chapter = (ChapterExtractor.extract(page, "https://n.example/c/1") as ExtractionResult.Success).chapter
+        assertEquals("https://n.example/c/0", chapter.prevUrl)
+        assertEquals("https://n.example/c/2", chapter.nextUrl)
+    }
 }

@@ -20,7 +20,10 @@ fun reportLines(report: Report): List<String> = buildList {
         add("No chapter list was found on this page. Open the novel's page that lists its chapters, then check again.")
     }
     if (report.discovered > 0) {
-        add("${report.discovered} chapters found on ${report.pages} list ${if (report.pages == 1) "page" else "pages"}.")
+        add(
+            if (report.pages == 0) "${report.discovered} chapters found so far."
+            else "${report.discovered} chapters found on ${report.pages} list ${if (report.pages == 1) "page" else "pages"}.",
+        )
         if (report.inferred > 0) {
             add(
                 "The page shows ${report.discovered - report.inferred} of them. The other ${report.inferred} are worked out from the chapter " +
@@ -39,7 +42,7 @@ fun reportLines(report: Report): List<String> = buildList {
     }
     if (report.offSite > 0) add("${report.offSite} chapters are on another site and are left out.")
     report.samples.filter { it.error != null }.forEach { add("${it.title}: ${errorText(it.error!!)}.") }
-    report.estimate(report.discovered)?.let { add("All chapters would take about ${megabytes(it.first)} to ${megabytes(it.last)}.") }
+    report.estimate(report.discovered)?.let { add("${if (report.pages == 0) "These" else "All"} chapters would take about ${megabytes(it.first)} to ${megabytes(it.last)}.") }
 }
 
 /** Why a chapter or page failed, as the end of a sentence. */
@@ -63,13 +66,13 @@ internal fun megabytes(bytes: Long): String = String.format(Locale.US, "%.1f MB"
 
 /** What stopped a download, and what the reader can do about it. [reason] is a [PauseReason]'s name. */
 fun pauseText(reason: String?): String = when (reason?.let { name -> PauseReason.entries.find { it.name == name } }) {
-    PauseReason.SignIn -> "The site asks you to sign in. Tap Open index on the novel's page, sign in there, then resume."
-    PauseReason.Captcha -> "The site asks to check that you are human. Tap Open index on the novel's page, pass the check, then resume."
-    PauseReason.Forbidden -> "The site refused the page. Tap Open index on the novel's page to see why, then resume."
+    PauseReason.SignIn -> "The site asks you to sign in. Open a chapter from the novel's page, sign in there, then resume."
+    PauseReason.Captcha -> "The site asks to check that you are human. Open a chapter from the novel's page, pass the check, then resume."
+    PauseReason.Forbidden -> "The site refused the page. Open a chapter from the novel's page to see why, then resume."
     PauseReason.RateLimited -> "The site says it is getting too many requests. Resume later."
     PauseReason.Network -> "No connection. Resume when you are back online."
     PauseReason.Storage -> "The phone is almost out of storage. Free some space, then resume."
-    PauseReason.Failures -> "Several chapters in a row failed. Tap Open index on the novel's page to check the site, then resume."
+    PauseReason.Failures -> "Several chapters in a row failed. Open a chapter from the novel's page to check the site, then resume."
     PauseReason.TimeLimit -> "Android stops background downloads after six hours a day. Open the app and resume."
     PauseReason.Wifi -> "The phone isn't on Wi-Fi. Connect to Wi-Fi, or turn off Wi-Fi only, then resume."
     null -> ""

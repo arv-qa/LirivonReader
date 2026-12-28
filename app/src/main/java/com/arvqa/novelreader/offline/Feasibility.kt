@@ -81,8 +81,11 @@ class Check(val report: Report, val chapters: List<ChapterLink>)
  * the first, middle and last chapters and two between them with [fetcher], which is how
  * a download fetches them too, and stops early at a failure that needs the reader.
  */
-fun checkFeasibility(indexUrl: String, load: (String) -> Page, fetcher: ChapterFetcher, now: () -> Long = System::currentTimeMillis): Check {
-    val found = discover(indexUrl, load, now)
+fun checkFeasibility(indexUrl: String, load: (String) -> Page, fetcher: ChapterFetcher, now: () -> Long = System::currentTimeMillis): Check =
+    checkChapters(discover(indexUrl, load, now), fetcher)
+
+/** Stage B alone, for a list [found] already. */
+fun checkChapters(found: Discovered, fetcher: ChapterFetcher): Check {
     val onSite = found.chapters.filter { !it.offSite }
     val urls = onSite.mapTo(HashSet()) { it.url }
     val samples = ArrayList<Sample>()
@@ -136,14 +139,20 @@ fun mergeChapters(novelId: Long, existing: List<OfflineChapter>, check: Check): 
     }
 }
 
-/** As above, for a list read without trying any of its chapters. */
+/**
+ * As above, for a list read without trying any of its chapters. Chapters found past the old list's
+ * end by following Next stay after the new one's end.
+ */
 fun mergeChapters(novelId: Long, existing: List<OfflineChapter>, chapters: List<ChapterLink>): List<OfflineChapter> {
     val rows = existing.associateBy { it.url }
+    val listed = chapters.mapTo(HashSet()) { it.url }
+    val end = existing.filter { it.url in listed }.maxOfOrNull { it.listOrder }
+    val past = if (end == null) emptyList() else existing.filter { it.url !in listed && it.listOrder > end }.sortedBy { it.listOrder }
     return chapters.mapIndexed { order, link ->
         (rows[link.url] ?: OfflineChapter(novelId = novelId, url = link.url, listOrder = order, title = link.title, state = ChapterState.Skipped)).copy(
             listOrder = order,
             title = link.title,
             discovery = if (link.offSite) Discovery.Excluded else Discovery.Discovered,
         )
-    }
+    } + past.mapIndexed { i, row -> row.copy(listOrder = chapters.size + i) }
 }

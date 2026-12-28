@@ -4,13 +4,17 @@ import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Bookmark
 import com.arvqa.novelreader.data.ChapterProgress
+import com.arvqa.novelreader.data.Discovery
 import com.arvqa.novelreader.data.Highlight
 import com.arvqa.novelreader.data.HistoryEntry
 import com.arvqa.novelreader.data.NovelStatus
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.data.isFollowed
 import com.arvqa.novelreader.data.isWebUrl
 import com.arvqa.novelreader.novels.adoptProgress
+import com.arvqa.novelreader.offline.ChapterLink
+import com.arvqa.novelreader.offline.mergeChapters
 import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -22,7 +26,7 @@ import org.json.JSONObject
 const val BACKUP_FORMAT = 4
 
 /**
- * Reading progress, the novels on the shelf (without their chapter lists, which are read again), bookmarks,
+ * Reading progress, the novels on the shelf (without their chapter lists, which are read again, unless they have no index), bookmarks,
  * history, highlights, novel statuses, books (without their files)
  * and settings as one JSON document. Settings are read on the main thread, so call this from there; the database calls suspend.
  */
@@ -36,7 +40,7 @@ suspend fun exportBackup(database: AppDatabase, settings: Settings): String {
         .put("history", JSONArray(database.history().all().first().map { it.toJson() }))
         .put("highlights", JSONArray(database.highlights().all().map { it.toJson() }))
         .put("novel_statuses", JSONArray(database.novelStatuses().all().first().map { it.toJson() }))
-        .put("novels", JSONArray(withContext(Dispatchers.IO) { database.offline().shelved() }.map { it.toJson() }))
+        .put("novels", JSONArray(withContext(Dispatchers.IO) { savedNovels(database.offline()) }))
         .put("books", JSONArray(savedBooks(database.books(), database.bookShelf()).map { it.toJson() }))
     return json.toString(2)
 }
@@ -83,7 +87,8 @@ suspend fun importBackup(database: AppDatabase, settings: Settings, text: String
         .forEach { statusDao.save(it) }
 
     withContext(Dispatchers.IO) {
-        json.optJSONArray("novels").objects().map(::novelFrom).filter { isWebUrl(it.indexUrl) }.forEach { mergeNovel(database.offline(), it) }
+        json.optJSONArray("novels").objects().map { novelFrom(it) to chaptersFrom(it) }.filter { (novel, _) -> isWebUrl(novel.indexUrl) }
+            .forEach { (novel, chapters) -> mergeNovel(database.offline(), novel, chapters) }
         database.offline().adoptProgress()
     }
 
@@ -96,11 +101,23 @@ suspend fun importBackup(database: AppDatabase, settings: Settings, text: String
 /** Whether a backup's row should replace the one here, last changed at [here] (null when there is none). */
 internal fun isNewer(here: Long?, backup: Long): Boolean = here == null || backup > here
 
-/** Puts a backup's novel on the shelf. One here already takes the backup's place in it when that is newer, and its status when it has none. */
-internal fun mergeNovel(dao: OfflineDao, saved: OfflineNovel) {
-    val here = dao.novelAt(saved.indexUrl)
+/** The novels on the shelf. The chapter list of one without an index goes along, as it can't be read again. */
+internal fun savedNovels(dao: OfflineDao): List<JSONObject> = dao.shelved().map { novel ->
+    val json = novel.toJson()
+    if (!dao.isFollowed(novel)) return@map json
+    val chapters = dao.chaptersOf(novel.id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
+    json.put("chapters", JSONArray(chapters.map { JSONObject().put("url", it.url).put("title", it.title.orEmpty()) }))
+}
+
+internal fun chaptersFrom(json: JSONObject): List<ChapterLink> =
+    json.optJSONArray("chapters").objects().map { ChapterLink(it.getString("url"), it.getString("title")) }.filter { isWebUrl(it.url) }
+
+/** Puts a backup's novel on the shelf, with its [chapters] when it has no index. One here already takes the backup's place in it when that is newer, and its status when it has none. */
+internal fun mergeNovel(dao: OfflineDao, saved: OfflineNovel, chapters: List<ChapterLink> = emptyList()) {
+    val here = dao.novelAt(saved.indexUrl) ?: dao.chapter(saved.indexUrl)?.let { dao.novel(it.novelId) }
     if (here == null) {
-        dao.insertNovel(saved)
+        val id = dao.insertNovel(saved)
+        dao.insertChapters(mergeChapters(id, emptyList(), chapters))
         return
     }
     dao.shelve(here.id)

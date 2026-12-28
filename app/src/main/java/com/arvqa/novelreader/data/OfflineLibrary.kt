@@ -29,7 +29,8 @@ enum class SampleResult { NotTested, Passed, Failed }
 
 /**
  * A novel in the offline library: the chapter list found at [indexUrl], normalized with
- * [normalizeUrl]. [report] is its last feasibility report as JSON, made at [checkedAt].
+ * [normalizeUrl]. A novel whose list couldn't be found has the chapter it was added from as its
+ * [indexUrl], and that chapter in its list. [report] is its last feasibility report as JSON, made at [checkedAt].
  * [pauseReason] says why a download stopped by itself, such as a sign-in page.
  * The Web Novels shelf shows the ones [onShelf]: the rest were only checked for a download.
  * [placeUrl] is the chapter the reader stopped in, normalized too, [placeMode] the
@@ -102,7 +103,8 @@ data class OfflineChapter(
 /**
  * A novel with how many chapters its list has ([total]) and how many of them are saved, failed
  * and still to download, and the size of the saved ones. [number] is the reader's chapter,
- * counted from 1 in the list, or 0 when there is none or the list lacks it.
+ * counted from 1 in the list, or 0 when there is none or the list lacks it. A [followed] novel has no
+ * index that could be read: its list is the chapters found by following Next and Previous.
  */
 data class NovelCounts(
     @Embedded val novel: OfflineNovel,
@@ -112,6 +114,7 @@ data class NovelCounts(
     val waiting: Int,
     val bytes: Long,
     val number: Int,
+    val followed: Boolean = false,
 )
 
 /** Apart from the flows, these read and write the database on the calling thread, so call them off the main thread. */
@@ -147,7 +150,8 @@ interface OfflineDao {
             "COALESCE(SUM(c.state = 'Failed'), 0) AS failed, " +
             "COALESCE(SUM(c.state IN ('Pending', 'Downloading', 'Validating')), 0) AS waiting, " +
             "COALESCE(SUM(c.bytes), 0) AS bytes, " +
-            "COALESCE(SUM(c.list_order <= (SELECT p.list_order FROM offline_chapter p WHERE p.novel_id = n.id AND p.url = n.place_url)), 0) AS number " +
+            "COALESCE(SUM(c.list_order <= (SELECT p.list_order FROM offline_chapter p WHERE p.novel_id = n.id AND p.url = n.place_url)), 0) AS number, " +
+            "EXISTS (SELECT 1 FROM offline_chapter f WHERE f.novel_id = n.id AND f.url = n.index_url) AS followed " +
             "FROM offline_novel n LEFT JOIN offline_chapter c ON c.novel_id = n.id AND c.discovery = 'Discovered' " +
             "GROUP BY n.id ORDER BY n.id DESC",
     )
@@ -232,6 +236,12 @@ interface OfflineDao {
     @Query("UPDATE offline_novel SET on_shelf = 1 WHERE id = :id")
     fun shelve(id: Long)
 
+    @Query("DELETE FROM offline_chapter WHERE id = :id")
+    fun deleteChapter(id: Long)
+
+    @Query("UPDATE offline_novel SET index_url = :indexUrl WHERE id = :id")
+    fun setIndex(id: Long, indexUrl: String)
+
     @Query("UPDATE offline_novel SET title = :title WHERE id = :id")
     fun setTitle(id: Long, title: String)
 
@@ -268,3 +278,6 @@ interface OfflineDao {
     @Query("DELETE FROM chapter_progress WHERE chapter_url IN (SELECT url FROM offline_chapter WHERE novel_id = :novelId)")
     fun forgetProgress(novelId: Long)
 }
+
+/** Whether [novel]'s list comes from following Next and Previous, as [NovelCounts.followed] says. */
+fun OfflineDao.isFollowed(novel: OfflineNovel): Boolean = chapter(novel.indexUrl)?.novelId == novel.id

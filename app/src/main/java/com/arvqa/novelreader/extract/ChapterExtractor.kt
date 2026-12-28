@@ -250,8 +250,9 @@ object ChapterExtractor {
     private val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
     private val WHITESPACE = Regex("\\s+")
     private const val ARROWS = "‹›«»<>←→"
-    private val NEXT_LATIN = Regex("next( (chapter|page|part|episode))?")
-    private val PREV_LATIN = Regex("prev(ious)?( (chapter|page|part|episode))?")
+    // Some sites put a long and a short label in one link, which reads as "nextnext" or "previousprev".
+    private val NEXT_LATIN = Regex("(next( (chapter|page|part|episode))?\\s*)+")
+    private val PREV_LATIN = Regex("(prev(ious)?( (chapter|page|part|episode))?\\s*)+")
     private val NEXT_CJK = listOf("下一章", "下一页", "다음 화", "다음화", "次へ", "次の話")
     private val PREV_CJK = listOf("上一章", "上一页", "이전 화", "이전화", "前へ", "前の話")
 }

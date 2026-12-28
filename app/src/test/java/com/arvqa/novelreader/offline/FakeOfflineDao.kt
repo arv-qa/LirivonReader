@@ -19,7 +19,13 @@ class FakeOfflineDao : OfflineDao {
 
     fun add(novel: OfflineNovel): OfflineNovel = novel.copy(id = novels.size + 1L).also { novels[it.id] = it }
 
-    fun add(chapter: OfflineChapter): OfflineChapter = chapter.copy(id = rows.size + 1L).also { rows[it.id] = it }
+    fun add(chapter: OfflineChapter): OfflineChapter = chapter.copy(id = (rows.keys.maxOrNull() ?: 0) + 1).also { rows[it.id] = it }
+
+    override fun deleteChapter(id: Long) {
+        rows.remove(id)
+    }
+
+    override fun setIndex(id: Long, indexUrl: String) = change(id) { it.copy(indexUrl = indexUrl) }
 
     override fun chapters(): List<OfflineChapter> = rows.values.toList()
 

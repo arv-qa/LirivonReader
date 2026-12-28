@@ -1,8 +1,11 @@
 package com.arvqa.novelreader.offline
 
 import com.arvqa.novelreader.data.ChapterState
+import com.arvqa.novelreader.data.Discovery
 import com.arvqa.novelreader.data.DownloadIntent
+import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
+import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.feedback.SessionLog
 import java.io.IOException
 
@@ -37,6 +40,10 @@ class PacedLoader(
  * [ChapterFiles.reconcile] then [run] carry on with nothing lost, skipped or done twice.
  * [freeBytes] is the phone's free storage, and [wifiNeeded] is true while the reader wants
  * Wi-Fi only and the phone is on another connection.
+ *
+ * Once nothing is Pending and the last listed chapter is saved, its Next link is followed to
+ * chapters the list lacks, up to the novel's end, and then the first one's Previous to its start.
+ * Such a chapter is a row without a title until it is saved, and is taken out when it isn't one.
  */
 class Downloader(
     private val dao: OfflineDao,
@@ -54,9 +61,10 @@ class Downloader(
      */
     fun run(id: Long) {
         val listed = dao.chapterUrls(id).toHashSet()
+        val followed = HashSet<String>()
         var failures = 0
         while (dao.novel(id)?.intent == DownloadIntent.Running) {
-            val chapter = dao.nextPending(id) ?: return dao.setIntent(id, DownloadIntent.None, null, now())
+            val chapter = dao.nextPending(id) ?: further(id, followed)?.also { listed += it.url } ?: return dao.setIntent(id, DownloadIntent.None, null, now())
             if (freeBytes() < MIN_FREE_BYTES) return pause(id, PauseReason.Storage)
             if (wifiNeeded()) return pause(id, PauseReason.Wifi)
             if (chapter.attempts >= MAX_ATTEMPTS) {
@@ -68,7 +76,11 @@ class Downloader(
             dao.updateChapter(trying)
             when (val fetched = fetcher.fetch(chapter.url, chapter.title) { it in listed }) {
                 is Fetched.Ok -> {
-                    val validating = trying.copy(state = ChapterState.Validating, parts = fetched.parts.joinToString("\n").ifEmpty { null })
+                    if (chapter.title == null && !sameNovel(chapter.url, fetched.chapter.chapterTitle, besideOf(chapter))) {
+                        dao.deleteChapter(chapter.id)
+                        continue
+                    }
+                    val validating = trying.copy(title = chapter.title ?: listTitle(fetched.chapter.chapterTitle), state = ChapterState.Validating, parts = fetched.parts.joinToString("\n").ifEmpty { null })
                     dao.updateChapter(validating)
                     try {
                         files.save(validating, fetched.chapter, now())
@@ -98,6 +110,8 @@ class Downloader(
                             dao.updateChapter(chapter.copy(attempts = 0))
                             return pause(id, PauseReason.valueOf(error.name))
                         }
+                        // Next or Previous led to something that isn't a chapter.
+                        chapter.title == null && error != ChapterError.Server -> dao.deleteChapter(chapter.id)
                         else -> {
                             dao.updateChapter(trying.copy(state = ChapterState.Failed, error = error.name))
                             if (++failures == MAX_FAILURES_IN_A_ROW) return pause(id, PauseReason.Failures)
@@ -107,6 +121,24 @@ class Downloader(
             }
         }
     }
+
+    /** Lists the chapter that the last one's Next leads to, or the first one's Previous, unless it was [followed] before. */
+    private fun further(id: Long, followed: MutableSet<String>): OfflineChapter? {
+        val listed = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }
+        for (step in listOf(1, -1)) {
+            val end = listed.maxByOrNull { it.listOrder * step }?.takeIf { it.state == ChapterState.Verified } ?: return null
+            val saved = files.open(end.url) ?: continue
+            val link = (if (step > 0) saved.nextUrl else saved.prevUrl)?.let(::normalizeUrl) ?: continue
+            if (!mayFollow(end.url, link) || dao.chapter(link) != null || !followed.add(link)) continue
+            dao.insertChapters(listOf(OfflineChapter(novelId = id, url = link, listOrder = end.listOrder + step, title = null, state = ChapterState.Pending)))
+            return dao.chapter(link)
+        }
+        return null
+    }
+
+    /** The title of the chapter that [chapter] was found from. */
+    private fun besideOf(chapter: OfflineChapter): String? =
+        (dao.previous(chapter.novelId, chapter.listOrder) ?: dao.next(chapter.novelId, chapter.listOrder))?.let(dao::chapter)?.title
 
     private fun pause(id: Long, reason: PauseReason) {
         SessionLog.log("Download: paused, $reason")

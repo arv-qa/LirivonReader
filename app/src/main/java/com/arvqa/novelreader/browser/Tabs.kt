@@ -44,6 +44,10 @@ class Tab(url: String = "", val plain: Boolean = false) {
     var listed by mutableStateOf<Listed?>(null)
     var percent by mutableFloatStateOf(0f)
 
+    /** Where the page's own Previous and Next lead, when its chapter is the first or last in the novel's list. */
+    var beforeList by mutableStateOf<String?>(null)
+    var afterList by mutableStateOf<String?>(null)
+
     /** The novel whose page the tab shows, when it isn't the one being read. */
     var other by mutableStateOf<OtherNovel?>(null)
 

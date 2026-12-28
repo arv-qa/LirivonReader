@@ -2,7 +2,11 @@ package com.arvqa.novelreader.backup
 
 import android.app.Application
 import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.data.isFollowed
+import com.arvqa.novelreader.offline.ChapterLink
 import com.arvqa.novelreader.offline.FakeOfflineDao
+import com.arvqa.novelreader.offline.mergeChapters
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,5 +41,21 @@ class NovelBackupTest {
         mergeNovel(dao, saved.copy(readAt = 70))
         assertEquals("https://a.example/9", dao.novels.getValue(1).placeUrl)
         assertEquals(1, dao.novels.size)
+    }
+
+    @Test
+    fun aNovelWithoutAnIndexTakesItsChaptersAlong() {
+        val chapter = "https://a.example/n/chapter-5"
+        val id = dao.insertNovel(saved.copy(indexUrl = chapter))
+        dao.insertChapters(mergeChapters(id, emptyList(), listOf(ChapterLink(chapter, "Five"), ChapterLink("https://a.example/n/chapter-6", "Six"))))
+        val json = JSONObject(savedNovels(dao).single().toString())
+        val restored = FakeOfflineDao()
+        mergeNovel(restored, novelFrom(json), chaptersFrom(json))
+        assertTrue(restored.isFollowed(restored.novels.getValue(1)))
+        assertEquals(listOf("Five", "Six"), restored.rows.values.map { it.title })
+        // Again, or on a phone that has the novel with its index, it stays one novel.
+        mergeNovel(restored, novelFrom(json), chaptersFrom(json))
+        assertEquals(1, restored.novels.size)
+        assertTrue(!savedNovels(FakeOfflineDao().apply { insertNovel(saved) }).single().has("chapters"))
     }
 }
