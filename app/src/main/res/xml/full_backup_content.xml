@@ -2,4 +2,9 @@
 <!-- Android 11 and earlier. The web pages' cookies and storage stay on this phone; the library is copied. -->
 <full-backup-content>
     <exclude domain="root" path="app_webview" />
+    <!-- Incognito mode stays on this phone too, all of it. -->
+    <exclude domain="root" path="app_webview_incognito" />
+    <exclude domain="root" path="incognito" />
+    <exclude domain="sharedpref" path="incognito_settings.xml" />
+    <exclude domain="sharedpref" path="incognito_app_folder.xml" />
 </full-backup-content>

@@ -27,6 +27,7 @@ import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
+import com.arvqa.novelreader.incognito.IncognitoActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -55,12 +56,15 @@ object ReadAloud {
         this.saveProgress = saveProgress
         paragraph = from.coerceIn(0, (chapter.blocks.size - 1).coerceAtLeast(0))
         playing = true
-        context.startForegroundService(Intent(context, ReadAloudService::class.java))
+        context.startForegroundService(Intent(context, serviceIn(context)))
     }
 
     fun pause(context: Context) {
-        context.startService(Intent(context, ReadAloudService::class.java).setAction(ACTION_PAUSE))
+        context.startService(Intent(context, serviceIn(context)).setAction(ACTION_PAUSE))
     }
+
+    private fun serviceIn(context: Context) =
+        if ((context.applicationContext as NovelReaderApp).incognito) IncognitoReadAloudService::class.java else ReadAloudService::class.java
 
     internal fun stopped() {
         playing = false
@@ -74,12 +78,15 @@ private const val ACTION_STOP = "stop"
 private const val CHANNEL = "read_aloud"
 private const val NOTIFICATION_ID = 2
 
+/** Both modes can read aloud, or pause, at once. */
+private const val INCOGNITO_NOTIFICATION_ID = 12
+
 /**
  * Speaks [ReadAloud.chapter] paragraph by paragraph with Android's text-to-speech, as a
  * foreground service with a notification, so reading goes on with the screen off. Each
  * paragraph it starts is saved as the chapter's reading progress.
  */
-class ReadAloudService : Service() {
+open class ReadAloudService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var tts: TextToSpeech
@@ -169,17 +176,19 @@ class ReadAloudService : Service() {
     }
 
     private fun showNotification() {
+        val incognito = (application as NovelReaderApp).incognito
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(CHANNEL, "Read aloud", NotificationManager.IMPORTANCE_LOW))
         // The launcher's intent brings the app back as it was, rather than opening a second copy.
-        val home = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val home = if (incognito) Intent(this, IncognitoActivity::class.java) else Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val open = PendingIntent.getActivity(this, 0, home, PendingIntent.FLAG_IMMUTABLE)
         val toggle = if (ReadAloud.playing) {
             Notification.Action.Builder(null, "Pause", action(ACTION_PAUSE)).build()
         } else {
             Notification.Action.Builder(null, "Play", action(ACTION_PLAY)).build()
         }
-        val chapter = ReadAloud.chapter
+        // Notifications show outside the app, so incognito mode names nothing there.
+        val chapter = ReadAloud.chapter.takeUnless { incognito }
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_reader_mode)
             .setContentTitle(chapter?.chapterTitle ?: "Reading aloud")
@@ -189,11 +198,11 @@ class ReadAloudService : Service() {
             .addAction(toggle)
             .addAction(Notification.Action.Builder(null, "Stop", action(ACTION_STOP)).build())
             .build()
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        startForeground(if (incognito) INCOGNITO_NOTIFICATION_ID else NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
     }
 
     private fun action(name: String) = PendingIntent.getService(
-        this, name.hashCode(), Intent(this, ReadAloudService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
+        this, name.hashCode(), Intent(this, javaClass).setAction(name), PendingIntent.FLAG_IMMUTABLE,
     )
 
     private fun finish() {
@@ -210,3 +219,6 @@ class ReadAloudService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 }
+
+/** [ReadAloudService] in the process of incognito mode. */
+class IncognitoReadAloudService : ReadAloudService()

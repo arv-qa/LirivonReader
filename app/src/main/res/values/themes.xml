@@ -4,4 +4,8 @@
     <style name="Theme.NovelReader" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:forceDarkAllowed">false</item>
     </style>
+    <!-- Only the colour before the app draws. The parent stays light, for the web pages. -->
+    <style name="Theme.NovelReader.Incognito">
+        <item name="android:windowBackground">#141218</item>
+    </style>
 </resources>

@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The daily update check goes on after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Incognito mode opens with the phone's fingerprint or PIN. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- For the Lirivon folder at the top of the phone's storage. The reader turns it on; the second is for Android 10. -->
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
@@ -76,6 +78,36 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Incognito mode: the same app in a process of its own, with a library of its own.
+             It has its own task, left out of the recent apps, so the app's icon opens normal mode. -->
+        <activity
+            android:name=".incognito.IncognitoActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":incognito"
+            android:taskAffinity="com.arvqa.novelreader.incognito"
+            android:theme="@style/Theme.NovelReader.Incognito" />
+        <activity
+            android:name=".incognito.UnlockActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:process=":incognito"
+            android:taskAffinity="com.arvqa.novelreader.incognito"
+            android:theme="@style/Theme.NovelReader.Incognito" />
+        <service
+            android:name=".reader.IncognitoReadAloudService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback"
+            android:process=":incognito" />
+        <service
+            android:name=".offline.IncognitoDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":incognito" />
         <service
             android:name=".reader.ReadAloudService"
             android:exported="false"

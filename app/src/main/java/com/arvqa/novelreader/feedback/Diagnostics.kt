@@ -50,7 +50,8 @@ private fun logPhone(app: Application) {
     SessionLog.log("Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.SUPPORTED_ABIS.joinToString()}")
     SessionLog.log("WebView ${WebView.getCurrentWebViewPackage()?.versionName}, memory ${memory.availMem / MB} of ${memory.totalMem / MB} MB free, storage ${app.filesDir.usableSpace / MB} MB free")
     if (Build.VERSION.SDK_INT >= 30) {
-        manager.getHistoricalProcessExitReasons(null, 0, 1).firstOrNull()?.let {
+        // Not one of incognito mode, which has a process of its own.
+        manager.getHistoricalProcessExitReasons(null, 0, 10).firstOrNull { it.processName == app.packageName }?.let {
             SessionLog.log("Last run ended ${at(it.timestamp)}: ${reason(it)}, status ${it.status}, ${it.pss / 1024} MB used${it.description?.let { why -> ", $why" }.orEmpty()}")
         }
     }

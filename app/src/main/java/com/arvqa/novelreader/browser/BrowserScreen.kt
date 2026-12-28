@@ -58,9 +58,9 @@ import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ChapterExtractor
 import com.arvqa.novelreader.extract.ExtractionResult
-import com.arvqa.novelreader.reader.pickScript
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.feedbackUrl
+import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.novels.AddNovelDialog
 import com.arvqa.novelreader.novels.Added
 import com.arvqa.novelreader.novels.Adding
@@ -82,6 +82,7 @@ import com.arvqa.novelreader.reader.ReaderScreen
 import com.arvqa.novelreader.reader.SCROLLED_SCRIPT
 import com.arvqa.novelreader.reader.TEXT_AT_TOP_SCRIPT
 import com.arvqa.novelreader.reader.blockAt
+import com.arvqa.novelreader.reader.pickScript
 import com.arvqa.novelreader.reader.scrollToTextScript
 import com.arvqa.novelreader.reader.textOf
 import com.arvqa.novelreader.settings.Settings
@@ -159,6 +160,7 @@ fun BrowserScreen(
     var loadingChapter by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val incognito = LocalMode.current.incognito
     val offline = remember { OfflineChapters { (context.applicationContext as NovelReaderApp).folder.savedChapters } }
     LaunchedEffect(offline) { withContext(Dispatchers.IO) { offline.load() } }
     val savedChapters by offline.saved.collectAsState()
@@ -827,7 +829,7 @@ fun BrowserScreen(
                     onTabs = { showTabs = true },
                 ) {
                     ReadingMenu(
-                        listOf(
+                        listOfNotNull(
                             refresh,
                             ReadingOption("Forward", enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
                             ReadingOption(if (bookmarked) "Remove bookmark" else "Bookmark this page") {
@@ -845,7 +847,8 @@ fun BrowserScreen(
                             desktop,
                             ReadingOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
                             ReadingOption("Show Reader the chapter text", onClick = ::startPicking),
-                            ReadingOption("Report a Reader problem", onClick = ::reportExtraction),
+                            // The report is public, and names the page.
+                            ReadingOption("Report a Reader problem", onClick = ::reportExtraction).takeUnless { incognito },
                         ),
                     )
                 }
@@ -1036,7 +1039,7 @@ fun BrowserScreen(
                     }
                 },
                 onBack = { chapter = null },
-                onReport = ::reportExtraction,
+                onReport = ::reportExtraction.takeUnless { incognito },
                 onPickText = if (overPage) ::startPicking else null,
                 downloadButton = {
                     DownloadButton(

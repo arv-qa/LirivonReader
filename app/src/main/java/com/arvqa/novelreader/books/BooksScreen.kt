@@ -93,6 +93,8 @@ import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.HISTORY_DAYS
 import com.arvqa.novelreader.feedback.SessionLog
+import com.arvqa.novelreader.incognito.IncognitoMark
+import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.library.SelectionBar
 import com.arvqa.novelreader.library.matches
@@ -381,7 +383,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
         drawerContent = {
             // The screen is already clear of the system bars.
             ModalDrawerSheet(windowInsets = WindowInsets(0)) {
-                Text("Books", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 28.dp, vertical = 20.dp))
+                MenuTitle("Books")
                 Section.entries.forEach {
                     MenuItem(it.name, it.icon, selected = section == it) {
                         section = it
@@ -391,6 +393,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
                 MenuItem("Go to Web Novels", R.drawable.ic_reader_mode, selected = false, onClick = onWebNovels)
+                SwitchModeItem()
             }
         },
         modifier = modifier,
@@ -410,6 +413,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                         IconButton(onClick = { scope.launch { menu.open() } }) {
                             Icon(painterResource(R.drawable.ic_menu), contentDescription = "Menu")
                         }
+                        IncognitoMark(Modifier.padding(horizontal = 4.dp))
                         Text(section.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
                         if (section == Section.Library || section == Section.Comics) {
                             IconButton(onClick = { query = "" }) {
@@ -493,6 +497,31 @@ internal fun MenuItem(name: String, icon: Int, selected: Boolean, count: Int? = 
         icon = { Icon(painterResource(icon), contentDescription = null) },
         modifier = Modifier.padding(horizontal = 12.dp),
     )
+}
+
+/** The name of the section at the top of its side menu, and under it that this is incognito mode. */
+@Composable
+internal fun MenuTitle(section: String) {
+    Column(Modifier.padding(horizontal = 28.dp, vertical = 20.dp)) {
+        Text(section, style = MaterialTheme.typography.titleLarge)
+        if (LocalMode.current.incognito) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IncognitoMark(Modifier.size(20.dp))
+                Text("Incognito mode", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+/** The line of both side menus that goes to incognito mode, or back. */
+@Composable
+internal fun SwitchModeItem() {
+    val mode = LocalMode.current
+    if (mode.incognito) {
+        MenuItem("Leave incognito mode", R.drawable.ic_arrow_back, selected = false, onClick = mode.onSwitch)
+    } else {
+        MenuItem("Go to incognito mode", R.drawable.ic_incognito, selected = false, onClick = mode.onSwitch)
+    }
 }
 
 /** The search box, in the place of the top bar. */

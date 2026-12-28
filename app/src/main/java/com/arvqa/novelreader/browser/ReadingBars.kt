@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -29,12 +30,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.incognito.IncognitoMark
 
 /** The top of the reading view: Back to the shelf, the novel's name, its page with the chapters, the open tabs and [menu]. */
 @Composable
 fun ReadingTopBar(title: String, openTabs: Int, onBack: () -> Unit, onIndex: (() -> Unit)?, onTabs: () -> Unit, menu: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back to your novels") }
+        IncognitoMark(Modifier.padding(horizontal = 4.dp).size(20.dp))
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 4.dp))
         if (onIndex != null) {
             IconButton(onClick = onIndex) { Icon(painterResource(R.drawable.ic_view_list), contentDescription = "Chapters") }

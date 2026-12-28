@@ -1,6 +1,8 @@
 package com.arvqa.novelreader
 
 import android.app.Application
+import android.content.Context
+import android.webkit.WebView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +14,10 @@ import com.arvqa.novelreader.books.BookLibrary
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.logDiagnostics
+import com.arvqa.novelreader.incognito.INCOGNITO_PROCESS
+import com.arvqa.novelreader.incognito.IncognitoStorage
+import com.arvqa.novelreader.incognito.hasBookAt
+import com.arvqa.novelreader.incognito.otherDatabase
 import com.arvqa.novelreader.novels.Shelf
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.settings.Settings
@@ -21,16 +27,19 @@ import java.io.File
 import kotlin.concurrent.thread
 
 class NovelReaderApp : Application() {
+    /** Whether this process is the one of incognito mode, which has all of the below for itself. */
+    val incognito = getProcessName().endsWith(INCOGNITO_PROCESS)
+
     /** Null until [loadFilters] has been called and has loaded it on a background thread. */
     var filterEngine by mutableStateOf<FilterEngine?>(null)
         private set
     private var loadingFilters = false
 
-    val database by lazy { Room.databaseBuilder(this, AppDatabase::class.java, "novelreader.db").build() }
+    val database by lazy { Room.databaseBuilder(this, AppDatabase::class.java, DATABASE).build() }
 
     val settings by lazy { Settings(this) }
 
-    val folder = AppFolder(this)
+    val folder = AppFolder(this, inPrivate = incognito)
 
     val autoBackup by lazy { AutoBackup(this, database, settings, folder) }
 
@@ -38,16 +47,32 @@ class NovelReaderApp : Application() {
 
     val shelf by lazy { Shelf(database.offline(), downloads.load) { work -> database.runInTransaction(work) } }
 
-    val books by lazy { BookLibrary(this, database.books(), database.bookShelf(), settings, folder) }
+    val books by lazy { BookLibrary(this, database.books(), database.bookShelf(), settings, folder, ::usedInOtherMode) }
+
+    /** The context from before incognito mode's storage took its place. */
+    private lateinit var plain: Context
+
+    override fun attachBaseContext(base: Context) {
+        plain = base
+        super.attachBaseContext(if (incognito) IncognitoStorage(base) else base)
+    }
 
     override fun onCreate() {
         super.onCreate()
-        SessionLog.keepIn { folder.logs }
-        logDiagnostics(this)
+        if (incognito) {
+            // Ahead of the first web page. Two processes can't share cookies and website data anyway.
+            WebView.setDataDirectorySuffix("incognito")
+        } else {
+            // Incognito mode keeps no log.
+            SessionLog.keepIn { folder.logs }
+            logDiagnostics(this)
+            UpdateJob.schedule(this)
+        }
         // Ahead of the first page, as compiling takes seconds after an install or update.
         thread(name = "filter-lists") { compiledFilters() }
-        UpdateJob.schedule(this)
     }
+
+    private fun usedInOtherMode(uri: String) = hasBookAt(otherDatabase(plain, incognito, DATABASE), uri)
 
     /** Loads the filter engine, once. Called on the main thread when a web page is about to open, as it takes memory. */
     fun loadFilters() {
@@ -76,3 +101,5 @@ class NovelReaderApp : Application() {
         return cache
     }
 }
+
+private const val DATABASE = "novelreader.db"

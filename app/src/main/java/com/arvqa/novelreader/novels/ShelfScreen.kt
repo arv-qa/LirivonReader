@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
@@ -68,8 +69,10 @@ import com.arvqa.novelreader.R
 import com.arvqa.novelreader.about.ShelfMenu
 import com.arvqa.novelreader.books.COVER_SHAPE
 import com.arvqa.novelreader.books.MenuItem
+import com.arvqa.novelreader.books.MenuTitle
 import com.arvqa.novelreader.books.Options
 import com.arvqa.novelreader.books.SearchBar
+import com.arvqa.novelreader.books.SwitchModeItem
 import com.arvqa.novelreader.books.ViewOptions
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.DownloadIntent
@@ -77,6 +80,8 @@ import com.arvqa.novelreader.data.HISTORY_DAYS
 import com.arvqa.novelreader.data.NovelCounts
 import com.arvqa.novelreader.data.NovelStatus
 import com.arvqa.novelreader.home.HomeBanner
+import com.arvqa.novelreader.incognito.IncognitoMark
+import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.library.SelectionBar
 import com.arvqa.novelreader.library.matches
@@ -158,7 +163,7 @@ fun ShelfScreen(
         drawerContent = {
             // The screen is already clear of the system bars.
             ModalDrawerSheet(windowInsets = WindowInsets(0)) {
-                Text("Web Novels", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 28.dp, vertical = 20.dp))
+                MenuTitle("Web Novels")
                 ShelfSection.entries.forEach {
                     MenuItem(it.name, it.icon, selected = section == it) {
                         query = null
@@ -172,6 +177,7 @@ fun ShelfScreen(
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
                 MenuItem("Go to Books", R.drawable.ic_book, selected = false, onClick = actions.onBooks)
+                SwitchModeItem()
             }
         },
         modifier = modifier,
@@ -191,6 +197,7 @@ fun ShelfScreen(
                         IconButton(onClick = { scope.launch { menu.open() } }) {
                             Icon(painterResource(R.drawable.ic_menu), contentDescription = "Menu")
                         }
+                        IncognitoMark(Modifier.padding(horizontal = 4.dp))
                         Text(section.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).padding(start = 4.dp))
                         IconButton(onClick = { query = "" }) {
                             Icon(painterResource(R.drawable.ic_search), contentDescription = "Search")
@@ -262,6 +269,7 @@ private fun NovelsList(
     val last = all.orEmpty().filter { it.readAt != null && it.chapterUrl != null }.maxByOrNull { it.readAt!! }
     val toggle = { item: ShelfItem -> onSelect(selected.toggled(item.key)) }
     val scope = rememberCoroutineScope()
+    val incognito = LocalMode.current.incognito
     if (selected != null) {
         val chosen = items.filter { it.key in selected }
         SelectionBar(
@@ -285,7 +293,7 @@ private fun NovelsList(
         verticalArrangement = Arrangement.spacedBy(if (settings.novelsAsGrid) 12.dp else 0.dp),
     ) {
         if (everything) {
-            item(key = "banner", span = { GridItemSpan(maxLineSpan) }) { HomeBanner(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(88.dp)) }
+            if (!incognito) item(key = "banner", span = { GridItemSpan(maxLineSpan) }) { HomeBanner(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(88.dp)) }
             if (last != null) {
                 item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
                     Column {
@@ -304,7 +312,7 @@ private fun NovelsList(
         }
         if (all != null && items.isEmpty()) {
             item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                Empty(
+                if (everything && incognito) AboutIncognito(onAdd = { actions.onAdd(null) }) else Empty(
                     if (everything) "Tap + to add a novel by its index, the page that lists its chapters. In Chrome, open that page and tap Share, then Lirivon."
                     else "No novels match.",
                 )
@@ -551,5 +559,32 @@ private fun DownloadsList(novels: List<NovelCounts>, offline: List<SavedChapter>
 private fun Empty(message: String) {
     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(message, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** What incognito mode is, on its shelf until a novel is there. */
+@Composable
+private fun AboutIncognito(onAdd: () -> Unit) {
+    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Text("A separate library, just for incognito mode", style = MaterialTheme.typography.headlineSmall)
+        Point(R.drawable.ic_reader_mode, "Its own shelf", "What you add here never shows in normal mode, and your normal library never shows here.")
+        Point(R.drawable.ic_history, "Its own history and bookmarks", "History is kept for $HISTORY_DAYS days, bookmarks until you remove them.")
+        Point(R.drawable.ic_offline_pin, "Private files", "Downloads stay out of the Lirivon folder and out of automatic backups.")
+        Point(R.drawable.ic_normal_web, "Not hidden from websites", "Sites and your internet provider still see your visits.")
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+            Icon(painterResource(R.drawable.ic_add), contentDescription = null, Modifier.padding(end = 8.dp).size(20.dp))
+            Text("Add a novel")
+        }
+    }
+}
+
+@Composable
+private fun Point(icon: Int, title: String, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }

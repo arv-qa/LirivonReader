@@ -55,6 +55,7 @@ A book whose text is locked by copy protection can't be opened.
 - **Hold to select:** press and hold a novel, book or comic, tap others, and remove them together.
 - **One folder on your phone,** named Lirivon, holds downloaded chapters, books added by a link, backups and logs. With the access it asks for, the folder stays if you uninstall the app.
 - **Automatic backups** keep your library, places, bookmarks and highlights, and come back by themselves when you install the app again.
+- **Incognito mode,** in both side menus, has a separate library, history and bookmarks behind your fingerprint or PIN. The app always starts in normal mode.
 - **Small to download:** about 5 MB, with no ads and no account.
 
 ## Install

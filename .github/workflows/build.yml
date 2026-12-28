@@ -22,6 +22,7 @@ jobs:
         --tests *.backup.*
         --tests *.data.UpgradeTest
         --tests *.storage.*
+        --tests *.incognito.*
         --tests *.offline.ChapterFilesTest
         --tests *.offline.OfflineChaptersTest
         --tests *.feedback.SessionLogTest
