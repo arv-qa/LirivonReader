@@ -57,6 +57,39 @@ class AppFolderTest {
     }
 
     @Test
+    fun movesBesideFilesFromAnEarlierInstallation() {
+        write(from, "a.txt", "one")
+        write(to, "b.txt", "two")
+        assertEquals(to, moveFolder(from, to))
+        assertEquals(setOf("a.txt", "b.txt"), to.list()!!.toSet())
+        assertFalse(from.exists())
+    }
+
+    @Test
+    fun movesOnlyBackupsOutOfDownload() {
+        val old = File(temp.root, "Download/NovelReader")
+        val backups = File(temp.root, "NovelReader/Backups").apply { mkdirs() }
+        val name = backupName(LocalDateTime.of(2026, 12, 27, 9, 0))
+        write(old, name, "{}")
+        write(old, "mine.txt", "mine")
+        moveBackups(old, backups)
+        assertEquals("{}", File(backups, name).readText())
+        assertEquals(listOf("mine.txt"), old.list()!!.toList())
+        File(old, "mine.txt").delete()
+        moveBackups(old, backups)
+        assertFalse(old.exists())
+    }
+
+    @Test
+    fun savesABackupAndDeletesOlderOnes() {
+        val backups = BackupFolder { File(temp.root, "Backups") }
+        (20..24).forEach { backups.save("day $it", LocalDateTime.of(2026, 12, it, 9, 0)) }
+        backups.save("later", LocalDateTime.of(2026, 12, 24, 10, 0))
+        assertEquals(listOf("later", "day 23", "day 22"), backups.files().map { it.readText() })
+        assertEquals(3, File(temp.root, "Backups").list()!!.size)
+    }
+
+    @Test
     fun keepsTheLastBackupOfEachOfTheLastThreeDays() {
         val names = listOf(20 to 9, 21 to 9, 21 to 18, 23 to 7, 24 to 8, 24 to 12).map { (day, hour) -> backupName(LocalDateTime.of(2026, 12, day, hour, 5)) }
         assertEquals("NovelReader-backup-2026-12-24-120500.json", names.last())

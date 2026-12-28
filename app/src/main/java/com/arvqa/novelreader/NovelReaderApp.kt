@@ -31,7 +31,7 @@ class NovelReaderApp : Application() {
 
     val folder = AppFolder(this)
 
-    val autoBackup by lazy { AutoBackup(this, database, settings) }
+    val autoBackup by lazy { AutoBackup(this, database, settings, folder) }
 
     val downloads by lazy { Downloads(this) }
 

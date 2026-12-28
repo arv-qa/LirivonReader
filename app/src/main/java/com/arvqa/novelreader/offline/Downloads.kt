@@ -139,7 +139,7 @@ class Downloads(private val app: NovelReaderApp) {
     fun resumeOnOpen() = queue.execute {
         try {
             dao.adoptProgress()
-            files.reconcile(System.currentTimeMillis())
+            reconcile()
             if (dao.runningNovel() != null) app.startForegroundService(Intent(app, DownloadService::class.java))
         } catch (e: Exception) {
             // Android refuses to start the service once the app has left the screen; Resume starts it then.
@@ -154,7 +154,7 @@ class Downloads(private val app: NovelReaderApp) {
     fun drain(done: (OfflineNovel?) -> Unit) = queue.execute {
         var last: Long? = null
         try {
-            files.reconcile(System.currentTimeMillis())
+            reconcile()
             while (true) {
                 val novel = dao.runningNovel() ?: break
                 last = novel.id
@@ -171,7 +171,12 @@ class Downloads(private val app: NovelReaderApp) {
      * The saved text of the chapter at [url], or null when it isn't downloaded. Its
      * Previous and Next lead through the novel's chapter list, saved or not.
      */
-    fun open(url: String): Chapter? = files.open(url)?.let(::alongList)
+    fun open(url: String): Chapter? = if (app.folder.lost) null else files.open(url)?.let(::alongList)
+
+    /** Not while the app can't reach its folder, as every chapter would seem to be gone. */
+    private fun reconcile() {
+        if (!app.folder.lost) files.reconcile(System.currentTimeMillis())
+    }
 
     /** [chapter] with its Previous and Next from the novel's chapter list, when a novel lists it. */
     fun alongList(chapter: Chapter): Chapter {
