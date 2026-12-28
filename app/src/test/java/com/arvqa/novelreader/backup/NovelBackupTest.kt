@@ -1,11 +1,18 @@
 package com.arvqa.novelreader.backup
 
+import android.app.Application
 import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.offline.FakeOfflineDao
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+/** On a simulated Android, for its JSON. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class NovelBackupTest {
     private val dao = FakeOfflineDao()
     private val saved = OfflineNovel(
