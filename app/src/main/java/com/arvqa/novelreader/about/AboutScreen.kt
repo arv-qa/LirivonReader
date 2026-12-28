@@ -106,7 +106,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.height(12.dp))
                 Text("NovelReader", style = MaterialTheme.typography.headlineSmall)
-                Text("Ad-free reading for web novels", style = MaterialTheme.typography.bodyMedium)
+                Text("Ad-free reading for web novels and books", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(24.dp))
                 Detail("Version", version)
                 Detail("Last updated", DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(info.lastUpdateTime)))
