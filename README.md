@@ -46,7 +46,7 @@ A book whose text is locked by copy protection can't be opened.
 
 - **Add comics** (CBZ) from files, a folder or a link. A folder of chapters becomes one comic, and files you put in it later show up as new chapters.
 - **Your comics** have a list of their own, apart from your other books, with the same grid or list, search, sorting, status and categories.
-- **Reading direction:** left to right, right to left as for manga, or a webtoon you scroll. Each comic remembers its own.
+- **Reading direction:** left to right, right to left as for manga, or a webtoon you scroll. The slider runs the same way, and each comic remembers its own.
 - **Chapters follow each other:** turn or scroll past the last page and the next one opens. Contents lists them all.
 - **Pages** zoom with two fingers and turn with a slide or a curl, in their own colours. Bookmark any of them.
 
