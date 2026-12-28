@@ -51,7 +51,7 @@ fun AddNovelDialog(adding: Adding, onChange: (Adding) -> Unit, onAdd: (address: 
                 } else {
                     adding.note?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Text(
-                        "The index is the page that lists the novel's chapters. A chapter works too: without an index, the list grows from it as you read. You can also send it here from Chrome: tap Share, then NovelReader.",
+                        "The index is the page that lists the novel's chapters. A chapter works too: without an index, the list grows from it as you read. You can also send it here from Chrome: tap Share, then Lirivon.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text("Chapters are listed, not downloaded.", style = MaterialTheme.typography.bodyMedium)

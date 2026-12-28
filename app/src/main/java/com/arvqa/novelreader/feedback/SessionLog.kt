@@ -71,7 +71,7 @@ object SessionLog {
         dir.listFiles().orEmpty().filter { it.name.endsWith(".log") && it.name != fileName(today) }.forEach { it.delete() }
     }
 
-    private fun fileName(day: LocalDate) = "novelreader-$day.log"
+    private fun fileName(day: LocalDate) = "lirivon-$day.log"
 }
 
 /** [error] and its causes with their stack traces. Only the messages are scrubbed, so the code's names stay. */

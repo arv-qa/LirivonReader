@@ -41,10 +41,17 @@ internal fun chosen(books: List<Book>, links: List<BookCategoryLink>, status: Re
 }
 
 /** What removing [books] from the library loses. A book added by a link has a copy of its own, which goes too. */
-internal fun lostWith(books: List<Book>): String = "Your places, bookmarks and highlights in them are lost. " + when {
-    books.all { it.link == null } -> "The files themselves are not deleted."
-    books.all { it.link != null } -> "The downloaded copies are deleted."
-    else -> "Downloaded copies are deleted, but files you added from your phone are not."
+internal fun lostWith(books: List<Book>): String {
+    val one = books.singleOrNull() ?: return "Your places, bookmarks and highlights in them are lost. " + when {
+        books.all { it.link == null } -> "The files themselves are not deleted."
+        books.all { it.link != null } -> "The downloaded copies are deleted."
+        else -> "Downloaded copies are deleted, but files you added from your phone are not."
+    }
+    return "Your place, bookmarks and highlights in it are lost. " + when {
+        one.link != null -> "The downloaded copy is deleted."
+        one.isComicFolder -> "The files themselves are not deleted."
+        else -> "The file itself is not deleted."
+    }
 }
 
 /** The reading status and the categories of [book]. */

@@ -27,8 +27,10 @@ class OrganiseTest {
     fun removingSaysWhichFilesAreDeleted() {
         val file = Book(1, "a", "a", "A", null, addedAt = 1)
         val linked = Book(2, "b", "b", "B", null, addedAt = 1, link = "https://books.example/b.epub")
-        assertTrue(lostWith(listOf(file)).endsWith("The files themselves are not deleted."))
-        assertTrue(lostWith(listOf(linked)).endsWith("The downloaded copies are deleted."))
+        assertTrue(lostWith(listOf(file, file)).endsWith("The files themselves are not deleted."))
+        assertTrue(lostWith(listOf(file)).endsWith("The file itself is not deleted."))
+        assertTrue(lostWith(listOf(linked, linked)).endsWith("The downloaded copies are deleted."))
+        assertTrue(lostWith(listOf(linked)).endsWith("The downloaded copy is deleted."))
         assertTrue(lostWith(listOf(file, linked)).endsWith("files you added from your phone are not."))
     }
 

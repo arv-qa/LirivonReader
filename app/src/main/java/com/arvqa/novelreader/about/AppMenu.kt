@@ -62,9 +62,9 @@ fun AppMenu(onAbout: () -> Unit, more: @Composable (close: () -> Unit) -> Unit =
     }
 }
 
-/** [AppMenu] with Back up, Restore and Full screen. */
+/** [AppMenu] with Back up, Restore and Full screen, after what [first] adds. */
 @Composable
-fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit) {
+fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit, first: @Composable (close: () -> Unit) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -105,11 +105,12 @@ fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit) {
         }
     }
     AppMenu(onAbout) { close ->
+        first(close)
         DropdownMenuItem(
             text = { Text("Back up") },
             onClick = {
                 close()
-                backup.launch("novelreader-backup-${java.time.LocalDate.now()}.json")
+                backup.launch("lirivon-backup-${java.time.LocalDate.now()}.json")
             },
         )
         DropdownMenuItem(

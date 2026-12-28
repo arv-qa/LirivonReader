@@ -17,7 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.arvqa.novelreader.feedback.SessionLog
 
-/** Asks for access to all files, for the NovelReader folder. The app restarts once it has it. */
+/** Asks for access to all files, for the Lirivon folder. The app restarts once it has it. */
 @Composable
 fun FolderAccess(folder: AppFolder, onSkip: () -> Unit) {
     val context = LocalContext.current
@@ -35,13 +35,13 @@ fun FolderAccess(folder: AppFolder, onSkip: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = ::skip,
-        title = { Text(if (folder.lost) "NovelReader can't reach its folder" else "Keep your files in one folder?") },
+        title = { Text(if (folder.lost) "Lirivon can't reach its folder" else "Keep your files in one folder?") },
         text = {
             Text(
                 if (folder.lost) {
-                    "Your downloaded chapters and backups are still in the NovelReader folder, but the app needs access to all files to open them."
+                    "Your downloaded chapters and backups are still on your phone, but the app needs access to all files to open them."
                 } else {
-                    "NovelReader can keep its chapters, books, backups and logs in a NovelReader folder on your phone, which stays if you uninstall the app. " +
+                    "Lirivon can keep its chapters, books, backups and logs in a Lirivon folder on your phone, which stays if you uninstall the app. " +
                         "Android calls this access to all files. The app uses it only for that folder.\n\n" +
                         "Without it, Android deletes these files when you uninstall the app."
                 },
