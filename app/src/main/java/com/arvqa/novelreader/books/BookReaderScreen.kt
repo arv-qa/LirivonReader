@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,13 +41,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
@@ -344,6 +351,7 @@ fun BookReaderScreen(
  * through the whole book at the bottom. [positions] split the book evenly, whatever the text
  * size, and are empty until counted. After a jump, [returnTo] is the place it left. A book of
  * pictures has no [onSearch] or [onReadAloud], and [contents] names what its first button shows.
+ * The slider of a comic goes the way its [direction] does: for a webtoon, down the side.
  */
 @Composable
 internal fun Bars(
@@ -363,7 +371,31 @@ internal fun Bars(
     onGo: (Locator) -> Unit,
     onReturn: () -> Unit,
     contents: String = "Contents",
+    direction: ComicDirection? = null,
 ) {
+    // Where the finger is on the slider, until it lets go.
+    var dragged by remember { mutableStateOf<Int?>(null) }
+    val at = dragged ?: ((place.locations.position ?: 1) - 1).coerceIn(0, (positions.size - 1).coerceAtLeast(0))
+    @Composable
+    fun PlaceSlider(modifier: Modifier = Modifier) {
+        val layout = when (direction) {
+            null -> LocalLayoutDirection.current
+            ComicDirection.RightToLeft -> LayoutDirection.Rtl
+            else -> LayoutDirection.Ltr
+        }
+        CompositionLocalProvider(LocalLayoutDirection provides layout) {
+            Slider(
+                value = at.toFloat(),
+                onValueChange = { dragged = it.roundToInt() },
+                onValueChangeFinished = {
+                    dragged?.let { onGo(positions[it]) }
+                    dragged = null
+                },
+                valueRange = 0f..(positions.size - 1).toFloat(),
+                modifier = modifier,
+            )
+        }
+    }
     Column {
         Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(4.dp)) {
@@ -395,13 +427,14 @@ internal fun Bars(
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
+        Box(Modifier.weight(1f).fillMaxWidth().padding(8.dp), contentAlignment = Alignment.CenterEnd) {
+            if (direction == ComicDirection.Webtoon && positions.size > 1) {
+                Surface(shape = CircleShape, tonalElevation = 3.dp, shadowElevation = 3.dp) { PlaceSlider(Modifier.padding(horizontal = 4.dp, vertical = 12.dp).downwards()) }
+            }
+        }
         if (positions.size < 2) return@Column
         Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                // Where the finger is, until it lets go.
-                var dragged by remember { mutableStateOf<Int?>(null) }
-                val at = dragged ?: ((place.locations.position ?: 1) - 1).coerceIn(positions.indices)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(chapterOf(positions[at]).orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -409,19 +442,18 @@ internal fun Bars(
                     }
                     if (returnTo != null) TextButton(onClick = onReturn) { Text("Back to ${returnTo.locations.position ?: "where you were"}") }
                 }
-                Slider(
-                    value = at.toFloat(),
-                    onValueChange = { dragged = it.roundToInt() },
-                    onValueChangeFinished = {
-                        dragged?.let { onGo(positions[it]) }
-                        dragged = null
-                    },
-                    valueRange = 0f..(positions.size - 1).toFloat(),
-                )
+                if (direction != ComicDirection.Webtoon) PlaceSlider()
             }
         }
     }
 }
+
+/** Turns what goes from left to right to go from the top down. */
+private fun Modifier.downwards() = layout { measurable, room ->
+    val placeable = measurable.measure(Constraints(room.minHeight, room.maxHeight, room.minWidth, room.maxWidth))
+    val aside = (placeable.width - placeable.height) / 2
+    layout(placeable.height, placeable.width) { placeable.place(-aside, aside) }
+}.graphicsLayer { rotationZ = 90f }
 
 /** Keeps the screen on while a book is open, if [settings] says so. */
 @Composable
