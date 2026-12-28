@@ -186,7 +186,7 @@
 
 <h3>Install the app</h3>
 <ol>
-  <li>On your phone, open the <a href="https://github.com/arv-qa/Novel-Reader/releases/latest">latest NovelReader release</a> and tap <code>NovelReader-v7.1.0.apk</code> (the number is the version) under <strong>Assets</strong> to download it.</li>
+  <li>On your phone, open the <a href="https://github.com/arv-qa/Novel-Reader/releases/latest">latest NovelReader release</a> and tap <code>NovelReader-v7.5.0.apk</code> (the number is the version) under <strong>Assets</strong> to download it.</li>
   <li>Open the .apk file. If Android asks, allow your browser or file manager to <em>install unknown apps</em>, then go back and tap <strong>Install</strong>.</li>
   <li>When a newer version comes along, install it the same way. It installs over the old one and keeps your novels, books and reading progress. See <a href="#updates">Updates and feedback</a>.</li>
 </ol>
@@ -338,19 +338,21 @@
 </div>
 
 <h2>Back up and restore</h2>
-<p>NovelReader saves a backup by itself when you leave the app, in <strong>Download &gt; NovelReader</strong> on your phone, and keeps the last one from each of the last three days you used it. They stay there if you uninstall the app. After you install it again, it offers to restore them: tap <strong>Choose folder</strong>, then <strong>Use this folder</strong>. An update keeps everything as it is, so nothing is restored then. The backups list the pages and books you read, so delete that folder if you give the phone to someone else.</p>
+<p>NovelReader saves a backup by itself when you leave the app, in <strong>NovelReader &gt; Backups</strong> on your phone, and keeps the last one from each of the last three days you used it. With <a href="#folder">access to all files</a> they stay there if you uninstall the app. After you install it again, allow that access when it asks, and it restores the newest one by itself. An update keeps everything as it is, so nothing is restored then. The backups list the pages and books you read, so delete that folder if you give the phone to someone else.</p>
 <p>Tap <strong>⋮ &gt; Back up</strong> on the shelf to save a backup yourself: your novels with your place in each, reading progress, bookmarks, history, highlights, novel statuses, books and settings as one file, wherever you choose. On a new phone, tap <strong>⋮ &gt; Restore from backup</strong> and pick that file. Anything already on the phone keeps whichever copy is newer. Settings include the places you showed Reader Mode on each site. Saved chapters are not in the backup, and each novel's chapter list is read from its site again when you open the novel's page.</p>
 <p>For your books, the backup holds the list with your place, bookmarks, highlights, categories and history, but not the files themselves. After restoring on another phone, add the same files again and each book picks up where you left it. Books added by a link download again when you open them.</p>
 
 <h2 id="folder">The app's folder</h2>
-<p>To find NovelReader's files, open your phone's file manager and go to <strong>Android &gt; media &gt; com.arvqa.novelreader &gt; NovelReader</strong>. The app makes it the first time you open it.</p>
+<p>NovelReader keeps its files in a <strong>NovelReader</strong> folder at the top of your phone's storage, which any file manager shows. The first time you open the app, it asks for access to make the folder: tap <strong>Allow access</strong> and turn on access to all files for NovelReader, and the app starts again. It uses this access only for its folder.</p>
+<p>If you tap <strong>Not now</strong>, the files are in <strong>Android &gt; media &gt; com.arvqa.novelreader &gt; NovelReader</strong> instead, and Android deletes them when you uninstall the app. You can turn the access on later in your phone's settings for NovelReader; the files move the next time the app starts.</p>
 <ul>
   <li><strong>Chapters:</strong> downloaded novels and saved chapters.</li>
+  <li><strong>Backups:</strong> the automatic backups.</li>
   <li><strong>Books:</strong> books added by a link that you chose to keep on the phone.</li>
   <li><strong>Cache:</strong> other books added by a link. They download again when needed.</li>
   <li><strong>Logs:</strong> a detailed log of what the app did today, to find out why something went wrong. It is deleted the first time the app runs on a new day. If the app closes by itself, open it again the same day and attach the log to your feedback.</li>
 </ul>
-<p>Don't rename or change files in Chapters, or those chapters have to be downloaded again. Uninstalling the app deletes this folder, but not your backups.</p>
+<p>Don't rename or change files in Chapters, or those chapters have to be downloaded again. Uninstalling the app keeps the NovelReader folder. After you install the app again, chapters of a downloaded novel have to be downloaded again.</p>
 
 <h2 id="updates">Updates and feedback</h2>
 <ul>
@@ -373,6 +375,15 @@
 
 <h2 id="versions">Version history</h2>
 <p>Newest first. Each version installs over the one before and keeps your data.</p>
+
+<h3>7.5.0 (28 December 2026)</h3>
+<ul>
+  <li><strong>A NovelReader folder</strong> at the top of your phone's storage now holds the app's chapters, books, backups and logs, instead of Download and Android &gt; media. It needs access to all files, which the app asks for. See <a href="#folder">The app's folder</a>.</li>
+  <li><strong>Your library comes back by itself</strong> when you install the app again and allow that access.</li>
+  <li><strong>Comics (CBZ) have their own section in Books.</strong> A folder of chapters is one comic, and each comic can be read left to right, right to left or as a webtoon you scroll.</li>
+  <li><strong>Remove several at once:</strong> press and hold a book or a novel and tap <strong>Select</strong>.</li>
+  <li><strong>A new icon:</strong> a moon rising from an open book.</li>
+</ul>
 
 <h3>7.1.0 (28 December 2026)</h3>
 <ul>

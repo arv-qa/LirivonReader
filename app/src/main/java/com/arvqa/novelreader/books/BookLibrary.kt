@@ -74,8 +74,12 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
     var toOpen by mutableStateOf<Long?>(null)
 
     init {
+        // First, so no copy is tidied away because its book still names the old folder.
+        scope.launch {
+            adding.withLock { followCopies() }
+            findComics()
+        }
         edit { shelf.deleteVisitsBefore(LocalDate.now().toEpochDay() - HISTORY_DAYS) }
-        edit { findComics() }
     }
 
     /** Makes a [change] that goes on when the screen that asked for it closes. */
@@ -225,6 +229,17 @@ class BookLibrary(private val app: Context, val dao: BookDao, val shelf: BookShe
             work().also { tidy() }
         } finally {
             progress = null
+        }
+    }
+
+    /** Points books at their copies again after the app's folder moved. */
+    private suspend fun followCopies() {
+        for (book in dao.all().first().filter { isCopy(it.uri) }) {
+            val file = withContext(Dispatchers.IO) {
+                val old = File(Uri.parse(book.uri).path!!)
+                if (old.exists()) null else listOf(folder.keptBooks, folder.cachedBooks).map { File(it, old.name) }.firstOrNull { it.exists() }
+            }
+            if (file != null) dao.setFile(book.id, Uri.fromFile(file).toString(), book.link, book.keep)
         }
     }
 

@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import com.arvqa.novelreader.books.dropRestoredBookPages
 import com.arvqa.novelreader.browser.BrowserScreen
 import com.arvqa.novelreader.home.WelcomeScreen
 import com.arvqa.novelreader.novels.indexAddress
+import com.arvqa.novelreader.storage.FolderAccess
 import com.arvqa.novelreader.update.WhatsNewDialog
 
 class MainActivity : FragmentActivity() {
@@ -125,7 +127,9 @@ class MainActivity : FragmentActivity() {
                 } else {
                     WhatsNewDialog()
                 }
-                RestoreBackup(app.autoBackup)
+                var askForFolder by remember { mutableStateOf(app.folder.ask) }
+                // A backup is looked for once it is known which folder the app has.
+                if (askForFolder) FolderAccess(app.folder, onSkip = { askForFolder = false }) else RestoreBackup(app.autoBackup)
             }
         }
     }
