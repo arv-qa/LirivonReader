@@ -109,7 +109,7 @@ fun ShelfMenu(database: AppDatabase, settings: Settings, onAbout: () -> Unit) {
             text = { Text("Back up") },
             onClick = {
                 close()
-                backup.launch("novelreader-backup-${java.time.LocalDate.now()}.json")
+                backup.launch("lirivon-backup-${java.time.LocalDate.now()}.json")
             },
         )
         DropdownMenuItem(

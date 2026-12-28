@@ -52,7 +52,7 @@ class SessionLogTest {
 
         assertFalse(yesterday.exists())
         assertTrue(other.exists())
-        val text = File(temp.root, "novelreader-${LocalDate.now()}.log").readText()
+        val text = File(temp.root, "lirivon-${LocalDate.now()}.log").readText()
         assertTrue(text, "java.lang.IllegalStateException: no page at [url]" in text)
         assertTrue(text, "Caused by: java.lang.RuntimeException: token=[redacted]" in text)
         assertTrue(text, "at com.arvqa.novelreader.feedback.SessionLogTest." in text)

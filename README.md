@@ -1,4 +1,4 @@
-# NovelReader
+# Lirivon
 
 An ad-free Android app for reading web novels and books, with a section for each. Web Novels keeps a shelf of novels from the web and strips the ads from their pages. Books is an e-reader for the book files you have: EPUB, PDF, Kindle, MOBI, FB2 and CBZ comics. A welcome screen asks which one to open.
 

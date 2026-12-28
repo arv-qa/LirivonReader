@@ -73,7 +73,7 @@ internal fun networkError(url: String, code: Int, description: String): PageErro
         )
         code == WebViewClient.ERROR_BAD_URL || code == WebViewClient.ERROR_UNSUPPORTED_SCHEME -> error(
             "This address isn't valid",
-            "NovelReader can only open web addresses that start with http:// or https://. Check the address " +
+            "Lirivon can only open web addresses that start with http:// or https://. Check the address " +
                 "and try again.",
         )
         else -> error(
@@ -118,7 +118,7 @@ internal fun sslError(url: String, primaryError: Int): PageError {
     return PageError(
         url,
         "This connection isn't secure",
-        "NovelReader stopped loading $host because $why. Someone could be trying to read or change what " +
+        "Lirivon stopped loading $host because $why. Someone could be trying to read or change what " +
             "you see. If the phone's date and time are wrong, fix them and try again.",
         "SSL error $primaryError",
     )
