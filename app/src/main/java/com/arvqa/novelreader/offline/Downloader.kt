@@ -5,6 +5,7 @@ import com.arvqa.novelreader.data.Discovery
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
+import com.arvqa.novelreader.data.isFollowed
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.feedback.SessionLog
 import java.io.IOException
@@ -41,8 +42,8 @@ class PacedLoader(
  * [freeBytes] is the phone's free storage, and [wifiNeeded] is true while the reader wants
  * Wi-Fi only and the phone is on another connection.
  *
- * Once nothing is Pending and the last listed chapter is saved, its Next link is followed to
- * chapters the list lacks, up to the novel's end, and then the first one's Previous to its start.
+ * Once nothing is Pending and the last listed chapter is saved, Next links are followed to
+ * chapters the list lacks: through its gaps, on to the novel's end, and then the first one's Previous to its start.
  * Such a chapter is a row without a title until it is saved, and is taken out when it isn't one.
  */
 class Downloader(
@@ -122,18 +123,28 @@ class Downloader(
         }
     }
 
-    /** Lists the chapter that the last one's Next leads to, or the first one's Previous, unless it was [followed] before. */
+    /**
+     * Lists the chapter that Next leads to at a gap or the end of the list, or else the first
+     * one's Previous, unless it was [followed] before.
+     */
     private fun further(id: Long, followed: MutableSet<String>): OfflineChapter? {
-        val listed = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }
-        for (step in listOf(1, -1)) {
-            val end = listed.maxByOrNull { it.listOrder * step }?.takeIf { it.state == ChapterState.Verified } ?: return null
-            val saved = files.open(end.url) ?: continue
-            val link = (if (step > 0) saved.nextUrl else saved.prevUrl)?.let(::normalizeUrl) ?: continue
-            if (!mayFollow(end.url, link) || dao.chapter(link) != null || !followed.add(link)) continue
-            dao.insertChapters(listOf(OfflineChapter(novelId = id, url = link, listOrder = end.listOrder + step, title = null, state = ChapterState.Pending)))
-            return dao.chapter(link)
+        val listed = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
+        val last = listed.lastOrNull()?.takeIf { it.state == ChapterState.Verified } ?: return null
+        if (dao.novel(id)?.let(dao::isFollowed) == true) {
+            listed.zipWithNext().filter { (a, b) -> a.state == ChapterState.Verified && isGap(a, b) }
+                .forEach { (a, _) -> lead(a, 1, followed)?.let { return it } }
         }
-        return null
+        return lead(last, 1, followed) ?: listed.first().takeIf { it.state == ChapterState.Verified }?.let { lead(it, -1, followed) }
+    }
+
+    /** Lists the chapter that Next leads to from [chapter], or Previous when [step] is -1. */
+    private fun lead(chapter: OfflineChapter, step: Int, followed: MutableSet<String>): OfflineChapter? {
+        val saved = files.open(chapter.url) ?: return null
+        val link = (if (step > 0) saved.nextUrl else saved.prevUrl)?.let(::normalizeUrl) ?: return null
+        if (!mayFollow(chapter.url, link) || dao.chapter(link) != null || !followed.add(link)) return null
+        if (step > 0) dao.makeRoom(chapter.novelId, chapter.listOrder + 1)
+        dao.insertChapters(listOf(OfflineChapter(novelId = chapter.novelId, url = link, listOrder = chapter.listOrder + step, title = null, state = ChapterState.Pending)))
+        return dao.chapter(link)
     }
 
     /** The title of the chapter that [chapter] was found from. */

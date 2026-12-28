@@ -6,43 +6,14 @@ import java.util.Locale
 fun outcomeText(outcome: Outcome): String = when (outcome) {
     Outcome.Supported -> "This novel looks downloadable. Every chapter that was tried could be read."
     Outcome.Partial -> "Some of this novel may not download."
-    Outcome.Unsupported -> "This novel can't be downloaded from this page."
+    Outcome.Unsupported -> "This novel can't be downloaded."
     Outcome.Inconclusive -> "The check couldn't finish. Try again later."
 }
 
-/**
- * What a feasibility check found, a fact per line. Chapters found, chapters tested and
- * chapters not tested are counted apart, so a found chapter never reads as one that works.
- */
+/** How the chapters a feasibility check tried went, a fact per line. */
 fun reportLines(report: Report): List<String> = buildList {
-    report.problem?.let { add("The page couldn't be read: ${errorText(it)}.") }
-    if (report.problem == null && report.discovered == 0) {
-        add("No chapter list was found on this page. Open the novel's page that lists its chapters, then check again.")
-    }
-    if (report.discovered > 0) {
-        add(
-            if (report.pages == 0) "${report.discovered} chapters found so far."
-            else "${report.discovered} chapters found on ${report.pages} list ${if (report.pages == 1) "page" else "pages"}.",
-        )
-        if (report.inferred > 0) {
-            add(
-                "The page shows ${report.discovered - report.inferred} of them. The other ${report.inferred} are worked out from the chapter " +
-                    "numbering and the page's count of chapters.",
-            )
-        }
-        add("${report.samples.size} tested: ${report.passed} read, ${report.failed} failed.")
-        add("${report.untested} not tested. Each one is checked when it downloads.")
-    }
-    when (report.stop) {
-        IndexStop.PageLimit -> add("The list is longer than $MAX_INDEX_PAGES pages, so only the first $MAX_INDEX_PAGES were read.")
-        IndexStop.TimeLimit -> add("Reading the list took too long, so it may be incomplete.")
-        IndexStop.Loop -> add("The list's pages lead back to each other, so it may be incomplete.")
-        IndexStop.PageFailed -> add("One of the list's pages didn't load, so the list may be incomplete.")
-        null -> {}
-    }
-    if (report.offSite > 0) add("${report.offSite} chapters are on another site and are left out.")
-    report.samples.filter { it.error != null }.forEach { add("${it.title}: ${errorText(it.error!!)}.") }
-    report.estimate(report.discovered)?.let { add("${if (report.pages == 0) "These" else "All"} chapters would take about ${megabytes(it.first)} to ${megabytes(it.last)}.") }
+    add("${report.samples.size} tested: ${report.passed} read, ${report.failed} failed. The others are checked as they download.")
+    report.samples.filter { it.error != null }.forEach { add("${it.title.ifEmpty { it.url }}: ${errorText(it.error!!)}.") }
 }
 
 /** Why a chapter or page failed, as the end of a sentence. */

@@ -1,11 +1,9 @@
 package com.arvqa.novelreader.backup
 
 import android.app.Application
+import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineNovel
-import com.arvqa.novelreader.data.isFollowed
-import com.arvqa.novelreader.offline.ChapterLink
 import com.arvqa.novelreader.offline.FakeOfflineDao
-import com.arvqa.novelreader.offline.mergeChapters
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,18 +42,23 @@ class NovelBackupTest {
     }
 
     @Test
-    fun aNovelWithoutAnIndexTakesItsChaptersAlong() {
-        val chapter = "https://a.example/n/chapter-5"
-        val id = dao.insertNovel(saved.copy(indexUrl = chapter))
-        dao.insertChapters(mergeChapters(id, emptyList(), listOf(ChapterLink(chapter, "Five"), ChapterLink("https://a.example/n/chapter-6", "Six"))))
+    fun aNovelTakesItsChaptersAlong() {
+        fun chapter(n: Int) = "https://a.example/n/chapter-$n"
+        val id = dao.insertNovel(saved)
+        dao.insertChapters(listOf(5, 6).map { OfflineChapter(novelId = id, url = chapter(it), listOrder = it, title = "Chapter $it") })
         val json = JSONObject(savedNovels(dao).single().toString())
         val restored = FakeOfflineDao()
-        mergeNovel(restored, novelFrom(json), chaptersFrom(json))
-        assertTrue(restored.isFollowed(restored.novels.getValue(1)))
-        assertEquals(listOf("Five", "Six"), restored.rows.values.map { it.title })
-        // Again, or on a phone that has the novel with its index, it stays one novel.
-        mergeNovel(restored, novelFrom(json), chaptersFrom(json))
+        // Twice, it stays one novel.
+        repeat(2) { mergeNovel(restored, novelFrom(json), chaptersFrom(json)) }
+        assertEquals(listOf("Chapter 5", "Chapter 6"), restored.rows.values.map { it.title })
         assertEquals(1, restored.novels.size)
-        assertTrue(!savedNovels(FakeOfflineDao().apply { insertNovel(saved) }).single().has("chapters"))
+
+        // On a phone that has the novel from another chapter, the lists become one.
+        val other = FakeOfflineDao()
+        other.insertNovel(saved.copy(indexUrl = chapter(4)))
+        other.insertChapters(listOf(4, 6, 7).map { OfflineChapter(novelId = 1, url = chapter(it), listOrder = it, title = "Chapter $it") })
+        mergeNovel(other, novelFrom(json), chaptersFrom(json))
+        assertEquals(1, other.novels.size)
+        assertEquals((4..7).map(::chapter), other.rows.values.sortedBy { it.listOrder }.map { it.url })
     }
 }

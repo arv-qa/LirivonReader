@@ -2,13 +2,16 @@ package com.arvqa.novelreader.novels
 
 import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.ChapterProgress
-import com.arvqa.novelreader.data.ChapterState
+import com.arvqa.novelreader.data.OfflineChapter
+import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.data.OpenedPage
 import com.arvqa.novelreader.offline.FakeOfflineDao
 import com.arvqa.novelreader.offline.FakeSite
 import com.arvqa.novelreader.offline.FakeSite.Companion.SITE
 import com.arvqa.novelreader.offline.FakeSite.Companion.chapterUrl
 import com.arvqa.novelreader.offline.FakeSite.Companion.indexHtml
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,150 +22,164 @@ class ShelfTest {
     private val shelf = Shelf(dao, site.load) { it() }
     private val index = "$SITE/lantern"
 
-    private fun add(address: String = index, chapterUrl: String? = null) = shelf.add(address, chapterUrl = chapterUrl)
-
-    @Test
-    fun addingReadsTheTitleAndTheListButNoChapter() {
-        site.put(index, indexHtml(1..40))
-        assertEquals(Added.Novel(1, already = false, placed = true), add())
-        val novel = dao.novels.values.single()
-        assertEquals("The Lantern Archive", novel.title)
-        assertTrue(novel.onShelf)
-        assertNull(novel.placeUrl)
-        assertEquals((1..40).map(::chapterUrl), dao.rows.values.map { it.url })
-        assertTrue(dao.rows.values.all { it.state == ChapterState.Skipped })
-        assertEquals(listOf(index), site.loads)
-    }
-
-    @Test
-    fun theSameIndexAgainOpensTheNovelHere() {
-        site.put(index, indexHtml(1..5))
-        add()
-        assertEquals(Added.Novel(1, already = true, placed = true), add("http://NOVELS.example/lantern?utm_source=x"))
-        // The same chapters listed at another address are the same novel.
-        site.put("$SITE/lantern/toc", indexHtml(1..6))
-        assertEquals(Added.Novel(1, already = true, placed = true), add("$SITE/lantern/toc"))
-        assertEquals(1, dao.novels.size)
-        assertEquals(6, dao.rows.size)
-    }
-
-    @Test
-    fun aNovelOnlyCheckedForADownloadGoesOnTheShelfWhenAdded() {
-        site.put(index, indexHtml(1..5))
-        add()
-        dao.novels[1] = dao.novels.getValue(1).copy(onShelf = false)
-        assertEquals(Added.Novel(1, already = false, placed = true), add())
-        assertTrue(dao.novels.getValue(1).onShelf)
-    }
-
-    @Test
-    fun aChapterLeadsToItsIndexAndBecomesThePlace() {
-        site.chapter(chapterUrl(3), "Chapter 3", "<a href='/lantern/'>The Lantern Archive</a>")
-        site.put("$SITE/lantern/", indexHtml(1..5))
-        assertEquals(Added.Novel(1, already = false, placed = true), add(chapterUrl(3)))
-        assertEquals(chapterUrl(3), dao.novels.getValue(1).placeUrl)
-        assertEquals("$SITE/lantern/", dao.novels.getValue(1).indexUrl)
-    }
-
-    @Test
-    fun aChapterWithoutALinkToItsIndexStartsItsOwnListUntilTheIndexIsGiven() {
-        site.chapter(chapterUrl(3), "Chapter 3", "<a href='/lantern/chapter-4'>Next</a>")
-        assertEquals(Added.Novel(1, already = false, placed = true, followed = true), add(chapterUrl(3)))
-        assertEquals(chapterUrl(3), dao.novels.getValue(1).placeUrl)
-        assertEquals(chapterUrl(3), dao.novels.getValue(1).indexUrl)
-        assertEquals(listOf("Chapter 3"), dao.rows.values.map { it.title })
-        site.put(index, indexHtml(1..5))
-        assertEquals(Added.Novel(1, already = true, placed = true), add(chapterUrl = chapterUrl(3)))
-        assertEquals(1, dao.novels.size)
-        assertEquals(index, dao.novels.getValue(1).indexUrl)
-        assertEquals((1..5).map(::chapterUrl), urls())
-        assertEquals(chapterUrl(3), dao.novels.getValue(1).placeUrl)
-        assertEquals(false, (add(chapterUrl = "$SITE/other/chapter-1") as Added.Novel).placed)
-        assertEquals(chapterUrl(3), dao.novels.getValue(1).placeUrl)
-    }
-
-    private fun urls() = dao.rows.values.sortedBy { it.listOrder }.map { it.url }
+    private fun add(n: Int) = shelf.add(chapterUrl(n))
 
     private fun kind(n: Int) = pageKind(site.pages.getValue(chapterUrl(n)).html, chapterUrl(n)) as PageKind.Chapter
 
+    /** Opens chapter [n], as a tab reading novel [reading] does, and returns the novel it joined. */
+    private fun open(n: Int, reading: Long? = 1): Long? = shelf.novelOf(chapterUrl(n), kind(n), reading)?.id?.also { shelf.grow(chapterUrl(n), kind(n), it) }
+
+    private fun urls() = dao.rows.values.sortedBy { it.listOrder }.map { it.url }
+
+    private fun chapters(vararg numbers: Int) = numbers.map(::chapterUrl)
+
+    /** A novel from before lists were made of the chapters opened, with chapters [numbers] from its index. */
+    private fun indexed(numbers: IntRange) {
+        dao.add(OfflineNovel(title = "The Lantern Archive", siteDomain = "novels.example", indexUrl = index, updatedAt = 0, onShelf = true))
+        numbers.forEach { dao.add(OfflineChapter(novelId = 1, url = chapterUrl(it), listOrder = it, title = "Chapter $it")) }
+    }
+
     @Test
-    fun aChapterWhoseIndexHasNoListStartsItsOwnList() {
-        site.chapter(chapterUrl(3), "Chapter 3", "<a href='/lantern'>The Lantern Archive</a>")
-        site.put(index, "<html><title>Lantern</title><body>Chapters are drawn with script</body></html>")
-        assertEquals(true, (add(chapterUrl(3)) as Added.Novel).followed)
-        // An index that may load later is not given up on.
-        site.chapter("$SITE/salt/chapter-1", "Chapter 1", "<a href='/salt'>Salt Road</a>")
-        site.put("$SITE/salt", "", status = 503)
-        assertTrue(add("$SITE/salt/chapter-1") is Added.Failed)
+    fun aNovelStartsWithTheChapterItIsAddedFrom() {
+        site.linked(1..9)
+        assertEquals(Added.Novel(1, already = false), add(3))
+        val novel = dao.novels.getValue(1)
+        assertTrue(novel.onShelf)
+        assertEquals(chapterUrl(3), novel.placeUrl)
+        assertEquals(chapters(3), urls())
+        // Its index isn't read, nor any other chapter.
+        assertEquals(chapters(3), site.loads)
+        assertEquals(Added.Novel(1, already = true), shelf.add("http://NOVELS.example/lantern/chapter-3?utm_source=x"))
         assertEquals(1, dao.novels.size)
     }
 
     @Test
-    fun theListGrowsAtBothEndsAsChaptersAreRead() {
+    fun theChaptersOpenedBeforeAreListedToo() {
         site.linked(1..9)
-        add(chapterUrl(5))
-        assertTrue(shelf.grow(chapterUrl(6), kind(6), 1))
-        assertTrue(shelf.grow(chapterUrl(4), kind(4), 1))
-        assertTrue(shelf.grow(chapterUrl(7), kind(7), null))
-        assertEquals((4..7).map(::chapterUrl), urls())
-        // Not twice, and not a chapter further away.
-        assertEquals(false, shelf.grow(chapterUrl(7), kind(7), 1))
-        assertEquals(false, shelf.grow(chapterUrl(9), kind(9), 1))
-        assertEquals(2, shelf.find(chapterUrl(5))!!.number)
-        assertTrue(shelf.atEnd(chapterUrl(7)) && shelf.atEnd(chapterUrl(4)) && !shelf.atEnd(chapterUrl(5)))
+        dao.openedPages += OpenedPage(chapterUrl(5) + "?utm_source=x", "Chapter 5: Low Tide | The Lantern Archive", 30)
+        dao.openedPages += OpenedPage(chapterUrl(2), null, 10)
+        dao.openedPages += OpenedPage(chapterUrl(5), "Chapter 5", 20)
+        dao.openedPages += OpenedPage(chapterUrl(5) + "/2", "Chapter 5: Low Tide", 40)
+        for (other in listOf(index, "$SITE/", "$SITE/lantern/reviews", "$SITE/salt/chapter-4", "https://other.example/lantern/chapter-4")) dao.openedPages += OpenedPage(other, "Lantern", 50)
+        add(3)
+        assertEquals(chapters(2, 3, 5), urls())
+        assertEquals("Chapter 5", dao.chapter(chapterUrl(5))!!.title)
     }
 
     @Test
-    fun aNovelWithAnIndexGrowsOnlyWhenAsked() {
-        site.linked(1..6)
-        site.put(index, indexHtml(1..5))
-        add()
-        assertEquals(false, shelf.grow(chapterUrl(6), kind(6), 1, onlyFollowed = true))
-        assertTrue(shelf.grow(chapterUrl(6), kind(6), 1))
-        // The index read again keeps it last, and goes on from it.
-        site.linked(1..8)
-        assertEquals(2, shelf.refresh(1))
-        assertEquals((1..8).map(::chapterUrl), urls())
-    }
-
-    @Test
-    fun checkingForNewFollowsNextAFewChaptersAtATime() {
-        site.linked(1..14)
-        add(chapterUrl(1))
-        assertEquals(MAX_NEW_CHAPTERS, shelf.refresh(1))
-        assertEquals(3, shelf.refresh(1))
-        assertEquals(0, shelf.refresh(1))
-        assertEquals((1..14).map(::chapterUrl), urls())
-        assertTrue(dao.rows.values.all { it.state == ChapterState.Skipped })
-        site.put(chapterUrl(14), "", status = 500)
-        assertNull(shelf.refresh(1))
-    }
-
-    @Test
-    fun followingPassesOverTheFurtherPagesOfAChapter() {
-        site.chapter(chapterUrl(1), "Chapter 1", "<a href='/lantern/chapter-1/2'>Next</a>")
-        site.chapter(chapterUrl(1) + "/2", "Chapter 1", "<a href='/lantern/chapter-2'>Next</a>")
-        site.chapter(chapterUrl(2), "Chapter 2", "<a href='/lantern/chapter-1/2'>Previous</a>")
-        add(chapterUrl(1))
-        assertEquals(false, shelf.grow(chapterUrl(1) + "/2", pageKind(site.pages.getValue(chapterUrl(1) + "/2").html, chapterUrl(1) + "/2") as PageKind.Chapter, 1))
-        assertTrue(shelf.grow(chapterUrl(2), kind(2), 1))
-        dao.deleteChapter(2)
-        assertEquals(1, shelf.refresh(1))
-        assertEquals(listOf(chapterUrl(1), chapterUrl(2)), urls())
-    }
-
-    @Test
-    fun pagesThatCantBeReadSayWhy() {
-        assertTrue((add("$SITE/gone") as Added.Failed).reason.contains("doesn't exist"))
-        site.put("$SITE/about", "<html><title>About</title><body>Hello</body></html>")
-        assertTrue((add("$SITE/about") as Added.Failed).reason.contains("No chapter list"))
+    fun aPageThatIsNotAChapterAddsNothing() {
+        site.put(index, indexHtml(1..40))
+        assertEquals(Added.NotAChapter, shelf.add(index))
+        assertTrue((shelf.add("$SITE/gone") as Added.Failed).reason.contains("doesn't exist"))
         assertTrue(dao.novels.isEmpty())
     }
 
     @Test
+    fun chaptersStayInOrderHoweverTheyAreOpened() {
+        site.linked(1..40)
+        add(20)
+        for (n in listOf(21, 35, 3, 34, 4, 22, 1)) assertEquals(1L, open(n))
+        assertEquals(chapters(1, 3, 4, 20, 21, 22, 34, 35), urls())
+        // Again, it stays where it is.
+        assertFalse(shelf.grow(chapterUrl(3), kind(3), 1))
+        assertEquals(2, shelf.find(chapterUrl(3))!!.number)
+    }
+
+    @Test
+    fun chaptersWithoutNumbersGoBesideTheOnesTheyLinkTo() {
+        fun page(name: String, prev: String?, next: String?) = PageKind.Chapter("Lantern", name, prev?.let { "$SITE/lantern/$it" }, next?.let { "$SITE/lantern/$it" })
+        dao.add(OfflineNovel(title = "Lantern", siteDomain = "novels.example", indexUrl = "$SITE/lantern/b", updatedAt = 0, onShelf = true))
+        shelf.grow("$SITE/lantern/b", page("The Ferryman", "a", "c"), 1)
+        shelf.grow("$SITE/lantern/d", page("Low Tide", "c", null), 1)
+        shelf.grow("$SITE/lantern/a", page("Prologue", null, "b"), 1)
+        shelf.grow("$SITE/lantern/c", page("Salt", "b", "d"), 1)
+        assertEquals("abcd".map { "$SITE/lantern/$it" }, urls())
+    }
+
+    @Test
+    fun aChapterJoinsItsOwnNovelOnly() {
+        site.linked(1..9)
+        add(1)
+        assertEquals(1L, open(7, reading = null))
+        site.chapter("$SITE/salt/chapter-2", "Chapter 2")
+        assertEquals(Added.Novel(2, already = false), shelf.add("$SITE/salt/chapter-2"))
+        assertEquals(1L, open(8, reading = 2))
+        site.chapter("$SITE/ashes/chapter-9", "Chapter 9")
+        assertNull(shelf.novelOf("$SITE/ashes/chapter-9", pageKind(site.pages.getValue("$SITE/ashes/chapter-9").html, "$SITE/ashes/chapter-9") as PageKind.Chapter, 1))
+    }
+
+    @Test
+    fun aFurtherPageOfAChapterIsNotListed() {
+        val second = chapterUrl(1) + "/2"
+        site.chapter(chapterUrl(1), "Chapter 1", "<a href='/lantern/chapter-1/2'>Next</a>")
+        site.chapter(second, "Chapter 1", "<a href='/lantern/chapter-2'>Next</a>")
+        site.chapter(chapterUrl(2), "Chapter 2", "<a href='/lantern/chapter-1/2'>Previous</a>")
+        add(1)
+        val page = pageKind(site.pages.getValue(second).html, second) as PageKind.Chapter
+        assertEquals(1L, shelf.novelOf(second, page, 1)?.id)
+        assertFalse(shelf.grow(second, page, 1))
+        assertEquals(second, shelf.beside(chapterUrl(1), kind(1)).second)
+        assertEquals(true, shelf.hasNext(1))
+        open(2)
+        assertEquals(chapters(1, 2), urls())
+    }
+
+    @Test
+    fun nextFollowsThePageAcrossAGapInTheList() {
+        site.linked(1..9)
+        add(3)
+        open(9)
+        assertTrue(shelf.leadsOn(chapterUrl(3)))
+        assertEquals(chapterUrl(2) to chapterUrl(4), shelf.beside(chapterUrl(3), kind(3)))
+        // Without a link on the page, Next doesn't jump to chapter 9 either.
+        assertEquals(null to null, shelf.beside(chapterUrl(3), null))
+        open(4)
+        assertEquals(chapterUrl(4), shelf.beside(chapterUrl(3), null).second)
+    }
+
+    @Test
+    fun aNovelWithAListFromItsIndexKeepsItAndGrows() {
+        indexed(1..5)
+        site.linked(1..8)
+        assertFalse(shelf.leadsOn(chapterUrl(3)))
+        assertEquals(chapterUrl(4) to chapterUrl(6), shelf.beside(chapterUrl(5), kind(5)))
+        assertEquals(1L, open(6, reading = null))
+        assertEquals(chapters(1, 2, 3, 4, 5, 6), urls())
+        assertEquals(Added.Novel(1, already = true), shelf.add(index))
+        assertEquals(Added.Novel(1, already = true), add(7))
+        assertEquals(chapters(1, 2, 3, 4, 5, 6, 7), urls())
+        assertEquals(1, dao.novels.size)
+    }
+
+    @Test
+    fun aNovelFromAnOldBackupTakesTheFirstChapterOpenedInIt() {
+        dao.add(OfflineNovel(title = "Lantern", siteDomain = "novels.example", indexUrl = index, updatedAt = 0, onShelf = true))
+        site.linked(1..5)
+        assertNull(open(3, reading = null))
+        assertEquals(1L, open(3))
+        assertEquals(chapters(3), urls())
+    }
+
+    @Test
+    fun checkingForNewTellsButListsNothing() {
+        site.linked(1..5)
+        add(4)
+        assertEquals(true, shelf.hasNext(1))
+        open(5)
+        assertEquals(false, shelf.hasNext(1))
+        assertEquals(chapters(4, 5), urls())
+        // The last chapter's Next leads to a page without a chapter.
+        site.chapter(chapterUrl(5), "Chapter 5", "<a href='/lantern/chapter-6'>Next</a>")
+        site.put(chapterUrl(6), "<html><body><h1>Coming soon</h1></body></html>")
+        assertEquals(false, shelf.hasNext(1))
+        site.put(chapterUrl(6), "", status = 500)
+        assertNull(shelf.hasNext(1))
+        assertNull(shelf.refreshing)
+    }
+
+    @Test
     fun onlyAListedChapterMovesThePlace() {
-        site.put(index, indexHtml(1..5))
-        add()
+        indexed(1..5)
         shelf.savePlace(chapterUrl(2) + "?utm_source=x#top", "Two", BrowseMode.Clean, "The lanterns thinned", 0.34f, now = 9)
         val placed = dao.novels.getValue(1)
         assertEquals(chapterUrl(2), placed.placeUrl)
@@ -175,8 +192,7 @@ class ShelfTest {
 
     @Test
     fun aPageSetAsThePlaceByHandKeepsIt() {
-        site.put(index, indexHtml(1..5))
-        add()
+        indexed(1..5)
         dao.setPlace(1, "$SITE/lantern/extra", "Extra", "Normal", null, 0f, 1)
         assertEquals(0, shelf.find("$SITE/lantern/extra")!!.number)
         shelf.savePlace("$SITE/lantern/extra", "Extra", BrowseMode.Normal, null, 0.5f)
@@ -184,27 +200,12 @@ class ShelfTest {
     }
 
     @Test
-    fun refreshAddsNewChaptersAndKeepsSavedOnes() {
-        site.put(index, indexHtml(1..5))
-        add()
-        dao.rows[1] = dao.rows.getValue(1).copy(state = ChapterState.Verified, sha256 = "x")
-        site.put(index, indexHtml(1..7))
-        assertEquals(2, shelf.refresh(1))
-        assertEquals(7, dao.rows.size)
-        assertEquals("x", dao.rows.getValue(1).sha256)
-        assertEquals(7, shelf.find(chapterUrl(7))!!.number)
-        site.put(index, "", status = 500)
-        assertNull(shelf.refresh(1))
-        assertEquals(7, dao.rows.size)
-    }
-
-    @Test
     fun aNovelFromBeforeVersion7TakesItsReaderPlaceAndStatus() {
-        site.put(index, indexHtml(1..5))
+        indexed(1..5)
         dao.progress += ChapterProgress(chapterUrl(2), "novels.example", "Site", "Chapter 2", 4, 0.2f, 10)
         dao.progress += ChapterProgress(chapterUrl(4), "novels.example", "Site", "Chapter 4", 4, 0.6f, 20)
         dao.statuses["novels.example" to "Site"] = "OnHold"
-        add()
+        dao.adoptProgress()
         val novel = dao.novels.getValue(1)
         assertEquals(chapterUrl(4), novel.placeUrl)
         assertEquals("Reader", novel.placeMode)
@@ -214,13 +215,5 @@ class ShelfTest {
         dao.setPlace(1, chapterUrl(5), null, "Clean", null, 0f, 30)
         dao.adoptProgress()
         assertEquals(chapterUrl(5), dao.novels.getValue(1).placeUrl)
-    }
-
-    @Test
-    fun anIndexPageIsKnownByItsChapters() {
-        site.put(index, indexHtml(1..5))
-        add()
-        assertEquals(1L, shelf.ownerOf((3..8).map(::chapterUrl).take(4))?.id)
-        assertNull(shelf.ownerOf((5..12).map(::chapterUrl)))
     }
 }

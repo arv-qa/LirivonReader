@@ -106,7 +106,7 @@ class ShelfActions(
     val onNovel: (Long) -> Unit,
     /** Goes on reading a novel where the reader stopped. */
     val onContinue: (ShelfItem) -> Unit,
-    /** Adds a novel; one read before [item] had an index gives its title and place. */
+    /** Adds a novel; one that was only read, [item], from its last chapter. */
     val onAdd: (item: ShelfItem?) -> Unit,
     /** Opens a web page. */
     val onOpen: (url: String) -> Unit,
@@ -114,9 +114,9 @@ class ShelfActions(
     val onRead: (url: String) -> Unit,
     /** Offers to open a page in a new tab, in Reader Mode when [read]. */
     val onMore: (url: String, read: Boolean) -> Unit,
-    /** Removes a novel that has an index. */
+    /** Removes an added novel. */
     val onRemove: (Long) -> Unit,
-    /** Opens the download of the novel with the index at this address. */
+    /** Opens the download of the novel at this address. */
     val onDownload: (indexUrl: String) -> Unit,
     /** Deletes the single chapters saved in Reader Mode at these addresses. */
     val onRemoveOffline: (urls: List<String>) -> Unit,
@@ -313,7 +313,7 @@ private fun NovelsList(
         if (all != null && items.isEmpty()) {
             item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                 if (everything && incognito) AboutIncognito(onAdd = { actions.onAdd(null) }) else Empty(
-                    if (everything) "Tap + to add a novel by its index, the page that lists its chapters. In Chrome, open that page and tap Share, then Lirivon."
+                    if (everything) "Tap + to add a novel by the address of any of its chapters. In Chrome, open a chapter and tap Share, then Lirivon."
                     else "No novels match.",
                 )
             }
@@ -322,10 +322,10 @@ private fun NovelsList(
             val onClick = { if (selected != null) toggle(item) else item.counts?.let { actions.onNovel(it.novel.id) } ?: actions.onContinue(item) }
             val picked = selected?.contains(item.key)
             if (settings.novelsAsGrid) {
-                NovelCell(item, onClick, onSelect = { toggle(item) }, picked, onFindIndex = { actions.onAdd(item) })
+                NovelCell(item, onClick, onSelect = { toggle(item) }, picked, onAdd = { actions.onAdd(item) })
             } else {
                 NovelRow(item, listOf(item.site, item.line), onClick, onSelect = { toggle(item) }, picked) {
-                    if (item.counts == null) OutlinedButton(onClick = { actions.onAdd(item) }) { Text("Find index") }
+                    if (item.counts == null) OutlinedButton(onClick = { actions.onAdd(item) }) { Text("Add novel") }
                 }
             }
         }
@@ -335,7 +335,7 @@ private fun NovelsList(
 /** A novel in the grid. Pressing and holding it selects it. [picked] is null unless novels are being selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NovelCell(item: ShelfItem, onClick: () -> Unit, onSelect: () -> Unit, picked: Boolean?, onFindIndex: () -> Unit) {
+private fun NovelCell(item: ShelfItem, onClick: () -> Unit, onSelect: () -> Unit, picked: Boolean?, onAdd: () -> Unit) {
     Column(Modifier.combinedClickable(onLongClick = onSelect, onClick = onClick)) {
         Box {
             NovelTile(item.title, Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE), MaterialTheme.typography.displayMedium)
@@ -346,7 +346,7 @@ private fun NovelCell(item: ShelfItem, onClick: () -> Unit, onSelect: () -> Unit
         Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(item.line, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (item.counts == null && picked == null) {
-            TextButton(onClick = onFindIndex, contentPadding = PaddingValues(0.dp)) { Text("Find index") }
+            TextButton(onClick = onAdd, contentPadding = PaddingValues(0.dp)) { Text("Add novel") }
         }
     }
 }

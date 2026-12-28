@@ -264,7 +264,7 @@ class DownloaderTest {
         assertEquals(listOf(chapterUrl(2), chapterUrl(3)), site.loads)
     }
 
-    /** A novel without an index, added from chapter [n], with that chapter chosen for download. */
+    /** A novel added from chapter [n], with that chapter chosen for download. */
     private fun followed(n: Int): Long {
         val novel = dao.add(OfflineNovel(title = "The Lantern Archive", siteDomain = "novels.example", indexUrl = chapterUrl(n), intent = DownloadIntent.Running, updatedAt = 0))
         dao.add(OfflineChapter(novelId = novel.id, url = chapterUrl(n), listOrder = 0, title = "Chapter $n", state = ChapterState.Pending))
@@ -274,7 +274,7 @@ class DownloaderTest {
     private fun listedUrls() = dao.chapters().sortedBy { it.listOrder }.map { it.url }
 
     @Test
-    fun withoutAnIndexNextIsFollowedToTheEndThenPreviousToTheStart() {
+    fun nextIsFollowedToTheEndThenPreviousToTheStart() {
         site.linked(1..300)
         val id = followed(120)
         downloader().run(id)
@@ -283,6 +283,28 @@ class DownloaderTest {
         assertEquals(mapOf(ChapterState.Verified to 300), states())
         assertEquals("Chapter 7", row(7).title)
         assertEquals(DownloadIntent.None, dao.novel(id)!!.intent)
+    }
+
+    @Test
+    fun gapsBetweenTheChaptersOpenedAreFilled() {
+        site.linked(1..12)
+        val id = followed(3)
+        for (n in listOf(4, 9)) dao.add(OfflineChapter(novelId = id, url = chapterUrl(n), listOrder = n, title = "Chapter $n", state = ChapterState.Pending))
+        downloader().run(id)
+        assertEquals(listOf(3, 4, 9, 5, 6, 7, 8, 10, 11, 12, 2, 1).map(::chapterUrl), site.loads)
+        assertEquals((1..12).map(::chapterUrl), listedUrls())
+        assertEquals(mapOf(ChapterState.Verified to 12), states())
+    }
+
+    @Test
+    fun aChapterMovedDownTheListWhileItLoadsStaysThere() {
+        site.linked(1..2)
+        val id = followed(2)
+        val load = site.load
+        val reading = ChapterFetcher({ url -> load(url).also { if (dao.chapter(chapterUrl(1)) == null) dao.listChapter(id, chapterUrl(1), "Chapter 1") } }) { null }
+        Downloader(dao, files, reading, { free }, { sleeps += it }, { ++clock }).run(id)
+        assertEquals(listOf(chapterUrl(1), chapterUrl(2)), listedUrls())
+        assertEquals(1, row(2).listOrder)
     }
 
     @Test

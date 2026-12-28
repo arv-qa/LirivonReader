@@ -3,36 +3,33 @@ package com.arvqa.novelreader.novels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.arvqa.novelreader.books.linkIn
 import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.Discovery
-import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.data.isFollowed
-import com.arvqa.novelreader.data.isWebUrl
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.offline.ChapterError
-import com.arvqa.novelreader.offline.ChapterIndex
-import com.arvqa.novelreader.offline.MIN_CHAPTERS
 import com.arvqa.novelreader.offline.Page
-import com.arvqa.novelreader.offline.discover
+import com.arvqa.novelreader.offline.beside
 import com.arvqa.novelreader.offline.errorText
 import com.arvqa.novelreader.offline.hostOf
 import com.arvqa.novelreader.offline.isContinuation
+import com.arvqa.novelreader.offline.listChapter
 import com.arvqa.novelreader.offline.mayFollow
-import com.arvqa.novelreader.offline.mergeChapters
+import com.arvqa.novelreader.offline.novelPart
+import com.arvqa.novelreader.offline.numberIn
 import com.arvqa.novelreader.offline.problemOf
 import com.arvqa.novelreader.offline.sameNovel
 
 /** What came of adding a novel. */
 sealed interface Added {
-    /**
-     * The novel is on the shelf; [already] says it was before. [placed] is false when the chapter it was added from
-     * isn't in its list. [followed] says that no list was found, so it grows from that chapter instead.
-     */
-    data class Novel(val id: Long, val already: Boolean, val placed: Boolean, val followed: Boolean = false) : Added
+    /** The novel is on the shelf; [already] says it was before. */
+    data class Novel(val id: Long, val already: Boolean) : Added
+
+    /** The page isn't a chapter, which is what a novel is added from. */
+    data object NotAChapter : Added
 
     data class Failed(val reason: String) : Added
 }
@@ -41,184 +38,128 @@ sealed interface Added {
 class Listed(val novel: OfflineNovel, val number: Int, val title: String?)
 
 /**
- * The novels on the Web Novels shelf, in the tables of the offline library: each is an index
- * page with its list of chapters, and where the reader stopped. [load] renders a page out of
+ * The novels on the Web Novels shelf, in the tables of the offline library: each is the list of
+ * the chapters opened or downloaded so far, and where the reader stopped. [load] renders a page out of
  * sight, and [transaction] runs database work as one step. Everything here reads the database
  * or the network on the calling thread, so call it off the main thread.
  */
 class Shelf(private val dao: OfflineDao, private val load: (String) -> Page, private val transaction: (() -> Unit) -> Unit) {
 
-    /** The novel whose list is being read again, or null. */
+    /** The novel being checked for a new chapter, or null. */
     var refreshing by mutableStateOf<Long?>(null)
         private set
 
     /**
-     * Adds the novel whose index is at [address], reading its title and chapter list and no
-     * chapter. An address of a chapter leads to the index its page links to. [page] is the page
-     * at [address] when it is open already. [chapterUrl] is the chapter the reader is in, which
-     * becomes their place when the list has it. A novel on the shelf already is not added twice.
-     * When no list can be found from a chapter, that chapter starts one, which [grow] and downloads add to.
+     * Adds the novel of the chapter at [address], which becomes the reader's place. Its list is
+     * that chapter and the ones of the novel opened before; [grow] and downloads add to it.
+     * [page] is the page at [address] when it is open already. A novel on the shelf already is not added twice.
      */
-    fun add(address: String, page: Page? = null, chapterUrl: String? = null, now: Long = System.currentTimeMillis()): Added {
+    fun add(address: String, page: Page? = null, now: Long = System.currentTimeMillis()): Added {
         val key = normalizeUrl(address)
-        // Listed already, by its index or one of its chapters.
-        (dao.novelAt(key) ?: dao.novelWith(key))?.takeIf { dao.chapterUrls(it.id).isNotEmpty() }?.let { return shelve(it, chapterUrl) }
+        (dao.novelAt(key) ?: dao.novelWith(key))?.takeIf { dao.chapterUrls(it.id).isNotEmpty() }?.let { return shelve(it, key) }
 
         val first = page ?: load(address)
         problemOf(first, first.url)?.let { return Added.Failed(problemText(it)) }
-        var index = normalizeUrl(first.url)
-        var place = chapterUrl
-        var known: Page? = first
-        val kind = pageKind(first.html, first.url)
-        if (kind is PageKind.Chapter) {
-            place = place ?: first.url
-            index = kind.index ?: return follow(first.url, kind, now)
-            known = null
-            dao.novelAt(index)?.takeIf { dao.chapterUrls(it.id).isNotEmpty() }?.let { return shelve(it, place) }
+        val kind = pageKind(first.html, first.url) as? PageKind.Chapter ?: return Added.NotAChapter
+        val url = normalizeUrl(first.url)
+        novelOf(url, kind, null)?.let {
+            grow(url, kind, it.id)
+            return shelve(it, url)
         }
-        var title = known?.let { novelTitle(it.html) }
-        val found = discover(index, { url ->
-            val open = known
-            val loaded = if (open != null && normalizeUrl(url) == index) open else load(url)
-            if (title == null) title = novelTitle(loaded.html)
-            loaded
-        })
-        // An address that isn't the index after all. Other problems may pass, or need the reader.
-        val noIndex = kind is PageKind.Chapter && (found.problem == ChapterError.NotFound || found.problem == ChapterError.OffSite)
-        if (!noIndex) found.problem?.let { return Added.Failed(problemText(it)) }
-        val onSite = found.chapters.filter { !it.offSite }
-        SessionLog.log("Add a novel: ${onSite.size} chapters on ${found.pages} pages, stopped by ${found.stop}")
-        if (onSite.isEmpty()) {
-            return if (kind is PageKind.Chapter) follow(first.url, kind, now)
-            else Added.Failed(
-                "No chapter list was found on this page. Use the address of the page that lists the novel's chapters, " +
-                    "or of its first chapter to build the list from there.",
-            )
-        }
-        // The same novel by another address: its chapters are listed already.
-        val owners = onSite.mapNotNull { dao.chapter(it.url)?.novelId }
-        val owner = owners.groupingBy { it }.eachCount().maxByOrNull { it.value }?.takeIf { it.value * 2 > onSite.size }?.key
-        // A novel whose list was built from its chapters now gets its index.
-        val followed = if (owner != null || dao.novelAt(index) != null) null else owners.distinct().firstOrNull { id -> dao.novel(id)?.let(dao::isFollowed) == true }
-        var id = 0L
-        transaction {
-            (owner?.takeIf { dao.novelAt(index) == null && dao.novel(it)?.let(dao::isFollowed) == true } ?: followed)?.let { dao.setIndex(it, index) }
-            id = owner ?: followed ?: dao.novelAt(index)?.id
-                ?: dao.insertNovel(OfflineNovel(title = title?.ifBlank { null }, siteDomain = hostOf(index).orEmpty(), indexUrl = index, updatedAt = now))
-            merge(id, mergeChapters(id, dao.chaptersOf(id), found.chapters))
-        }
-        return shelve(checkNotNull(dao.novel(id)), place)
-    }
-
-    /** Puts the novel of the chapter [page] at [url] on the shelf with that chapter as its whole list so far. */
-    private fun follow(url: String, page: PageKind.Chapter, now: Long): Added {
-        val key = normalizeUrl(url)
         // The chapter may be listed by a novel that isn't on the shelf.
-        var id = dao.chapter(key)?.novelId ?: 0L
+        var id = dao.chapter(url)?.novelId ?: 0L
         if (id == 0L) {
             transaction {
-                id = dao.novelAt(key)?.id
-                    ?: dao.insertNovel(OfflineNovel(title = page.title.ifBlank { null }, siteDomain = hostOf(key).orEmpty(), indexUrl = key, updatedAt = now))
-                dao.insertChapters(listOf(OfflineChapter(novelId = id, url = key, listOrder = 0, title = page.name)))
+                id = dao.novelAt(url)?.id
+                    ?: dao.insertNovel(OfflineNovel(title = kind.title.ifBlank { null }, siteDomain = hostOf(url).orEmpty(), indexUrl = url, updatedAt = now))
+                dao.listChapter(id, url, kind.name)
+                openedBefore(url).forEach { (opened, name) -> dao.listChapter(id, opened, name) }
             }
         }
-        SessionLog.log("Add a novel: no chapter list found, so it starts from this chapter")
-        val novel = checkNotNull(dao.novel(id))
-        return (shelve(novel, key) as Added.Novel).copy(followed = dao.isFollowed(novel))
+        SessionLog.log("Add a novel: ${dao.chapterUrls(id).size} chapters opened so far")
+        return shelve(checkNotNull(dao.novel(id)), url)
     }
 
-    private fun merge(id: Long, rows: List<OfflineChapter>) {
-        val (new, known) = rows.partition { it.id == 0L }
-        dao.insertChapters(new)
-        dao.updateChapters(known)
+    /** The other chapters of the novel of the chapter at [url] that the reader has opened, with their names, the first opened first. */
+    private fun openedBefore(url: String): List<Pair<String, String>> {
+        val novel = novelPart(url) ?: return emptyList()
+        return dao.openedPages().sortedBy { it.at }
+            .map { normalizeUrl(it.url) to chapterName(it.title.orEmpty()) }
+            .filter { (opened, name) -> novelPart(opened) == novel && numberIn(name, opened) != null }
+            // A page can be there with and without a name.
+            .sortedBy { (_, name) -> name.isEmpty() }.distinctBy { it.first }
     }
 
-    private fun shelve(novel: OfflineNovel, chapterUrl: String?): Added {
+    /** Puts [novel] on the shelf, with the chapter at [url] as the reader's place when its list has it. */
+    private fun shelve(novel: OfflineNovel, url: String): Added {
         dao.shelve(novel.id)
-        val chapter = chapterUrl?.let { url -> dao.chapter(normalizeUrl(url))?.takeIf { it.novelId == novel.id } }
+        val chapter = dao.chapter(url)?.takeIf { it.novelId == novel.id }
         dao.adoptProgress()
         if (chapter != null && dao.novel(novel.id)?.placeUrl != chapter.url) {
             dao.setPlace(novel.id, chapter.url, chapter.title, BrowseMode.Normal.name, null, 0f, System.currentTimeMillis())
         }
-        return Added.Novel(novel.id, already = novel.onShelf, placed = chapterUrl == null || chapter != null)
+        return Added.Novel(novel.id, already = novel.onShelf)
     }
 
     /**
-     * Adds the chapter [page] at [url], open in the reader, to the list whose end it comes right after or
-     * whose start it comes right before. [reading] is the novel being read. With [onlyFollowed],
-     * a novel that has an index is left alone. Returns whether it did.
+     * The shelved novel that the chapter [page] at [url] belongs to, listed or not, or null: one that lists
+     * it or a chapter beside it, or whose chapters have addresses like its own. [reading] is the novel being read, which goes first.
      */
-    fun grow(url: String, page: PageKind.Chapter, reading: Long?, onlyFollowed: Boolean = false): Boolean {
+    fun novelOf(url: String, page: PageKind.Chapter, reading: Long?): OfflineNovel? {
         val key = normalizeUrl(url)
-        val id = page.near.firstNotNullOfOrNull(dao::chapter)?.novelId ?: reading ?: return false
-        val novel = dao.novel(id)?.takeIf { it.onShelf } ?: return false
-        if (dao.chapter(key) != null || onlyFollowed && !dao.isFollowed(novel)) return false
-        val rows = listed(id)
-        val first = rows.firstOrNull() ?: return false
-        val last = rows.last()
-        // Previous can lead to the last page of a chapter split over pages.
-        val after = page.prev != null && (page.prev == last.url || isContinuation(last.url, page.prev) { false })
-        val beside = if (after) last else if (page.next == first.url) first else return false
-        if (isContinuation(beside.url, key) { false } || !mayFollow(beside.url, key) || !sameNovel(key, page.name, beside.title)) return false
-        dao.insertChapters(listOf(OfflineChapter(novelId = id, url = key, listOrder = beside.listOrder + if (after) 1 else -1, title = page.name)))
-        return true
+        dao.novelWith(key)?.let { return it }
+        val near = listOfNotNull(page.prev, page.next).mapNotNull(dao::chapter)
+            .find { mayFollow(it.url, key) && sameNovel(key, page.name, it.title) }
+        near?.let { dao.novel(it.novelId) }?.takeIf { it.onShelf }?.let { return it }
+        val part = novelPart(key)
+        return dao.shelved().sortedByDescending { it.id == reading }.find { novel ->
+            val first = dao.next(novel.id, Int.MIN_VALUE)
+            // A novel from an old backup has no chapters yet, only its address.
+            if (first == null) novel.id == reading && hostOf(novel.indexUrl) == hostOf(key)
+            else part != null && novelPart(first) == part || novel.placeUrl?.let { at -> isContinuation(at, key) { false } } == true
+        }
     }
 
-    /** Whether the chapter at [url] is the first or the last of its novel's list. */
-    fun atEnd(url: String): Boolean {
+    /** Adds the chapter [page] at [url], open in the reader, to the list of novel [id] in its order. */
+    fun grow(url: String, page: PageKind.Chapter, id: Long): Boolean = dao.listChapter(id, normalizeUrl(url), page.name, page.prev, page.next)
+
+    /** Whether the page of the chapter at [url] may lead on where the list doesn't: at either end, or anywhere in a list of the chapters opened. */
+    fun leadsOn(url: String): Boolean {
         val row = dao.chapter(normalizeUrl(url)) ?: return false
-        return dao.previous(row.novelId, row.listOrder) == null || dao.next(row.novelId, row.listOrder) == null
+        return dao.novel(row.novelId)?.let(dao::isFollowed) == true ||
+            dao.previous(row.novelId, row.listOrder) == null || dao.next(row.novelId, row.listOrder) == null
     }
 
-    private fun listed(id: Long) = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
+    /** Where Previous and Next lead from the listed chapter at [url], which shows [page], or null when it couldn't be read. */
+    fun beside(url: String, page: PageKind.Chapter?): Pair<String?, String?> {
+        val row = dao.chapter(normalizeUrl(url)) ?: return null to null
+        return dao.beside(row, forward = false, page?.prev) to dao.beside(row, forward = true, page?.next)
+    }
 
     /**
-     * Follows Next from the novel's last chapter, for at most [MAX_NEW_CHAPTERS] chapters the list
-     * lacks. Returns how many it added, or null when the last chapter couldn't be read.
+     * Whether novel [id] has a chapter after the last one listed, or null when that couldn't be found
+     * out. It isn't listed until the reader opens it.
      */
-    private fun followNext(id: Long): Int? {
-        var end = listed(id).lastOrNull() ?: return null
-        var page = load(end.url)
-        if (problemOf(page, end.url) != null) return null
-        var kind = pageKind(page.html, page.url) as? PageKind.Chapter ?: return null
-        var added = 0
-        val visited = hashSetOf(end.url)
-        while (added < MAX_NEW_CHAPTERS && visited.size < MAX_FOLLOWED_PAGES) {
-            val next = kind.next ?: break
-            if (dao.chapter(next) != null || !visited.add(next)) break
-            val part = isContinuation(end.url, next) { false }
-            if (!part && !mayFollow(end.url, next)) break
-            page = load(next)
-            if (problemOf(page, next) != null) break
-            kind = pageKind(page.html, page.url) as? PageKind.Chapter ?: break
-            if (part) continue
-            if (dao.chapter(normalizeUrl(page.url)) != null || !sameNovel(next, kind.name, end.title)) break
-            dao.insertChapters(listOf(OfflineChapter(novelId = id, url = next, listOrder = end.listOrder + 1, title = kind.name)))
-            end = dao.chapter(next) ?: break
-            added++
-        }
-        return added
-    }
-
-    /** Reads the novel's chapter list again, or without an index follows Next from its last chapter. Returns how many chapters are new, or null when the list couldn't be read. */
-    fun refresh(id: Long): Int? {
-        val novel = dao.novel(id) ?: return null
+    fun hasNext(id: Long): Boolean? {
+        val last = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }.maxByOrNull { it.listOrder } ?: return null
         refreshing = id
         try {
-            if (dao.isFollowed(novel)) return followNext(id).also { SessionLog.log("Check for new chapters: ${it ?: "none could be read"} by following Next") }
-            val found = discover(novel.indexUrl, load)
-            if (found.problem != null || found.chapters.none { !it.offSite }) return null
-            var added = 0
-            transaction {
-                val before = dao.chaptersOf(id)
-                val rows = mergeChapters(id, before, found.chapters)
-                added = rows.count { it.id == 0L }
-                merge(id, rows)
+            var url = last.url
+            // The chapter can go on over a few pages before Next leads to another.
+            repeat(MAX_PARTS) {
+                val page = load(url)
+                if (problemOf(page, url) != null) return null
+                val next = (pageKind(page.html, page.url) as? PageKind.Chapter ?: return null).next ?: return false
+                if (!isContinuation(last.url, next) { false }) {
+                    if (!mayFollow(last.url, next) || dao.chapter(next) != null) return false
+                    val after = load(next)
+                    problemOf(after, next)?.let { return if (it.retry || it.pause) null else false }
+                    val kind = pageKind(after.html, after.url) as? PageKind.Chapter ?: return false
+                    return sameNovel(next, kind.name, last.title)
+                }
+                url = next
             }
-            // The list goes on past the index, so the index lacks chapters.
-            if (listed(id).lastOrNull()?.url !in found.chapters.map { it.url }) added += followNext(id) ?: 0
-            SessionLog.log("Check for new chapters: $added new of ${found.chapters.size}")
-            return added
+            return null
         } finally {
             refreshing = null
         }
@@ -241,12 +182,6 @@ class Shelf(private val dao: OfflineDao, private val load: (String) -> Page, pri
         dao.setPlace(novel.id, key, dao.chapter(key)?.title ?: title, mode.name, text, percent.coerceIn(0f, 1f), now)
     }
 
-    /** The shelved novel that most of an index page's [chapters] belong to, or null. */
-    fun ownerOf(chapters: List<String>): OfflineNovel? {
-        val owner = chapters.take(SAMPLE).mapNotNull { dao.novelWith(it)?.id }.groupingBy { it }.eachCount().maxByOrNull { it.value } ?: return null
-        return if (owner.value * 2 > chapters.take(SAMPLE).size) dao.novel(owner.key) else null
-    }
-
     private fun problemText(error: ChapterError): String = when (error) {
         ChapterError.Captcha, ChapterError.SignIn, ChapterError.Forbidden ->
             "The page couldn't be read: ${errorText(error)}. Open the page here, get past that, and tap Add novel."
@@ -263,12 +198,5 @@ fun OfflineDao.adoptProgress() {
     }
 }
 
-/** How many chapters one check for new ones adds by following Next, which loads each of them. */
-internal const val MAX_NEW_CHAPTERS = 10
-private const val MAX_FOLLOWED_PAGES = 20
-
-/** How many chapters of a page's list are enough to tell whose they are. */
-private const val SAMPLE = 40
-
-/** An address typed or pasted as a novel's index, or null when it isn't one. */
-internal fun indexAddress(text: String): String? = linkIn(text)?.takeIf(::isWebUrl)
+/** How many pages of one chapter a check for a new one goes through. */
+private const val MAX_PARTS = 10

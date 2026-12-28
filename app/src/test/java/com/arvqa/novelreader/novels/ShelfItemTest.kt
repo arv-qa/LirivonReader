@@ -2,6 +2,7 @@ package com.arvqa.novelreader.novels
 
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.NovelCounts
+import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.library.ReadingStatus
 import org.junit.Assert.assertEquals
@@ -42,11 +43,30 @@ class ShelfItemTest {
 
     @Test
     fun rowsShowEachNumberOnce() {
-        assertEquals("20. The Ferryman", rowTitle(21, "Chapter 20: The Ferryman"))
-        assertEquals("Chapter 20", rowTitle(20, "Chapter 20"))
-        assertEquals("1. Prologue", rowTitle(1, "Prologue"))
-        assertEquals("4. Chapter 4", rowTitle(4, null))
+        assertEquals("20. The Ferryman", rowTitle(21, "Chapter 20: The Ferryman", "u"))
+        assertEquals("Chapter 20", rowTitle(20, "Chapter 20", "u"))
+        assertEquals("1. Prologue", rowTitle(1, "Prologue", "u"))
+        assertEquals("4. Chapter 4", rowTitle(4, null, "u"))
         assertNull(splitChapter("Chapters of iron"))
+        // In a list of the chapters opened, a place isn't the chapter's number.
+        assertEquals("Prologue", rowTitle(null, "Prologue", "u"))
+        assertEquals("Chapter 57", rowTitle(null, "", "https://a.example/lantern/chapter-57"))
+    }
+
+    @Test
+    fun aListOfTheChaptersOpenedHasNoTotal() {
+        val item = shelfItems(listOf(lantern.copy(number = 3, followed = true)), emptyList(), emptyMap()).single()
+        assertEquals("Chapter 20 · The Ferryman · 40 saved · Reading", item.line)
+        val unnamed = lantern.copy(novel = lantern.novel.copy(placeTitle = "Prologue"), number = 3, followed = true)
+        assertEquals("Prologue", shelfItems(listOf(unnamed), emptyList(), emptyMap()).single().chapter)
+    }
+
+    @Test
+    fun chaptersAreSorted() {
+        // Listed in the novel's order; added as 3, 1, 4, 2.
+        val chapters = listOf(1 to 2L, 2 to 4L, 3 to 1L, 4 to 3L).map { (n, id) -> OfflineChapter(id = id, novelId = 1, url = "$n", listOrder = n, title = null) }
+        fun order(sort: ChapterSort) = sorted(chapters, sort, mapOf("2" to 50L, "4" to 90L)) { it.url == "3" }.joinToString("") { it.url }
+        assertEquals(listOf("1234", "4321", "4213", "2413", "3124"), ChapterSort.entries.map(::order))
     }
 
     @Test
