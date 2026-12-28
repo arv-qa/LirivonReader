@@ -1,19 +1,39 @@
 # NovelReader
 
-An ad-free Android app for reading web novels and books. It has two sections, chosen on the welcome screen:
+An ad-free Android app for reading web novels and books, with a section for each. Web Novels keeps a shelf of novels from the web and strips the ads from their pages. Books is an e-reader for the book files you have: EPUB, PDF, Kindle, MOBI, FB2 and CBZ comics. A welcome screen asks which one to open.
 
-- **Web Novels** is a shelf of novels, each added by the page that lists its chapters, from Chrome's Share menu or by its address. The reader's place is kept in every mode, and chapters can be downloaded to read offline.
-- **Books** reads EPUB, PDF, Kindle, MOBI, FB2 and CBZ files from the phone or from a link. A book whose text is locked by copy protection can't be opened.
-
-![Design previews of the welcome screen, the Books library and its side menu](docs/design/welcome-and-books.png)
-
-![Design previews of the shelf, a novel's page, the reading view and the offer to add another novel](docs/design/web-novels.png)
+<img src="docs/design/welcome.png" alt="Design preview of the welcome screen, with a Web Novels button and a Books button" width="280">
 
 The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser.
 
-## Modes
+## Books
 
-A web novel's pages show in one of three modes:
+![Design previews of the library, its view and filter menu, a book being read and the side menu](docs/design/books.png)
+
+- **Add books** from files, a whole folder, or a link, including share links from Google Drive, Dropbox and OneDrive. Files on the phone are read from where they are.
+- **Library** as a grid of covers or a list, with search, sorting, reading status and your own categories. History and bookmarks cover all your books.
+- **Reading:** pages that slide or curl, or scrolling; text size, font, margins, themes and brightness; a slider through the book and its contents.
+- **Highlights and notes, bookmarks, search and read aloud.**
+
+| File | How it opens |
+| --- | --- |
+| EPUB | As it is |
+| Kindle and MOBI (.mobi, .prc, .azw, .azw3, .azw8, .kfx), FB2 | Converted to an EPUB on the phone, with the same features |
+| PDF | Page by page, with zoom, themes and bookmarks. Search, read aloud and passwords need Android 15, or Android 12 to 14 with recent system updates |
+| CBZ comics | Page by page, with zoom and bookmarks |
+
+A book whose text is locked by copy protection can't be opened.
+
+## Web Novels
+
+![Design previews of the shelf, a novel's page, the reading view and the offer to add another novel](docs/design/web-novels.png)
+
+- **Add a novel** by the page that lists its chapters, from Chrome's Share menu or by its address.
+- **Your place** is kept in every mode, and **Continue** goes back to it.
+- **Download chapters** to read offline.
+- **Bookmarks, history, highlights, tabs and read aloud.**
+
+A novel's pages show in one of three modes:
 
 - **Normal Web** (default): the site unfiltered.
 - **Clean Web**: the site with ads and trackers filtered out.
