@@ -90,7 +90,7 @@ class IncognitoActivity : MainActivity() {
         /** Closes incognito mode if it is open. Its downloads and read aloud go on. */
         fun close(context: Context) = context.getSystemService(ActivityManager::class.java).appTasks.forEach { task ->
             // A task that is closing already can't be asked.
-            runCatching { if (task.taskInfo.baseIntent.component?.className == IncognitoActivity::class.java.name) task.finishAndRemoveTask() }
+            runCatching { if (task.taskInfo?.baseIntent?.component?.className == IncognitoActivity::class.java.name) task.finishAndRemoveTask() }
         }
     }
 }
