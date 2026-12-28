@@ -1,10 +1,12 @@
 package com.arvqa.novelreader.library
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +30,20 @@ internal fun <T> Set<T>?.toggled(item: T): Set<T> = if (this == null) setOf(item
 /**
  * The top bar while [count] books or novels are selected, in the place of the usual one.
  * [onRemove] is called once the reader agrees to lose what [lost] says. Back closes it too.
+ * [menu] is what else can be done with the one selected, behind a three-dot button.
  */
 @Composable
-internal fun SelectionBar(count: Int, noun: String, lost: String, onAll: () -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
+internal fun SelectionBar(
+    count: Int,
+    noun: String,
+    lost: String,
+    onAll: () -> Unit,
+    onRemove: () -> Unit,
+    onClose: () -> Unit,
+    menu: @Composable () -> Unit,
+) {
     var removing by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(false) }
     BackHandler(onBack = onClose)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(64.dp).padding(horizontal = 4.dp)) {
         IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Stop selecting") }
@@ -45,6 +57,12 @@ internal fun SelectionBar(count: Int, noun: String, lost: String, onAll: () -> U
         TextButton(onClick = onAll) { Text("Select all") }
         IconButton(onClick = { removing = true }, enabled = count > 0) {
             Icon(painterResource(R.drawable.ic_delete), contentDescription = "Remove the selected ${noun}s")
+        }
+        if (count == 1) {
+            Box {
+                IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More for this $noun") }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) { menu() }
+            }
         }
     }
     if (removing) {

@@ -621,6 +621,7 @@ private fun BooksList(
     val everything = query.isBlank() && status == null && picked == null
     val last = all.orEmpty().filter { it.lastReadAt != null }.maxByOrNull { it.lastReadAt!! }
     val toggle = { book: Book -> onSelect(selected.toggled(book.id)) }
+    val locate = rememberLocate(library)
     val onTap = if (selected != null) toggle else onOpen
 
     Column {
@@ -634,7 +635,9 @@ private fun BooksList(
                     onSelect(null)
                 },
                 onClose = { onSelect(null) },
-            )
+            ) {
+                chosen.singleOrNull()?.let { BookMenu(it, library, onOrganise = { organising = it.id }, onLocate = { locate(it) }, onDone = { onSelect(null) }) }
+            }
         }
         if (all != null && books.isEmpty()) {
             Text(
@@ -655,15 +658,15 @@ private fun BooksList(
         ) {
             if (last != null && everything) {
                 item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
-                    BookRow(last, library, onTap, onOrganise = { organising = last.id }, onSelect = toggle, picked = selected?.contains(last.id)) { FilledTonalButton(onClick = { onOpen(last) }) { Text("Continue") } }
+                    BookRow(last, library, onTap, onSelect = toggle, picked = selected?.contains(last.id)) { FilledTonalButton(onClick = { onOpen(last) }) { Text("Continue") } }
                 }
             }
             items(books, key = { it.id }) { book ->
                 val ticked = selected?.contains(book.id)
                 if (settings.booksAsList) {
-                    BookRow(book, library, onTap, onOrganise = { organising = book.id }, onSelect = toggle, picked = ticked) {}
+                    BookRow(book, library, onTap, onSelect = toggle, picked = ticked) {}
                 } else {
-                    BookCell(book, library, onTap, onOrganise = { organising = book.id }, onSelect = toggle, picked = ticked)
+                    BookCell(book, library, onTap, onSelect = toggle, picked = ticked)
                 }
             }
         }
@@ -805,12 +808,11 @@ private fun LinkDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
-/** A book in the grid. Pressing and holding it shows its menu. [picked] is null unless books are being selected. */
+/** A book in the grid. Pressing and holding it selects it. [picked] is null unless books are being selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookCell(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, onOrganise: () -> Unit, onSelect: (Book) -> Unit, picked: Boolean?) {
-    var menu by remember { mutableStateOf(false) }
-    Column(Modifier.combinedClickable(onLongClick = { if (picked == null) menu = true else onSelect(book) }, onClick = { onOpen(book) })) {
+private fun BookCell(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, onSelect: (Book) -> Unit, picked: Boolean?) {
+    Column(Modifier.combinedClickable(onLongClick = { onSelect(book) }, onClick = { onOpen(book) })) {
         Box {
             Cover(book, library, Modifier.fillMaxWidth())
             if (picked != null) {
@@ -819,34 +821,30 @@ private fun BookCell(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, o
         }
         Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(percentRead(book), style = MaterialTheme.typography.bodySmall)
-        BookMenu(book, library, menu, onOrganise, onSelect = { onSelect(book) }, onClose = { menu = false })
     }
 }
 
-/** A book in the list, with [button] at its end. Pressing and holding it shows its menu. [picked] is null unless books are being selected. */
+/** A book in the list, with [button] at its end. Pressing and holding it selects it. [picked] is null unless books are being selected. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BookRow(
     book: Book,
     library: BookLibrary,
     onOpen: (Book) -> Unit,
-    onOrganise: () -> Unit,
     onSelect: (Book) -> Unit,
     picked: Boolean?,
     button: @Composable () -> Unit,
 ) {
-    var menu by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = { if (picked == null) menu = true else onSelect(book) }, onClick = { onOpen(book) }),
+        modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = { onSelect(book) }, onClick = { onOpen(book) }),
     ) {
         Cover(book, library, Modifier.width(56.dp))
         Column(Modifier.weight(1f)) {
             Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             book.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Text(percentRead(book), style = MaterialTheme.typography.bodySmall)
-            BookMenu(book, library, menu, onOrganise, onSelect = { onSelect(book) }, onClose = { menu = false })
         }
         if (picked == null) button() else Checkbox(picked, onCheckedChange = null)
     }
@@ -880,62 +878,31 @@ private const val COVER_SHAPE = 2f / 3f
 
 private fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.path)?.asImageBitmap()
 
+/** What can be done with one [book] besides removing it. Each calls [onDone] first. */
 @Composable
-private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise: () -> Unit, onSelect: () -> Unit, onClose: () -> Unit) {
-    var removing by remember { mutableStateOf(false) }
-    val locate = rememberLocate(library)
-    DropdownMenu(expanded = open, onDismissRequest = onClose) {
+private fun BookMenu(book: Book, library: BookLibrary, onOrganise: () -> Unit, onLocate: () -> Unit, onDone: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text("Status and categories") },
+        onClick = {
+            onDone()
+            onOrganise()
+        },
+    )
+    if (book.link != null) {
         DropdownMenuItem(
-            text = { Text("Select") },
+            text = { Text("Keep on phone") },
+            trailingIcon = { Switch(checked = book.keep, onCheckedChange = null) },
             onClick = {
-                onClose()
-                onSelect()
-            },
-        )
-        DropdownMenuItem(
-            text = { Text("Status and categories") },
-            onClick = {
-                onClose()
-                onOrganise()
-            },
-        )
-        if (book.link != null) {
-            DropdownMenuItem(
-                text = { Text("Keep on phone") },
-                trailingIcon = { Switch(checked = book.keep, onCheckedChange = null) },
-                onClick = {
-                    onClose()
-                    library.setKeep(book, !book.keep)
-                },
-            )
-        }
-        DropdownMenuItem(
-            text = { Text(if (book.isComicFolder) "Locate the folder" else "Locate the file") },
-            onClick = {
-                onClose()
-                locate(book)
-            },
-        )
-        DropdownMenuItem(
-            text = { Text("Remove from Books") },
-            onClick = {
-                onClose()
-                removing = true
+                onDone()
+                library.setKeep(book, !book.keep)
             },
         )
     }
-    if (removing) {
-        AlertDialog(
-            onDismissRequest = { removing = false },
-            title = { Text("Remove “${book.title}”?") },
-            text = { Text("Your place, bookmarks and highlights in it are lost. " + (if (book.link == null) if (book.isComicFolder) "The files themselves are not deleted." else "The file itself is not deleted." else "The downloaded copy is deleted.")) },
-            confirmButton = {
-                TextButton(onClick = {
-                    removing = false
-                    library.remove(book)
-                }) { Text("Remove") }
-            },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text("Cancel") } },
-        )
-    }
+    DropdownMenuItem(
+        text = { Text(if (book.isComicFolder) "Locate the folder" else "Locate the file") },
+        onClick = {
+            onDone()
+            onLocate()
+        },
+    )
 }
