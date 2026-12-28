@@ -65,14 +65,90 @@ class ShelfTest {
     }
 
     @Test
-    fun aChapterWithoutALinkToItsIndexAsksForOne() {
+    fun aChapterWithoutALinkToItsIndexStartsItsOwnListUntilTheIndexIsGiven() {
         site.chapter(chapterUrl(3), "Chapter 3", "<a href='/lantern/chapter-4'>Next</a>")
-        assertEquals(Added.NeedsIndex, add(chapterUrl(3)))
+        assertEquals(Added.Novel(1, already = false, placed = true, followed = true), add(chapterUrl(3)))
+        assertEquals(chapterUrl(3), dao.novels.getValue(1).placeUrl)
+        assertEquals(chapterUrl(3), dao.novels.getValue(1).indexUrl)
+        assertEquals(listOf("Chapter 3"), dao.rows.values.map { it.title })
         site.put(index, indexHtml(1..5))
-        assertEquals(Added.Novel(1, already = false, placed = true), add(chapterUrl = chapterUrl(3)))
+        assertEquals(Added.Novel(1, already = true, placed = true), add(chapterUrl = chapterUrl(3)))
+        assertEquals(1, dao.novels.size)
+        assertEquals(index, dao.novels.getValue(1).indexUrl)
+        assertEquals((1..5).map(::chapterUrl), urls())
         assertEquals(chapterUrl(3), dao.novels.getValue(1).placeUrl)
         assertEquals(false, (add(chapterUrl = "$SITE/other/chapter-1") as Added.Novel).placed)
         assertEquals(chapterUrl(3), dao.novels.getValue(1).placeUrl)
+    }
+
+    private fun urls() = dao.rows.values.sortedBy { it.listOrder }.map { it.url }
+
+    private fun kind(n: Int) = pageKind(site.pages.getValue(chapterUrl(n)).html, chapterUrl(n)) as PageKind.Chapter
+
+    @Test
+    fun aChapterWhoseIndexHasNoListStartsItsOwnList() {
+        site.chapter(chapterUrl(3), "Chapter 3", "<a href='/lantern'>The Lantern Archive</a>")
+        site.put(index, "<html><title>Lantern</title><body>Chapters are drawn with script</body></html>")
+        assertEquals(true, (add(chapterUrl(3)) as Added.Novel).followed)
+        // An index that may load later is not given up on.
+        site.chapter("$SITE/salt/chapter-1", "Chapter 1", "<a href='/salt'>Salt Road</a>")
+        site.put("$SITE/salt", "", status = 503)
+        assertTrue(add("$SITE/salt/chapter-1") is Added.Failed)
+        assertEquals(1, dao.novels.size)
+    }
+
+    @Test
+    fun theListGrowsAtBothEndsAsChaptersAreRead() {
+        site.linked(1..9)
+        add(chapterUrl(5))
+        assertTrue(shelf.grow(chapterUrl(6), kind(6), 1))
+        assertTrue(shelf.grow(chapterUrl(4), kind(4), 1))
+        assertTrue(shelf.grow(chapterUrl(7), kind(7), null))
+        assertEquals((4..7).map(::chapterUrl), urls())
+        // Not twice, and not a chapter further away.
+        assertEquals(false, shelf.grow(chapterUrl(7), kind(7), 1))
+        assertEquals(false, shelf.grow(chapterUrl(9), kind(9), 1))
+        assertEquals(2, shelf.find(chapterUrl(5))!!.number)
+        assertTrue(shelf.atEnd(chapterUrl(7)) && shelf.atEnd(chapterUrl(4)) && !shelf.atEnd(chapterUrl(5)))
+    }
+
+    @Test
+    fun aNovelWithAnIndexGrowsOnlyWhenAsked() {
+        site.linked(1..6)
+        site.put(index, indexHtml(1..5))
+        add()
+        assertEquals(false, shelf.grow(chapterUrl(6), kind(6), 1, onlyFollowed = true))
+        assertTrue(shelf.grow(chapterUrl(6), kind(6), 1))
+        // The index read again keeps it last, and goes on from it.
+        site.linked(1..8)
+        assertEquals(2, shelf.refresh(1))
+        assertEquals((1..8).map(::chapterUrl), urls())
+    }
+
+    @Test
+    fun checkingForNewFollowsNextAFewChaptersAtATime() {
+        site.linked(1..14)
+        add(chapterUrl(1))
+        assertEquals(MAX_NEW_CHAPTERS, shelf.refresh(1))
+        assertEquals(3, shelf.refresh(1))
+        assertEquals(0, shelf.refresh(1))
+        assertEquals((1..14).map(::chapterUrl), urls())
+        assertTrue(dao.rows.values.all { it.state == ChapterState.Skipped })
+        site.put(chapterUrl(14), "", status = 500)
+        assertNull(shelf.refresh(1))
+    }
+
+    @Test
+    fun followingPassesOverTheFurtherPagesOfAChapter() {
+        site.chapter(chapterUrl(1), "Chapter 1", "<a href='/lantern/chapter-1/2'>Next</a>")
+        site.chapter(chapterUrl(1) + "/2", "Chapter 1", "<a href='/lantern/chapter-2'>Next</a>")
+        site.chapter(chapterUrl(2), "Chapter 2", "<a href='/lantern/chapter-1/2'>Previous</a>")
+        add(chapterUrl(1))
+        assertEquals(false, shelf.grow(chapterUrl(1) + "/2", pageKind(site.pages.getValue(chapterUrl(1) + "/2").html, chapterUrl(1) + "/2") as PageKind.Chapter, 1))
+        assertTrue(shelf.grow(chapterUrl(2), kind(2), 1))
+        dao.deleteChapter(2)
+        assertEquals(1, shelf.refresh(1))
+        assertEquals(listOf(chapterUrl(1), chapterUrl(2)), urls())
     }
 
     @Test

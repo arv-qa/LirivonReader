@@ -46,9 +46,9 @@ data class ShelfItem(
         val started = chapterUrl != null
         return listOfNotNull(
             when {
-                !started && counts.total == 0 -> "Not started"
+                !started && (counts.total == 0 || counts.followed) -> "Not started"
                 !started -> "Not started · $total chapters"
-                counts.number > 0 -> "Chapter ${counts.number} of $total"
+                counts.number > 0 && !counts.followed -> "Chapter ${counts.number} of $total"
                 else -> chapter
             },
             "${counts.verified} saved".takeIf { counts.verified > 0 },
@@ -96,7 +96,7 @@ internal fun splitChapter(title: String): Pair<String, String?>? =
 
 /** A chapter's row in its novel's list: "20. The Ferryman". [position] is its place in the list, counted from 1. */
 internal fun rowTitle(position: Int, title: String?): String {
-    val name = title?.let(::splitChapter) ?: return "$position. ${title ?: "Chapter $position"}"
+    val name = title?.let(::splitChapter) ?: return "$position. ${title?.ifEmpty { null } ?: "Chapter $position"}"
     return name.second?.let { "${name.first}. $it" } ?: title
 }
 

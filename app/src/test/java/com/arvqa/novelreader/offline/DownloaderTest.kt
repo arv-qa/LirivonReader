@@ -264,6 +264,91 @@ class DownloaderTest {
         assertEquals(listOf(chapterUrl(2), chapterUrl(3)), site.loads)
     }
 
+    /** A novel without an index, added from chapter [n], with that chapter chosen for download. */
+    private fun followed(n: Int): Long {
+        val novel = dao.add(OfflineNovel(title = "The Lantern Archive", siteDomain = "novels.example", indexUrl = chapterUrl(n), intent = DownloadIntent.Running, updatedAt = 0))
+        dao.add(OfflineChapter(novelId = novel.id, url = chapterUrl(n), listOrder = 0, title = "Chapter $n", state = ChapterState.Pending))
+        return novel.id
+    }
+
+    private fun listedUrls() = dao.chapters().sortedBy { it.listOrder }.map { it.url }
+
+    @Test
+    fun withoutAnIndexNextIsFollowedToTheEndThenPreviousToTheStart() {
+        site.linked(1..300)
+        val id = followed(120)
+        downloader().run(id)
+        assertEquals((120..300).map(::chapterUrl) + (119 downTo 1).map(::chapterUrl), site.loads)
+        assertEquals((1..300).map(::chapterUrl), listedUrls())
+        assertEquals(mapOf(ChapterState.Verified to 300), states())
+        assertEquals("Chapter 7", row(7).title)
+        assertEquals(DownloadIntent.None, dao.novel(id)!!.intent)
+    }
+
+    @Test
+    fun beingStoppedWhileFollowingNextCarriesOn() {
+        site.linked(1..30)
+        val id = followed(1)
+        val load = site.load
+        val dying = ChapterFetcher({ url -> if (url == chapterUrl(20)) throw Killed() else load(url) }) { null }
+        assertThrows(Killed::class.java) { Downloader(dao, files, dying, { free }, { sleeps += it }, { ++clock }).run(id) }
+        files.reconcile(now = ++clock)
+        downloader().run(id)
+        assertEquals((1..30).map(::chapterUrl), site.loads)
+        assertEquals(mapOf(ChapterState.Verified to 30), states())
+    }
+
+    @Test
+    fun followingStopsWhereThereIsNoFurtherChapter() {
+        site.linked(1..3)
+        // To the novel's index, to a page with no text and round to a listed chapter.
+        for (end in listOf("/lantern", "/lantern/chapter-4", "/lantern/chapter-1", "https://other.example/lantern/chapter-4")) {
+            dao.novels.clear()
+            dao.rows.clear()
+            site.put(chapterUrl(4), "<html><body><h1>Coming soon</h1></body></html>")
+            site.chapter(chapterUrl(3), "Chapter 3", "<a href='/lantern/chapter-2'>Previous</a><a href='$end'>Next</a>")
+            val id = followed(1)
+            downloader().run(id)
+            assertEquals(end, (1..3).map(::chapterUrl), listedUrls())
+            assertEquals(DownloadIntent.None, dao.novel(id)!!.intent)
+        }
+    }
+
+    @Test
+    fun onABlogFollowingStopsAtAnotherNovelsPost() {
+        fun post(n: Int) = "$SITE/2026/11/post-$n.html"
+        site.chapter(post(1), "Lantern Chapter 1", "<a href='/2026/11/post-2.html'>Next</a>")
+        site.chapter(post(2), "Lantern Chapter 2: Low Tide", "<a href='/2026/11/post-3.html'>Next</a>")
+        site.chapter(post(3), "Salt Road Chapter 9")
+        val novel = dao.add(OfflineNovel(title = "Lantern", siteDomain = "novels.example", indexUrl = post(1), intent = DownloadIntent.Running, updatedAt = 0))
+        dao.add(OfflineChapter(novelId = novel.id, url = post(1), listOrder = 0, title = "Lantern Chapter 1", state = ChapterState.Pending))
+        downloader().run(novel.id)
+        assertEquals(listOf(post(1), post(2)), listedUrls())
+    }
+
+    @Test
+    fun aSignInPageWhileFollowingPausesAndKeepsTheChapterForLater() {
+        site.linked(1..5)
+        val good = site.pages.getValue(chapterUrl(3))
+        site.put(chapterUrl(3), "<html><body><h1>Sign in</h1><form><input type='password'></form></body></html>")
+        val id = followed(1)
+        downloader().run(id)
+        assertEquals(PauseReason.SignIn.name, dao.novel(id)!!.pauseReason)
+        site.pages[chapterUrl(3)] = good
+        dao.setIntent(id, DownloadIntent.Running, null, 0)
+        downloader().run(id)
+        assertEquals(mapOf(ChapterState.Verified to 5), states())
+    }
+
+    @Test
+    fun aDownloadOfOnlySomeChaptersDoesNotGoFurther() {
+        site.linked(1..5)
+        val id = followed(1)
+        dao.add(OfflineChapter(novelId = id, url = chapterUrl(2), listOrder = 1, title = "Chapter 2"))
+        downloader().run(id)
+        assertEquals(listOf(chapterUrl(1)), site.loads)
+    }
+
     @Test
     fun loadsAreAtLeastTwoSecondsApart() {
         var time = 0L

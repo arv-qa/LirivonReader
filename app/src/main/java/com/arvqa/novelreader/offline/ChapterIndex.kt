@@ -87,7 +87,7 @@ private fun newestFirst(chapters: List<ChapterLink>): Boolean {
 }
 
 private val NUMBER = Regex("\\d+")
-private val CHAPTER_TEXT = Regex("\\d|chapter|episode|prologue|epilogue|第.{1,8}[章话話回节節]|序章|番外", RegexOption.IGNORE_CASE)
+internal val CHAPTER_TEXT = Regex("\\d|chapter|episode|prologue|epilogue|第.{1,8}[章话話回节節]|序章|番外", RegexOption.IGNORE_CASE)
 private val NEXT_TEXT = Regex("next( page)?|older( posts?)?|下一[页頁]|次へ|다음")
 private val NEXT_ARROWS = setOf("›", "»", ">", ">>", "→")
 private const val ARROWS = "‹›«»<>←→ "
@@ -203,7 +203,7 @@ object ChapterIndex {
     private class Link(val url: String, val title: String, val valid: Boolean, val likely: Boolean)
 
     /** The site and folder of [url] with numbers blanked, so chapter 1 and chapter 250 look alike. */
-    private fun shapeOf(url: String): String {
+    internal fun shapeOf(url: String): String {
         val uri = URI(url)
         val folder = uri.rawPath.orEmpty().removeSuffix("/").substringBeforeLast('/', "")
         return uri.host + folder.replace(NUMBER, "#")

@@ -134,7 +134,7 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
         reportLines(report).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
     OutlinedButton(onClick = onCheck, enabled = downloads.checking == null) {
-        Text(if (entry.verified > 0) "Check for new chapters" else "Check again")
+        Text(if (entry.verified > 0 || entry.followed) "Check for new chapters" else "Check again")
     }
 
     val chosen = entry.verified + entry.failed + entry.waiting
@@ -165,7 +165,7 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
 
     if (report != null && chapters.isNotEmpty() && (report.outcome == Outcome.Supported || report.outcome == Outcome.Partial)) {
         HorizontalDivider()
-        Choose(chapters, needsConsent = report.outcome == Outcome.Partial, estimate = report::estimate) { from, to ->
+        Choose(chapters, needsConsent = report.outcome == Outcome.Partial, followed = entry.followed, estimate = report::estimate) { from, to ->
             downloads.download(novel.id, from, to)
         }
     }
@@ -197,12 +197,13 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
 /**
  * Picks chapters by their numbers in the list, all of them to begin with. [onDownload]
  * gets the first and last chapter's place in the list. With [needsConsent], the reader
- * first agrees that some chapters may fail.
+ * first agrees that some chapters may fail. The list of a [followed] novel goes on past the chapters found so far.
  */
 @Composable
 private fun Choose(
     chapters: List<OfflineChapter>,
     needsConsent: Boolean,
+    followed: Boolean,
     estimate: (chapters: Int) -> LongRange?,
     onDownload: (from: Int, to: Int) -> Unit,
 ) {
@@ -237,6 +238,15 @@ private fun Choose(
     estimate(count)?.takeIf { count > 0 }?.let {
         Text("About ${megabytes(it.first)} to ${megabytes(it.last)} of storage.", style = MaterialTheme.typography.bodySmall)
     }
+    // With the listed ones saved already, the download only follows Next and Previous.
+    val more = followed && valid && to == chapters.size
+    if (followed) {
+        Text(
+            "This novel has no index that could be read. Once chapter ${chapters.size} is saved, the download follows Next to the novel's end, " +
+                "then Previous to its start, and saves what it finds. Pause it to stop sooner.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
     if (needsConsent) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { agreed = !agreed }) {
             Checkbox(checked = agreed, onCheckedChange = { agreed = it })
@@ -245,9 +255,15 @@ private fun Choose(
     }
     Button(
         onClick = { onDownload(chapters[from!! - 1].listOrder, chapters[to!! - 1].listOrder) },
-        enabled = count > 0 && (agreed || !needsConsent),
+        enabled = (count > 0 || more) && (agreed || !needsConsent),
     ) {
-        Text(if (valid && count == 0) "Nothing left to download here" else "Download $count chapters")
+        Text(
+            when {
+                more -> "Download the novel"
+                valid && count == 0 -> "Nothing left to download here"
+                else -> "Download $count chapters"
+            },
+        )
     }
 }
 
@@ -262,7 +278,7 @@ private fun ChapterRow(number: Int, chapter: OfflineChapter, onClick: () -> Unit
         ChapterState.Skipped -> ""
     }
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text("$number. ${chapter.title ?: chapter.url}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("$number. ${chapter.title?.ifEmpty { null } ?: chapter.url}", maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (state.isNotEmpty()) Text(state, style = MaterialTheme.typography.bodySmall)
     }
 }

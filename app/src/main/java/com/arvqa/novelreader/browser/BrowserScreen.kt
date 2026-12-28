@@ -76,6 +76,7 @@ import com.arvqa.novelreader.offline.DownloadScreen
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.offline.OfflineChapters
 import com.arvqa.novelreader.offline.Page
+import com.arvqa.novelreader.offline.mayFollow
 import com.arvqa.novelreader.reader.ReaderScreen
 import com.arvqa.novelreader.reader.SCROLLED_SCRIPT
 import com.arvqa.novelreader.reader.TEXT_AT_TOP_SCRIPT
@@ -344,19 +345,39 @@ fun BrowserScreen(
         if (tab.url == url) tab.resume = false
     }
 
+    /** Finds where [tab]'s page leads past its novel's list, when its chapter is the first or last there. */
+    suspend fun lookPastList(tab: Tab) {
+        val view = tab.webView ?: return
+        val url = tab.url
+        if (!withContext(Dispatchers.IO) { shelf.atEnd(url) }) return
+        val html = view.run(HTML_SCRIPT) as? String ?: return
+        val page = withContext(Dispatchers.Default) { pageKind(html, url) } as? PageKind.Chapter ?: return
+        if (tab.url != url) return
+        tab.beforeList = page.prev?.takeIf { mayFollow(normalizeUrl(url), it) }
+        tab.afterList = page.next?.takeIf { mayFollow(normalizeUrl(url), it) }
+    }
+
     /**
      * Looks at a page that no shelved novel lists. A new chapter of the novel being read has its
-     * list read again. Another novel's index or chapter is offered for the shelf.
+     * list read again, and joins the list when the index lacks it. Another novel's index or chapter is offered for the shelf.
      */
     suspend fun inspect(tab: Tab) {
         val view = tab.webView ?: return
         val url = tab.url
-        if (tab.plain || tab.listed != null || tab.pageError != null || !isWebUrl(url)) return
+        if (tab.plain || tab.pageError != null || !isWebUrl(url)) return
+        if (tab.listed != null) return lookPastList(tab)
         val html = view.run(HTML_SCRIPT) as? String ?: return
         val kind = withContext(Dispatchers.Default) { pageKind(html, url) }
         val key = normalizeUrl(url)
         val reading = tab.novelId
         var refresh = false
+        // Without an index, the chapter joins the list right away.
+        val joined = kind is PageKind.Chapter && withContext(Dispatchers.IO) { shelf.grow(url, kind, reading, onlyFollowed = true) }
+        if (joined) {
+            locate(tab, url)
+            if (tab.url == url) lookPastList(tab)
+            return
+        }
         val other = withContext(Dispatchers.IO) {
             val atIndex = dao.novelAt(key)?.takeIf { it.onShelf }
             when (kind) {
@@ -392,7 +413,10 @@ fun BrowserScreen(
         val id = tab.novelId
         if (refresh && id != null && tab.refreshedFor != key && shelf.refreshing == null) {
             tab.refreshedFor = key
-            withContext(Dispatchers.IO) { runCatching { shelf.refresh(id) } }
+            withContext(Dispatchers.IO) {
+                runCatching { shelf.refresh(id) }
+                if (kind is PageKind.Chapter) shelf.grow(url, kind, id)
+            }
             locate(tab, url)
         }
     }
@@ -425,15 +449,12 @@ fun BrowserScreen(
                     addingShown = false
                     toast(
                         when {
+                            added.followed -> "Added. Its index couldn't be read, so the list grows as you read or download."
                             !added.placed -> "Added. Its list doesn't have the chapter you were in, so it starts from the beginning."
                             added.already -> "This novel is on your shelf already"
                             else -> "Added to your novels"
                         },
                     )
-                }
-                Added.NeedsIndex -> {
-                    adding = Adding(chapterUrl = chapterUrl ?: address, note = "This chapter doesn't link to its novel's index. Paste the index's address.")
-                    addingShown = true
                 }
                 is Added.Failed -> {
                     adding = Adding(address, chapterUrl, note = added.reason)
@@ -468,13 +489,15 @@ fun BrowserScreen(
         }
     }
 
-    /** Opens the chapter before or after the selected tab's in the novel's list. */
+    /** Opens the chapter before or after the selected tab's in the novel's list, or where the page leads past the list. */
     fun step(forward: Boolean) {
         val url = tabs.selected.url
+        val past = if (forward) tabs.selected.afterList else tabs.selected.beforeList
         scope.launch {
             val next = withContext(Dispatchers.IO) {
                 dao.chapter(normalizeUrl(url))?.let { if (forward) dao.next(it.novelId, it.listOrder) else dao.previous(it.novelId, it.listOrder) }
             }
+                ?: past
             if (next != null && tabs.selected.url == url) load(next, mode = tabs.selected.mode)
         }
     }
@@ -627,6 +650,8 @@ fun BrowserScreen(
                 if (moved) {
                     tab.listed = null
                     tab.other = null
+                    tab.beforeList = null
+                    tab.afterList = null
                 }
                 scope.launch {
                     locate(tab, url)
@@ -833,18 +858,19 @@ fun BrowserScreen(
             }
             if (novel != null) {
                 val listed = selectedTab.listed
-                val chapterName = if (novel.number > 0) "chapter ${novel.number}" else novel.novel.placeTitle
+                val chapterName = if (novel.number > 0 && !novel.followed) "chapter ${novel.number}" else novel.novel.placeTitle
                 val total = "%,d".format(Locale.US, novel.total)
                 ChapterBar(
                     title = when {
                         listed == null -> if (novel.novel.placeUrl == null) "Not started" else "Your place is kept"
+                        novel.followed -> listed.title?.ifEmpty { null } ?: "Your current chapter"
                         listed.number > 0 -> "Chapter ${listed.number} of $total"
                         else -> "Your current chapter"
                     },
                     line = if (listed != null) "${(selectedTab.percent * 100).toInt()}%" else listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", "),
                     percent = if (listed != null) selectedTab.percent else null,
-                    onPrevious = { step(forward = false) }.takeIf { listed != null && listed.number > 1 },
-                    onNext = { step(forward = true) }.takeIf { listed != null && listed.number in 1 until novel.total },
+                    onPrevious = { step(forward = false) }.takeIf { listed != null && (listed.number > 1 || selectedTab.beforeList != null) },
+                    onNext = { step(forward = true) }.takeIf { listed != null && (listed.number in 1 until novel.total || selectedTab.afterList != null) },
                 )
             }
         }
@@ -890,6 +916,10 @@ fun BrowserScreen(
                 onChapter = ::openListed,
                 onMore = { linkMenu = LinkMenu(it, fromPage = false) },
                 onIndex = { load(it, novelId = id) },
+                onAddIndex = {
+                    if (adding?.busy != true) adding = Adding(chapterUrl = it.placeUrl, note = "Paste the address of the page that lists this novel's chapters.")
+                    addingShown = true
+                },
                 onDownload = { download = it },
                 onDeleteSaved = { downloads.deleteSaved(id) },
                 onRemove = {
