@@ -22,8 +22,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 
-/** This selection with [item] in it, or without it when it was. */
-internal fun <T> Set<T>.toggled(item: T): Set<T> = if (item in this) this - item else this + item
+/** This selection with [item] in it, or without it when it was. Null, for not selecting yet, starts one. */
+internal fun <T> Set<T>?.toggled(item: T): Set<T> = if (this == null) setOf(item) else if (item in this) this - item else this + item
 
 /**
  * The top bar while [count] books or novels are selected, in the place of the usual one.
@@ -36,7 +36,7 @@ internal fun SelectionBar(count: Int, noun: String, lost: String, onAll: () -> U
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(64.dp).padding(horizontal = 4.dp)) {
         IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Stop selecting") }
         Text(
-            "$count selected",
+            if (count == 0) "Select ${noun}s" else "$count selected",
             style = MaterialTheme.typography.titleLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

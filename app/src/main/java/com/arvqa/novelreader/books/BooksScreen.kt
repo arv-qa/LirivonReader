@@ -370,8 +370,8 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
     var category by rememberSaveable { mutableStateOf<Long?>(null) }
     // A deleted category filters nothing.
     val picked = category?.takeIf { id -> categories.any { it.id == id } }
-    // The ids of the books selected to remove, or none while the reader isn't selecting.
-    var selected by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    // The ids of the books selected to remove, or null while the reader isn't selecting.
+    var selected by rememberSaveable { mutableStateOf<Set<Long>?>(null) }
     val menu = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -401,7 +401,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
         Surface(Modifier.fillMaxSize()) {
             Column {
                 val words = query
-                if (selected.isNotEmpty()) {
+                if (selected != null) {
                     // The list shows the bar of the selection instead.
                 } else if (words != null) {
                     SearchBar(words, "Search by title or author", onChange = { query = it }, onClose = { query = null })
@@ -418,7 +418,17 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                             ViewButton(settings, categories, library, status, { status = it }, picked, { category = it })
                             AddButton(library)
                         }
-                        AppMenu(onAbout)
+                        AppMenu(onAbout) { close ->
+                            if (section == Section.Library || section == Section.Comics) {
+                                DropdownMenuItem(
+                                    text = { Text(if (section == Section.Comics) "Select comics" else "Select books") },
+                                    onClick = {
+                                        close()
+                                        selected = emptySet()
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 library.progress?.let {
@@ -588,7 +598,7 @@ internal fun <T> Options(title: String, options: List<T>, picked: T, onPick: (T)
 
 /**
  * The books, or [comics], that match [query], [status] and the category with id [picked], with [all]
- * null until they have loaded. While some are [selected], by id, a tap selects more and a bar removes them.
+ * null until they have loaded. While the reader is selecting, [selected] has the ids, a tap selects more and a bar removes them.
  */
 @Composable
 private fun BooksList(
@@ -600,8 +610,8 @@ private fun BooksList(
     query: String,
     status: ReadingStatus?,
     picked: Long?,
-    selected: Set<Long>,
-    onSelect: (Set<Long>) -> Unit,
+    selected: Set<Long>?,
+    onSelect: (Set<Long>?) -> Unit,
     onOpen: (Book) -> Unit,
 ) {
     val links by remember { library.shelf.categoryLinks() }.collectAsState(emptyList())
@@ -610,21 +620,20 @@ private fun BooksList(
     val books = sorted(chosen(all.orEmpty(), links, status, picked).filter { matches(words, it.title, it.author) }, settings.bookSort)
     val everything = query.isBlank() && status == null && picked == null
     val last = all.orEmpty().filter { it.lastReadAt != null }.maxByOrNull { it.lastReadAt!! }
-    val selecting = selected.isNotEmpty()
     val toggle = { book: Book -> onSelect(selected.toggled(book.id)) }
-    val onTap = if (selecting) toggle else onOpen
+    val onTap = if (selected != null) toggle else onOpen
 
     Column {
-        if (selecting) {
+        if (selected != null) {
             val chosen = books.filter { it.id in selected }
             SelectionBar(
                 chosen.size, if (comics) "comic" else "book", lostWith(chosen),
                 onAll = { onSelect(books.map { it.id }.toSet()) },
                 onRemove = {
                     chosen.forEach(library::remove)
-                    onSelect(emptySet())
+                    onSelect(null)
                 },
-                onClose = { onSelect(emptySet()) },
+                onClose = { onSelect(null) },
             )
         }
         if (all != null && books.isEmpty()) {
@@ -646,11 +655,11 @@ private fun BooksList(
         ) {
             if (last != null && everything) {
                 item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
-                    BookRow(last, library, onTap, onOrganise = { organising = last.id }, onSelect = toggle, picked = (last.id in selected).takeIf { selecting }) { FilledTonalButton(onClick = { onOpen(last) }) { Text("Continue") } }
+                    BookRow(last, library, onTap, onOrganise = { organising = last.id }, onSelect = toggle, picked = selected?.contains(last.id)) { FilledTonalButton(onClick = { onOpen(last) }) { Text("Continue") } }
                 }
             }
             items(books, key = { it.id }) { book ->
-                val ticked = (book.id in selected).takeIf { selecting }
+                val ticked = selected?.contains(book.id)
                 if (settings.booksAsList) {
                     BookRow(book, library, onTap, onOrganise = { organising = book.id }, onSelect = toggle, picked = ticked) {}
                 } else {
