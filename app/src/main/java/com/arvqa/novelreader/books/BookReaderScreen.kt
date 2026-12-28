@@ -88,7 +88,7 @@ private const val SPOKEN_COLOR = 0xFF90A4AE.toInt()
 private const val PICTURE_WIDTH = 1600
 
 /** How much of the screen a swipe has to cross to turn the page, however fast it is. */
-private const val TURN_AFTER = 1 / 3f
+internal const val TURN_AFTER = 1 / 3f
 
 /**
  * Runs [restore], which brings back the activity's Fragments after Android closed the app,
@@ -158,7 +158,7 @@ fun BookReaderScreen(
     }
     val marks by remember(bookId) { library.shelf.marks(bookId) }.collectAsState(emptyList())
     LaunchedEffect(pages, marks) { pages.fragment.applyDecorations(decorations(marks), HIGHLIGHTS) }
-    val search = remember(book) { BookSearch(book, scope) }
+    val search = remember(book) { BookSearch(scope) { textIn(book, it) } }
     // The result last opened, marked on its page until the controls close.
     var found by remember(showBars) { mutableStateOf<Locator?>(null) }
     LaunchedEffect(pages, found) {
@@ -200,27 +200,8 @@ fun BookReaderScreen(
     }
     LaunchedEffect(pages, style) { pages.show(style) }
     Brightness(activity.window, style.brightness)
-    val view = LocalView.current
-    DisposableEffect(settings.keepScreenOn) {
-        view.keepScreenOn = settings.keepScreenOn
-        onDispose { view.keepScreenOn = false }
-    }
-    DisposableEffect(pages) {
-        // Asked before the phone changes the volume, whatever has the focus.
-        val keys = View.OnUnhandledKeyEventListener { _, event ->
-            val forward = when (event.keyCode) {
-                KeyEvent.KEYCODE_VOLUME_DOWN -> true
-                KeyEvent.KEYCODE_VOLUME_UP -> false
-                else -> return@OnUnhandledKeyEventListener false
-            }
-            if (!settings.pageTurning) return@OnUnhandledKeyEventListener false
-            // Take the key up too, so the volume does not change.
-            if (event.action == KeyEvent.ACTION_DOWN) pages.turn(forward)
-            true
-        }
-        view.addOnUnhandledKeyEventListener(keys)
-        onDispose { view.removeOnUnhandledKeyEventListener(keys) }
-    }
+    KeepScreenOn(settings)
+    VolumeKeys(pages, settings, pages::turn)
     BackHandler(onBack = onClose)
     BackHandler(enabled = showBars) { showBars = false }
 
@@ -361,10 +342,11 @@ fun BookReaderScreen(
 /**
  * The controls over the page: the book's [title] and the menus at the top, and the slider
  * through the whole book at the bottom. [positions] split the book evenly, whatever the text
- * size, and are empty until counted. After a jump, [returnTo] is the place it left.
+ * size, and are empty until counted. After a jump, [returnTo] is the place it left. A book of
+ * pictures has no [onSearch] or [onReadAloud], and [contents] names what its first button shows.
  */
 @Composable
-private fun Bars(
+internal fun Bars(
     title: String,
     place: Locator,
     positions: List<Locator>,
@@ -374,12 +356,13 @@ private fun Bars(
     onClose: () -> Unit,
     onContents: () -> Unit,
     onBookmark: () -> Unit,
-    onSearch: () -> Unit,
+    onSearch: (() -> Unit)?,
     speaking: Boolean,
-    onReadAloud: () -> Unit,
+    onReadAloud: (() -> Unit)?,
     onStyle: () -> Unit,
     onGo: (Locator) -> Unit,
     onReturn: () -> Unit,
+    contents: String = "Contents",
 ) {
     Column {
         Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
@@ -391,12 +374,12 @@ private fun Bars(
                     Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onContents) { Text("Contents") }
+                    TextButton(onClick = onContents) { Text(contents) }
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = onSearch) {
+                    if (onSearch != null) IconButton(onClick = onSearch) {
                         Icon(painterResource(R.drawable.ic_search), contentDescription = "Search in this book")
                     }
-                    IconButton(onClick = onReadAloud) {
+                    if (onReadAloud != null) IconButton(onClick = onReadAloud) {
                         Icon(
                             painterResource(if (speaking) R.drawable.ic_pause else R.drawable.ic_play_arrow),
                             contentDescription = if (speaking) "Pause reading aloud" else "Read aloud",
@@ -440,9 +423,41 @@ private fun Bars(
     }
 }
 
+/** Keeps the screen on while a book is open, if [settings] says so. */
+@Composable
+internal fun KeepScreenOn(settings: Settings) {
+    val view = LocalView.current
+    DisposableEffect(settings.keepScreenOn) {
+        view.keepScreenOn = settings.keepScreenOn
+        onDispose { view.keepScreenOn = false }
+    }
+}
+
+/** Calls [turn] when a volume key is pressed, if [settings] says so. [pages] are what it turns. */
+@Composable
+internal fun VolumeKeys(pages: Any, settings: Settings, turn: (forward: Boolean) -> Unit) {
+    val view = LocalView.current
+    DisposableEffect(pages) {
+        // Asked before the phone changes the volume, whatever has the focus.
+        val keys = View.OnUnhandledKeyEventListener { _, event ->
+            val forward = when (event.keyCode) {
+                KeyEvent.KEYCODE_VOLUME_DOWN -> true
+                KeyEvent.KEYCODE_VOLUME_UP -> false
+                else -> return@OnUnhandledKeyEventListener false
+            }
+            if (!settings.pageTurning) return@OnUnhandledKeyEventListener false
+            // Take the key up too, so the volume does not change.
+            if (event.action == KeyEvent.ACTION_DOWN) turn(forward)
+            true
+        }
+        view.addOnUnhandledKeyEventListener(keys)
+        onDispose { view.removeOnUnhandledKeyEventListener(keys) }
+    }
+}
+
 /** Lights [window] at [level] while a book is open, or as the phone does when null. */
 @Composable
-private fun Brightness(window: Window, level: Float?) {
+internal fun Brightness(window: Window, level: Float?) {
     fun light(brightness: Float) {
         window.attributes = window.attributes.apply { screenBrightness = brightness }
     }

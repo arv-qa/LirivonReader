@@ -141,7 +141,7 @@ class MainActivity : FragmentActivity() {
         if (openFrom(intent)) welcome = false
     }
 
-    /** Opens what another app opened or shared with this one, if [intent] is about something, and says whether it was: an EPUB for Books, or a novel's index as a link. */
+    /** Opens what another app opened or shared with this one, if [intent] is about something, and says whether it was: a book for Books, or a novel's index as a link. */
     private fun openFrom(intent: Intent): Boolean {
         // Reopening the app from the recent apps repeats the intent that first started it.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false

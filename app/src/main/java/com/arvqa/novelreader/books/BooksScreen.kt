@@ -1,7 +1,6 @@
 package com.arvqa.novelreader.books
 
 import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -80,8 +80,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
@@ -98,6 +99,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -105,7 +107,7 @@ import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 
 /**
- * The Books section: the EPUBs in the [library], and the book being read over it.
+ * The Books section: the books in the [library], and the book being read over it.
  * [onWebNovels] opens the Web Novels section, [onLink] opens a link from a book as a
  * web page, and [onAbout] opens About and updates.
  */
@@ -138,17 +140,23 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
 }
 
 /** An opened book and where to start in it. */
-private class Reading(val book: Publication, val start: Locator?)
+private sealed interface Reading {
+    class Text(val book: Publication, val start: Locator?) : Reading
+
+    class Pages(val title: String, val book: PageBook, val start: Int) : Reading
+}
 
 /** Opens the book [id] over the library, at [place] or where the reader stopped, and shows its pages, or says why it can't. */
 @Composable
 private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: Settings, onLink: (String) -> Unit, onClose: () -> Unit, modifier: Modifier) {
-    val context = LocalContext.current
     var reading by remember(id) { mutableStateOf<Reading?>(null) }
     var missing by remember(id) { mutableStateOf<Book?>(null) }
     var failure by remember(id) { mutableStateOf<String?>(null) }
     // The link of a book that couldn't be downloaded again, to try as a web page.
     var link by remember(id) { mutableStateOf<String?>(null) }
+    // The password that opening waits for, and whether the one before was wrong.
+    var password by remember(id) { mutableStateOf<CompletableDeferred<String>?>(null) }
+    var wrong by remember(id) { mutableStateOf(false) }
     val locate = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         missing?.let { if (uri != null) library.locate(it, uri) }
         onClose()
@@ -169,20 +177,36 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
             book = library.dao.get(id) ?: return@LaunchedEffect onClose()
         }
         val start = System.currentTimeMillis()
-        val opened = openBook(context, Uri.parse(book.uri))
+        var opened = library.open(book, password = null)
+        while (opened is OpenResult.NeedsPassword) {
+            val answer = CompletableDeferred<String>().also { password = it }
+            val given = answer.await()
+            password = null
+            opened = library.open(book, given)
+            wrong = true
+        }
         SessionLog.log("Book: ${(opened as? OpenResult.Failed)?.reason ?: "opened"} in ${System.currentTimeMillis() - start} ms")
         when (val result = opened) {
-            is OpenResult.Opened -> reading = Reading(
+            is OpenResult.Opened -> reading = Reading.Text(
                 result.book,
                 // The file may have changed since, and lost the chapter.
                 (place ?: book.place)?.let(::placeFrom)?.takeIf { result.book.linkWithHref(it.href) != null },
             )
+            is OpenResult.Pages -> reading = Reading.Pages(book.title, result.book, (place ?: book.place)?.let(::placeFrom)?.let(::pageAt) ?: 0)
+            is OpenResult.NeedsPassword -> Unit
             is OpenResult.Failed -> failure = result.reason
         }
     }
 
     val current = reading
-    if (current != null) {
+    if (current is Reading.Pages) {
+        DisposableEffect(current) {
+            onDispose { current.book.close() }
+        }
+        PagesReaderScreen(id, current.title, current.book, current.start, library, settings, onClose = onClose, modifier = modifier)
+        return
+    }
+    if (current is Reading.Text) {
         DisposableEffect(current) {
             onDispose { current.book.close() }
         }
@@ -201,12 +225,13 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
             library.progress?.let { Text(it, modifier = Modifier.padding(16.dp)) }
         }
     }
+    password?.let { PasswordDialog(wrong, onOpen = it::complete, onDismiss = onClose) }
     missing?.let { book ->
         AlertDialog(
             onDismissRequest = onClose,
             title = { Text("File not found") },
             text = { Text("The file for “${book.title}” was moved or deleted. Choose it again to go on reading. Your place is kept.") },
-            confirmButton = { TextButton(onClick = { locate.launch(EPUB_TYPES) }) { Text("Locate") } },
+            confirmButton = { TextButton(onClick = { locate.launch(PICKED_TYPES) }) { Text("Locate") } },
             dismissButton = { TextButton(onClick = onClose) { Text("Close") } },
         )
     }
@@ -226,6 +251,31 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
             },
         )
     }
+}
+
+/** Asks for the password of a book, which isn't kept. It says so when the one before was [wrong]. */
+@Composable
+private fun PasswordDialog(wrong: Boolean, onOpen: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (wrong) "Wrong password" else "This book has a password") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (wrong) "The book can't be opened with that password. Try again, or close it." else "Enter it to open the book.")
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onOpen(text) }, enabled = text.isNotEmpty()) { Text("Open") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 /** The parts of Books, in the order of the side menu. */
@@ -310,6 +360,16 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
             onDismissRequest = { library.message = null },
             text = { Text(message) },
             confirmButton = { TextButton(onClick = { library.message = null }) { Text("OK") } },
+        )
+    }
+    library.protectionQuestion?.let { answer ->
+        AlertDialog(
+            // Only the buttons answer it, so a tap beside it doesn't.
+            onDismissRequest = {},
+            title = { Text("This may be copy-protected") },
+            text = { Text("Kindle and similar books may be protected by copyright and copy protection. You are responsible for having the right to use the ones you add. The app doesn't remove protection, so a locked book won't open.") },
+            confirmButton = { TextButton(onClick = { answer.complete(true) }) { Text("Continue") } },
+            dismissButton = { TextButton(onClick = { answer.complete(false) }) { Text("Cancel") } },
         )
     }
     library.pageLink?.let { link ->
@@ -464,7 +524,7 @@ private fun BooksList(
     Column {
         if (all != null && books.isEmpty()) {
             Text(
-                if (everything) "Tap + to choose EPUB files on your phone, which stay where they are, or to paste a link to one." else "No books match.",
+                if (everything) "Tap + to choose books on your phone (EPUB, PDF, Kindle, MOBI, FB2 or CBZ), which stay where they are, or to paste a link to one." else "No books match.",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(32.dp),
             )
@@ -554,8 +614,8 @@ private fun HistoryList(books: List<Book>, library: BookLibrary, settings: Setti
     }
 }
 
-/** Some file apps don't know the EPUB type and list the files as plain data. */
-private val EPUB_TYPES = arrayOf(EPUB_TYPE, "application/octet-stream")
+/** Some file apps don't know the types of books and list the files as plain data, ZIP or XML. */
+private val PICKED_TYPES = (BOOK_TYPES + listOf("application/octet-stream", "application/zip", "text/xml", "application/xml", "application/vnd.palm")).toTypedArray()
 
 @Composable
 private fun AddButton(library: BookLibrary) {
@@ -570,7 +630,7 @@ private fun AddButton(library: BookLibrary) {
                 text = { Text("Files") },
                 onClick = {
                     open = false
-                    files.launch(EPUB_TYPES)
+                    files.launch(PICKED_TYPES)
                 },
             )
             DropdownMenuItem(
@@ -604,7 +664,7 @@ private fun LinkDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text("Paste the link") }, singleLine = true)
                 Text(
-                    "The address of an EPUB file, or its share link from Google Drive, Dropbox or OneDrive. Share it with “Anyone with the link” first.",
+                    "The address of a book's file, or its share link from Google Drive, Dropbox or OneDrive. Share it with “Anyone with the link” first.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -710,7 +770,7 @@ private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise
             text = { Text("Locate the file") },
             onClick = {
                 onClose()
-                locate.launch(EPUB_TYPES)
+                locate.launch(PICKED_TYPES)
             },
         )
         DropdownMenuItem(
@@ -725,7 +785,7 @@ private fun BookMenu(book: Book, library: BookLibrary, open: Boolean, onOrganise
         AlertDialog(
             onDismissRequest = { removing = false },
             title = { Text("Remove “${book.title}”?") },
-            text = { Text("Your place, bookmarks and highlights in it are lost. " + (if (book.link == null) "The EPUB file itself is not deleted." else "The downloaded copy is deleted.")) },
+            text = { Text("Your place, bookmarks and highlights in it are lost. " + (if (book.link == null) "The file itself is not deleted." else "The downloaded copy is deleted.")) },
             confirmButton = {
                 TextButton(onClick = {
                     removing = false

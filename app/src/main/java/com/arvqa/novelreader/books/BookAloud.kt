@@ -14,6 +14,9 @@ import org.readium.r2.shared.publication.services.content.content
 /** Android's speech engines refuse longer pieces. */
 private const val MAX_SPOKEN = 3900
 
+/** Enough to listen to for an hour or so, without the wait for a whole book. */
+private const val SPOKEN_PAGES = 50
+
 /** A chapter file of a book for read aloud: its text, and where in the book each of its blocks is. */
 class Spoken(val chapter: Chapter, val places: List<Locator>)
 
@@ -40,6 +43,20 @@ suspend fun spokenText(book: Publication, bookId: Long, file: Int, title: String
     }
     if (blocks.isEmpty()) return@withContext null
     Spoken(Chapter(spokenUrl(bookId, file), book.metadata.title, title, blocks, prevUrl = null, nextUrl = null), places)
+}
+
+/** Up to [SPOKEN_PAGES] pages of [book] from the page [from] on as one chapter, or null when they have no text. */
+suspend fun spokenPages(book: PageBook, bookId: Long, from: Int, title: String): Spoken? = withContext(Dispatchers.Default) {
+    val blocks = mutableListOf<ReaderBlock>()
+    val places = mutableListOf<Locator>()
+    for (page in from until minOf(from + SPOKEN_PAGES, book.pageCount)) {
+        paragraphs(book.text(page)).flatMap { pieces(it, MAX_SPOKEN) }.forEach {
+            blocks += ReaderBlock.Paragraph(it)
+            places += pagePlace(page, book.pageCount)
+        }
+    }
+    if (blocks.isEmpty()) return@withContext null
+    Spoken(Chapter(spokenUrl(bookId, from), title, "Page ${from + 1}", blocks, prevUrl = null, nextUrl = null), places)
 }
 
 /** [text] cut at spaces into pieces of at most [max] characters. */

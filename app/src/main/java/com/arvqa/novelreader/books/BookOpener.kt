@@ -2,18 +2,38 @@ package com.arvqa.novelreader.books
 
 import android.content.Context
 import android.net.Uri
+import com.arvqa.novelreader.books.convert.ConvertException
+import com.arvqa.novelreader.books.convert.LockedException
+import com.arvqa.novelreader.books.convert.MAX_TEXT_BYTES
+import com.arvqa.novelreader.books.convert.convertFb2
+import com.arvqa.novelreader.books.convert.convertKfx
+import com.arvqa.novelreader.books.convert.convertMobi
+import com.arvqa.novelreader.books.convert.isKfx
+import com.arvqa.novelreader.books.convert.writeEpub
+import com.arvqa.novelreader.feedback.SessionLog
+import java.io.ByteArrayOutputStream
+import java.io.EOFException
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.RandomAccessFile
+import java.util.zip.ZipInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Manifest
 import org.readium.r2.shared.publication.Publication
-import org.readium.r2.shared.publication.services.isRestricted
+import org.readium.r2.shared.publication.services.contentProtectionServiceFactory
 import org.readium.r2.shared.publication.services.positionsByReadingOrder
 import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.Url
+import org.readium.r2.shared.util.asset.Asset
 import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.asset.ContainerAsset
 import org.readium.r2.shared.util.data.Container
+import org.readium.r2.shared.util.FileExtension
+import org.readium.r2.shared.util.format.Format
+import org.readium.r2.shared.util.format.FormatSpecification
+import org.readium.r2.shared.util.format.Specification
 import org.readium.r2.shared.util.getOrElse
 import org.readium.r2.shared.util.http.HttpClient
 import org.readium.r2.shared.util.http.HttpError
@@ -31,45 +51,197 @@ import org.readium.r2.streamer.parser.epub.EpubParser
 sealed interface OpenResult {
     class Opened(val book: Publication) : OpenResult
 
+    /** A book of pictures of pages. */
+    class Pages(val book: PageBook) : OpenResult
+
+    /** A password is needed, or the one given is wrong. */
+    data object NeedsPassword : OpenResult
+
     /** The book can't be read. [reason] tells the reader why. */
     class Failed(val reason: String) : OpenResult
+}
+
+/** The kinds of file that Books reads. */
+private enum class BookKind { Epub, Kindle, Kfx, FictionBook, Pdf, Comic }
+
+/**
+ * Opens the book at [uri] by what the file holds, whatever its name. Kindle, KFX, MOBI and FB2 books
+ * are read from an EPUB made of them, which is kept as [converted]. [password] is for a PDF.
+ * A file that may be copy-protected opens only when [mayOpenProtected] agrees. Its text shows
+ * if it isn't locked; the protection itself is left alone. Close the book when done with it.
+ */
+suspend fun openBook(
+    context: Context,
+    uri: Uri,
+    converted: File,
+    password: String? = null,
+    mayOpenProtected: suspend () -> Boolean = { true },
+): OpenResult = withContext(Dispatchers.IO) {
+    val start = try {
+        context.contentResolver.openInputStream(uri)!!.use { firstBytes(it, 1024) }
+    } catch (e: Exception) {
+        // Another app reads the file for us, and may fail in any way.
+        return@withContext OpenResult.Failed("This file can't be read")
+    }
+    val zip = if (start.startsWith("PK")) zipAt(context, uri) else null
+    val kind = when {
+        zip != null -> kindOf(zip.entries).also { if (it != BookKind.Comic) zip.close() }
+        start.contains("%PDF-") -> BookKind.Pdf
+        start.startsWith("BOOKMOBI", 60) -> BookKind.Kindle
+        isKfx(start) -> BookKind.Kfx
+        start.contains("<FictionBook") -> BookKind.FictionBook
+        else -> null
+    }
+    when (kind) {
+        null -> OpenResult.Failed(refusal(start))
+        BookKind.Epub -> openEpub(context, uri, mayOpenProtected)
+        BookKind.Pdf -> openPdf(context, uri, password)
+        BookKind.Comic -> OpenResult.Pages(ComicBook(zip!!, comicPages(zip.entries)))
+        BookKind.Kindle, BookKind.Kfx, BookKind.FictionBook -> {
+            if (kind != BookKind.FictionBook && !mayOpenProtected()) return@withContext OpenResult.Failed(NOT_CHOSEN)
+            if (!converted.exists()) convert(context, uri, kind, converted)?.let { return@withContext OpenResult.Failed(it) }
+            openEpub(context, Uri.fromFile(converted), mayOpenProtected)
+        }
+    }
+}
+
+private const val NOT_CHOSEN = "You chose not to add it"
+private const val DAMAGED = "This book is damaged and can't be opened"
+private const val LOCKED = "Its text is locked with copy protection, so it can't be shown here"
+
+/** Why a file that is no known kind of book, and starts with [start], can't be opened. */
+private fun refusal(start: String) = when {
+    start.startsWith("Rar!") -> "This is a CBR comic. Only CBZ comics can be opened"
+    else -> "This isn't a kind of book that can be opened here"
+}
+
+private fun kindOf(files: Collection<Url>): BookKind? {
+    val names = files.map { it.toString() }
+    return when {
+        "META-INF/container.xml" in names || "mimetype" in names -> BookKind.Epub
+        names.any { it.endsWith(".fb2", ignoreCase = true) } -> BookKind.FictionBook
+        comicPages(files).isNotEmpty() -> BookKind.Comic
+        else -> null
+    }
+}
+
+/** The files in the ZIP file at [uri], or null when it can't be read. */
+private suspend fun zipAt(context: Context, uri: Uri): Container<Resource>? {
+    val format = Format(FormatSpecification(Specification.Zip), MediaType.ZIP, FileExtension("zip"))
+    return (AssetRetriever(context.contentResolver, NoInternet).retrieve(uri.toAbsoluteUrl() ?: return null, format).getOrNull() as? ContainerAsset)?.container
+}
+
+/** The first [length] bytes of [file], or all of a shorter one, as one character each. */
+private fun firstBytes(file: InputStream, length: Int): String {
+    val bytes = ByteArray(length)
+    var size = 0
+    while (size < length) size += file.read(bytes, size, length - size).takeIf { it > 0 } ?: break
+    return String(bytes, 0, size, Charsets.ISO_8859_1)
+}
+
+/** Makes an EPUB at [to] of the [kind] of book at [uri]. Null once it is there, or why it can't be. */
+private suspend fun convert(context: Context, uri: Uri, kind: BookKind, to: File): String? {
+    to.parentFile?.mkdirs()
+    // Written beside it first, so a half-made file is never opened.
+    val made = File.createTempFile("making", null, to.parentFile)
+    val copy = File.createTempFile("reading", null, to.parentFile)
+    return try {
+        context.contentResolver.openInputStream(uri)!!.use { from -> copy.outputStream().use { from.copyTo(it) } }
+        when (kind) {
+            BookKind.Kindle -> RandomAccessFile(copy, "r").use { writeEpub(convertMobi(it), made.outputStream()) }
+            BookKind.Kfx -> RandomAccessFile(copy, "r").use { writeEpub(convertKfx(it), made.outputStream()) }
+            else -> writeEpub(convertFb2(unzipped(copy)), made.outputStream())
+        }
+        if (made.renameTo(to)) null else "There is no room for it on the phone"
+    } catch (e: LockedException) {
+        LOCKED
+    } catch (e: ConvertException) {
+        e.message
+    } catch (e: IOException) {
+        SessionLog.log("Book: ${e.javaClass.simpleName} while converting", e)
+        if (e is EOFException) DAMAGED else "This file can't be read"
+    } catch (e: RuntimeException) {
+        SessionLog.log("Book: ${e.javaClass.simpleName} while converting", e)
+        DAMAGED
+    } catch (e: OutOfMemoryError) {
+        "This book is too large"
+    } finally {
+        made.delete()
+        copy.delete()
+    }
+}
+
+/** An FB2 [file], or the one in a ZIP file, which is how they are often shared. */
+private fun unzipped(file: File): InputStream {
+    if (file.inputStream().use { firstBytes(it, 2) } != "PK") return checkedSize(file.inputStream())
+    val zip = ZipInputStream(file.inputStream())
+    while (true) {
+        val entry = zip.nextEntry ?: throw ConvertException(DAMAGED)
+        if (entry.name.endsWith(".fb2", ignoreCase = true)) return checkedSize(zip)
+    }
+}
+
+/** [from] all in memory, unless it is too large for that. */
+private fun checkedSize(from: InputStream): InputStream {
+    val all = ByteArrayOutputStream()
+    from.use {
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val read = it.read(buffer)
+            if (read < 0) break
+            all.write(buffer, 0, read)
+            if (all.size() > MAX_TEXT_BYTES) throw ConvertException("This book is too large")
+        }
+    }
+    return all.toByteArray().inputStream()
 }
 
 /**
  * Opens the EPUB at [uri] where it is, without copying it. Its pages are cleaned with
  * [withoutScripts] as they are read, and nothing in it can load from the internet.
- * Close the book when done with it.
  */
-suspend fun openBook(context: Context, uri: Uri): OpenResult = withContext(Dispatchers.IO) {
-    val url = uri.toAbsoluteUrl() ?: return@withContext OpenResult.Failed("This file can't be opened")
+private suspend fun openEpub(context: Context, uri: Uri, mayOpenProtected: suspend () -> Boolean): OpenResult {
+    val url = uri.toAbsoluteUrl() ?: return OpenResult.Failed("This file can't be opened")
     val asset = AssetRetriever(context.contentResolver, NoInternet).retrieve(url).getOrElse {
-        return@withContext OpenResult.Failed(
+        return OpenResult.Failed(
             if (it is AssetRetriever.RetrieveUrlError.FormatNotSupported) "This isn't an EPUB file" else "This file can't be read",
         )
     }
     if (asset is ContainerAsset && unpackedSize(asset.container) > MAX_UNPACKED_BYTES) {
         asset.close()
-        return@withContext OpenResult.Failed("This book is too large")
+        return OpenResult.Failed("This book is too large")
     }
+    var protected = false
     val opener = PublicationOpener(EpubParser(NoInternet)) {
+        // Readium shows no page of a protected book, even one whose text isn't locked, so that is checked below.
+        protected = servicesBuilder.contentProtectionServiceFactory != null
+        servicesBuilder.contentProtectionServiceFactory = null
         val manifest = manifest
         container = TransformingContainer(container) { href, resource -> cleaned(manifest, href, resource) }
     }
     val book = opener.open(asset, allowUserInteraction = false).getOrElse {
         asset.close()
-        return@withContext OpenResult.Failed(
-            if (it is PublicationOpener.OpenError.FormatNotSupported) "This isn't an EPUB file" else "This book is damaged and can't be opened",
-        )
+        return OpenResult.Failed(if (it is PublicationOpener.OpenError.FormatNotSupported) "This isn't an EPUB file" else DAMAGED)
     }
-    if (book.isRestricted || book.readingOrder.isEmpty()) {
-        val reason = if (book.isRestricted) "This book is copy-protected, so it can't be opened here" else "This book has no pages"
+    val reason = when {
+        book.readingOrder.isEmpty() -> "This book has no pages"
+        protected && !mayOpenProtected() -> NOT_CHOSEN
+        protected && isLocked(asset) -> LOCKED
+        else -> null
+    }
+    if (reason != null) {
         book.close()
-        return@withContext OpenResult.Failed(reason)
+        return OpenResult.Failed(reason)
     }
     // Counted here because the page view would otherwise count them on the main thread.
     book.positionsByReadingOrder()
-    OpenResult.Opened(book)
+    return OpenResult.Opened(book)
 }
+
+/** Whether any page of a protected book holds something other than markup, as locked ones do. */
+private suspend fun isLocked(asset: Asset): Boolean = asset is ContainerAsset && asset.container.entries
+    .filter { it.extension?.value?.lowercase() in setOf("xhtml", "html", "htm") }
+    .any { page -> asset.container[page]?.read()?.getOrNull()?.let { !startsLikeMarkup(it) } ?: true }
 
 private suspend fun unpackedSize(files: Container<Resource>): Long =
     files.entries.sumOf { files[it]?.length()?.getOrNull() ?: 0 }

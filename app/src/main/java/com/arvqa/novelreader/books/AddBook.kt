@@ -92,5 +92,5 @@ internal fun addedMessage(added: Int, alreadyHere: Int, refused: List<Pair<Strin
         refused.take(5).forEach { (name, reason) -> add("$name: $reason.") }
         if (refused.size > 5) add("${refused.size - 5} more files couldn't be added.")
     }
-    return parts.joinToString("\n").ifEmpty { "No EPUB files found." }
+    return parts.joinToString("\n").ifEmpty { "No books found." }
 }
