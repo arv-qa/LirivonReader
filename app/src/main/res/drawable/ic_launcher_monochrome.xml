@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Themed (monochrome) launcher icon: the same picture, with a fainter moon. -->
+<!-- Themed (monochrome) launcher icon: the same picture. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FF000000"
-        android:fillAlpha="0.5"
-        android:pathData="M54,28 A18,18 0 0,1 54,64 A18,18 0 0,1 54,28 Z" />
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF000000"
+        android:pathData="M39,32 C31,43 35,58.5 54,63 C73,58.5 77,43 69,32" />
+    <path
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeColor="#FF000000"
+        android:pathData="M47,38 V54 M54,33 V56 M61,38 V54" />
     <path
         android:fillColor="#FF000000"
-        android:pathData="M76,32.8 Q76.672,36.328 80.2,37 Q76.672,37.672 76,41.2 Q75.328,37.672 71.8,37 Q75.328,36.328 76,32.8 Z" />
+        android:pathData="M54,65 C49,61.5 42,60.5 36.5,61.5 A1.8,1.8 0 0,0 35,63.3 V73 A1.8,1.8 0 0,0 37,74.8 C43,74 49,75 54,78 Z" />
     <path
         android:fillColor="#FF000000"
-        android:pathData="M33,38.2 Q33.448,40.552 35.8,41 Q33.448,41.448 33,43.8 Q32.552,41.448 30.2,41 Q32.552,40.552 33,38.2 Z" />
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M54,56 C48,51 40,49.5 33,50.5 A2,2 0 0,0 31.5,52.5 V69 A2,2 0 0,0 33.7,71 C41,70.3 48,71.8 54,76 Z" />
-    <path
-        android:fillColor="#FF000000"
-        android:pathData="M54,56 C60,51 68,49.5 75,50.5 A2,2 0 0,1 76.5,52.5 V69 A2,2 0 0,1 74.3,71 C67,70.3 60,71.8 54,76 Z" />
+        android:pathData="M54,65 C59,61.5 66,60.5 71.5,61.5 A1.8,1.8 0 0,1 73,63.3 V73 A1.8,1.8 0 0,1 71,74.8 C65,74 59,75 54,78 Z" />
 </vector>
