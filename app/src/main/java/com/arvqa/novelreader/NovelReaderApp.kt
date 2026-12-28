@@ -16,14 +16,15 @@ import com.arvqa.novelreader.novels.Shelf
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.storage.AppFolder
-import com.arvqa.novelreader.update.UpdateWorker
+import com.arvqa.novelreader.update.UpdateJob
 import java.io.File
 import kotlin.concurrent.thread
 
 class NovelReaderApp : Application() {
-    /** Null until the filter engine has loaded on a background thread. */
+    /** Null until [loadFilters] has been called and has loaded it on a background thread. */
     var filterEngine by mutableStateOf<FilterEngine?>(null)
         private set
+    private var loadingFilters = false
 
     val database by lazy { Room.databaseBuilder(this, AppDatabase::class.java, "novelreader.db").build() }
 
@@ -43,16 +44,25 @@ class NovelReaderApp : Application() {
         super.onCreate()
         SessionLog.keepIn { folder.logs }
         logDiagnostics(this)
-        thread(name = "filter-engine") {
-            val start = System.currentTimeMillis()
-            filterEngine = loadFilterEngine()
-            SessionLog.log("Filters: ready in ${System.currentTimeMillis() - start} ms")
-        }
-        UpdateWorker.schedule(this)
+        // Ahead of the first page, as compiling takes seconds after an install or update.
+        thread(name = "filter-lists") { compiledFilters() }
+        UpdateJob.schedule(this)
     }
 
-    /** Loads the compiled engine from disk, compiling the bundled lists first after an install or update. */
-    private fun loadFilterEngine(): FilterEngine {
+    /** Loads the filter engine, once. Called on the main thread when a web page is about to open, as it takes memory. */
+    fun loadFilters() {
+        if (loadingFilters) return
+        loadingFilters = true
+        thread(name = "filter-engine") {
+            val start = System.currentTimeMillis()
+            filterEngine = checkNotNull(AdblockRustEngine.load(compiledFilters().readBytes())) { "Unreadable filter cache" }
+            SessionLog.log("Filters: ready in ${System.currentTimeMillis() - start} ms")
+        }
+    }
+
+    /** The file of the compiled engine, compiling the bundled lists first after an install or update. */
+    @Synchronized
+    private fun compiledFilters(): File {
         val cache = File(noBackupFilesDir, "filters.dat")
         val installed = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
         if (cache.lastModified() < installed) {
@@ -63,6 +73,6 @@ class NovelReaderApp : Application() {
             tmp.writeBytes(AdblockRustEngine.compile(lists))
             tmp.renameTo(cache)
         }
-        return checkNotNull(AdblockRustEngine.load(cache.readBytes())) { "Unreadable filter cache" }
+        return cache
     }
 }

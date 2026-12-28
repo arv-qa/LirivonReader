@@ -90,7 +90,7 @@ class PageLoader(private val app: NovelReaderApp) {
         main.removeCallbacks(free)
         val engine = app.filterEngine
         if (engine == null) {
-            // The filter lists are still loading, just after the app started.
+            app.loadFilters()
             main.postDelayed({ open(url, result) }, POLL_MILLIS)
             return
         }

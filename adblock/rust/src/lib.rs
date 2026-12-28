@@ -1,6 +1,8 @@
 //! JNI binding to adblock-rust for `com.arvqa.novelreader.adblock.AdblockRustEngine`.
 //! Moved from the week 1 spike (spike/adblock-jni), plus `nativeCompile`.
 
+mod domains;
+
 use adblock::lists::{FilterSet, ParseOptions};
 use adblock::request::Request;
 use adblock::Engine;
@@ -10,6 +12,7 @@ use jni::JNIEnv;
 
 /// Compiles raw filter lists and returns the serialized engine.
 fn compile(lists: &[String]) -> Vec<u8> {
+    domains::use_public_suffixes();
     let mut set = FilterSet::new(false);
     for list in lists {
         set.add_filter_list(list.clone(), ParseOptions::default());
@@ -18,6 +21,7 @@ fn compile(lists: &[String]) -> Vec<u8> {
 }
 
 fn load(bytes: &[u8]) -> Option<Engine> {
+    domains::use_public_suffixes();
     let mut engine = Engine::default();
     engine.deserialize(bytes).ok()?;
     Some(engine)
