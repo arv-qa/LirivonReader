@@ -29,7 +29,7 @@ A book whose text is locked by copy protection can't be opened.
 
 ![Design previews of the shelf, a novel's page, the reading view and the offer to add another novel](docs/design/web-novels.png)
 
-- **Add a novel** by the page that lists its chapters, from Chrome's Share menu or by its address.
+- **Add a novel** by the page that lists its chapters, from Chrome's Share menu or by its address. Without a page like that, add it from a chapter, and the list grows as you read or download.
 - **Your place** is kept in every mode, and **Continue** goes back to it.
 - **Download chapters** to read offline.
 - **Bookmarks, history, highlights, tabs and read aloud.**
