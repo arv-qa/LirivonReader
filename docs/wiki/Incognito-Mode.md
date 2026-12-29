@@ -9,7 +9,7 @@
 1. In Web Novels or Books, tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/menu.png" width="20" height="20" align="top" alt="Menu button">, then **Go to incognito mode**.
 2. Unlock it with your fingerprint, face or the phone's PIN. If your phone has no screen lock, it opens without one.
 
-The app always starts in normal mode. Incognito mode is dark, with a hat and glasses beside the title.
+The app always starts in normal mode. Incognito mode is always dark, with a hat and glasses beside the title. Normal mode is dark only when your phone is, and has no hat.
 
 ## Leave it
 

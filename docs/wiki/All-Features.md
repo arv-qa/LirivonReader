@@ -5,6 +5,7 @@ Everything Lirivon does, on one page.
 - A shelf of novels as a [list or a grid](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels), with Continue, search, sorting and status filters
 - Add a novel from any chapter, by Chrome's Share menu, by its address, or while reading another
 - Chapter lists made of the chapters you open and download, with five ways to sort them
+- [Covers, and whether a novel is finished](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#covers-and-the-novels-status), taken from its site
 - A check for new chapters
 - Your place kept in every mode, to the paragraph
 - Statuses: Reading, Completed, On Hold, Dropped, Plan to Read
@@ -20,7 +21,7 @@ Everything Lirivon does, on one page.
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> Reader Mode
 
-- [Text size, line spacing, three fonts, and Sepia, Dark and Black themes](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode)
+- [Text size, line spacing, three fonts, and Auto, Sepia, Dark and Black themes](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode)
 - Page turns by tapping or with the volume keys, and going on to the next chapter by scrolling
 - Highlights in three colours, search in the chapter, and read aloud with the screen off
 - Show it the right text on a site where it goes wrong, and report the problem
@@ -40,7 +41,7 @@ Everything Lirivon does, on one page.
 - Add files, whole folders, links from Google Drive, Dropbox and OneDrive, a site's downloads, or from another app
 - A library as a grid or a list, with search, sorting, statuses and your own categories
 - Pages that slide or curl, or scrolling
-- Text size, margins, font, line spacing, alignment, four themes and brightness
+- Text size, margins, font, line spacing, alignment, five themes and brightness
 - Highlights with notes, bookmarks, contents and a slider through the book
 - Search in the whole book, and read aloud
 - Pictures on the whole screen
@@ -79,7 +80,8 @@ Everything Lirivon does, on one page.
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/refresh.png" width="20" height="20" align="top" alt="Refresh"> The app
 
-- [A daily check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback), and release notes after an update
+- [Dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) that follows your phone
+- [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app, and release notes after an update
 - Feedback and Reader reports by a GitHub form
 - The novel, book and comic you read last on the [welcome screen](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#the-welcome-screen)
 - Hold to select, and remove several novels, books or comics at once or change their status

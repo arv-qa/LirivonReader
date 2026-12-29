@@ -23,6 +23,18 @@ Each time Lirivon starts, it asks what to open: **Web Novels** or **Books**. Com
 
 You can change section at any time from the side menu <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/menu.png" width="20" height="20" align="top" alt="Menu button">, with **Go to Books** or **Go to Web Novels**.
 
+## Dark mode
+
+| Your shelf in dark mode | Reader Mode in dark mode |
+| :-: | :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/dark-novels.png" width="250" alt="Drawn preview: Your shelf in dark mode"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/dark-reader.png" width="250" alt="Drawn preview: Reader Mode in dark mode"> |
+
+Lirivon turns dark when your phone does, and light again with it. There is nothing to set in the app: turn on dark mode in your phone's settings.
+
+- **Pages in Reader Mode and in books** follow the phone too while their theme is **Auto**. Pick another theme under **Aa** to keep it whatever the phone does.
+- **Websites** keep their own colours in Clean Web and Normal Web, so that their text stays readable. Use Reader Mode for a dark page.
+- **Comics** always show in their own colours, and [incognito mode](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode) is always dark.
+
 ## Read your first novel
 
 1. In Chrome, open the chapter you want to start with. Tap **⋮ > Share**, then **Lirivon**.

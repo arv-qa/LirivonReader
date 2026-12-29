@@ -17,7 +17,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 ![Design previews of the shelf as a grid, a novel's page, a chapter in Clean Web with the download menu open, and the same chapter in Reader Mode](docs/design/web-novels.png)
 
 - **Add a novel** from any of its chapters, from Chrome's Share menu or by its address. Its list has the chapters you open or download, in order, with an icon on the downloaded ones and a choice of sorting.
-- **Your shelf** is a list or a grid, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at.
+- **Your shelf** is a list or a grid of covers, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at. A novel's page says whether it is ongoing or completed, when its site does.
 - **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
 - **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.
 - **Reader** has themes, text settings, highlights, search and read aloud. Bookmarks, history and tabs cover all your novels.
@@ -59,6 +59,12 @@ A book whose text is locked by copy protection can't be opened.
 - **Time left** in a chapter, book or comic, at your own pace.
 - **On your phone only,** and in your backups. Turn it off or clear it in the same screen.
 
+## Dark mode
+
+![Design previews in dark mode: the shelf, a novel's page, a chapter in Reader Mode and the Books library](docs/design/night-mode.png)
+
+The app is dark when your phone is. Pages in Reader Mode and in books follow the phone too, until you pick a theme for them. Websites keep their own colours.
+
 ## Incognito mode
 
 ![Design previews of the side menu with Go to incognito mode, the lock, and the Web Novels shelf and the library in incognito mode](docs/design/incognito.png)
@@ -80,7 +86,7 @@ A book whose text is locked by copy protection can't be opened.
 
 ## Install
 
-Download the APK from the [latest release](https://github.com/arv-qa/LirivonReader/releases/latest). It needs a 64-bit ARM phone with Android 10 or newer. The first time it opens, tap **Allow access** so it can make its folder. The app checks for new versions once a day.
+Download the APK from the [latest release](https://github.com/arv-qa/LirivonReader/releases/latest). It needs a 64-bit ARM phone with Android 10 or newer. The first time it opens, tap **Allow access** so it can make its folder. The app checks for new versions when you open it and once a day.
 
 ## Stack
 

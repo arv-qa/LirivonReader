@@ -8,7 +8,7 @@ Novels from the web, on a shelf that remembers your place in each.
 | :-: | :-: |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/novels-list.png" width="250" alt="Drawn preview: The shelf as a list"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/novels-grid.png" width="250" alt="Drawn preview: The same shelf as a grid"> |
 
-Each novel shows its site, the chapter you are at, how many chapters are saved on your phone, and its status.
+Each novel shows its cover, its site, the chapter you are at, how many chapters are saved on your phone, and its status.
 
 | | What it does |
 | :-: | --- |
@@ -30,7 +30,7 @@ A novel is added from any of its chapters.
 - **From Chrome or another browser:** open the chapter, tap **Share**, then **Lirivon**, and tap **Add**.
 - **With + on the shelf:** paste the chapter's address and tap **Add**. If you give another page of the site, such as the novel's own page, it opens so you can go to a chapter and tap **Add novel**.
 
-That chapter becomes your place. A novel already on your shelf isn't added twice.
+That chapter becomes your place, and the novel's [cover](#covers-and-the-novels-status) follows shortly after. A novel already on your shelf isn't added twice.
 
 ### A novel you find while reading
 
@@ -53,12 +53,21 @@ Chapters you have neither opened nor downloaded aren't listed, so the app doesn'
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/novel-page.png" width="250" alt="Drawn preview: A novel's page with its chapters"> |
 
 - **Continue** opens your chapter in the mode you last read it in, at the paragraph you stopped at.
-- **Status**, under the title, opens a list to change it.
+- **Your status**, under the title, opens a list to change it.
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/download.png" width="20" height="20" align="top" alt="Download arrow"> **Download** saves chapters on your phone. See [Offline downloads](https://github.com/arv-qa/LirivonReader/wiki/Offline-Downloads).
 - **Chapters** highlights yours. A tick <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/offline_pin.png" width="20" height="20" align="top" alt="Tick"> means a chapter is downloaded, and a cloud <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/cloud.png" width="20" height="20" align="top" alt="Cloud"> that it isn't. Press and hold a chapter to open it in a new tab.
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/sort.png" width="20" height="20" align="top" alt="Sort button"> sorts the list: first to last, last to first, last read, recently added or downloaded first.
-- **Check for new** looks for a chapter after the last one in the list. It joins the list when you open it.
+- **Check for new** looks for a chapter after the last one in the list. It joins the list when you open it. It also gets the novel's cover and status from the site again.
 - **⋮** edits the title, deletes the downloads or removes the novel. Removing a novel deletes your place and its saved chapters, but leaves your bookmarks, history and highlights.
+
+### Covers and the novel's status
+
+When you add a novel, Lirivon opens its page on the site out of sight and takes two things from it:
+
+- **The cover,** for your shelf, the novel's page and the welcome screen. A novel without one shows its first letter on a colour.
+- **The novel's status,** beside the site's name: Novel ongoing, Novel completed, Novel on hiatus or Novel dropped. This is the author's progress, not yours. Nothing shows when the site doesn't say, or when the app isn't sure.
+
+Novels added before version 8.7 have neither yet. Open the novel and tap **Check for new** once. Some sites don't let the app read their pages, or don't link a chapter to its novel, and then the letter stays.
 
 ## The reading view
 

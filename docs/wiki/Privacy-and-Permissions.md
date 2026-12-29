@@ -6,7 +6,8 @@ Lirivon has no account, no ads and no analytics. Your library stays on your phon
 | --- | --- |
 | You open or download a web page | The site itself. In Normal Web, also the ads and trackers it loads. [Clean Web](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes) blocks those |
 | You add a book by a link | The address you gave, such as Google Drive |
-| Once a day, and when you tap Check for updates | GitHub, to read this project's releases |
+| You add a web novel, or tap Check for new | The novel's site, for its page and its cover |
+| You open the app, once a day, and when you tap Check for updates | GitHub, to read this project's releases |
 | You turn on [Cloud backup](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage#cloud-backup) | The cloud you chose, through its own app |
 | You choose to send feedback | GitHub, in your browser, once you submit the form |
 

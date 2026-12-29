@@ -47,12 +47,13 @@ Tap **⋮ > Storage and backups**, then **Back up**, to save one file wherever y
 | In the backup | Not in the backup |
 | --- | --- |
 | Novels, their chapter lists and your place in each | Saved chapters |
+| Whether each novel is finished, as its site says | The covers of web novels |
 | Reading progress, bookmarks, history and highlights | The book and comic files themselves |
 | Statuses and categories | Website sign-ins |
 | Your list of books, with places, bookmarks, highlights and notes | The [incognito library](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode) |
 | [Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats) and goals | |
 | Settings, with the spots you showed Reader Mode on each site | |
 
-After restoring on another phone, add the same book files again and each picks up where you left it. Books added by a link download again when you open them.
+After restoring on another phone, add the same book files again and each picks up where you left it. Books added by a link download again when you open them. To get a web novel's cover back, open the novel and tap **Check for new**.
 
 A backup made with a newer version may not restore in an older one.

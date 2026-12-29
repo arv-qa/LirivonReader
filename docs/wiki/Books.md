@@ -67,7 +67,7 @@ Tap **Aa**. Your choices apply to all your books.
 | Setting | Choices |
 | --- | --- |
 | Text size and margins | Sliders |
-| Theme | Light, Sepia, Dark or Black |
+| Theme | Auto, Light, Sepia, Dark or Black. Auto is Light, or Dark when your phone is in [dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) |
 | Font | Original, Serif, Sans or Mono |
 | Keep the book's own styling | Turn it off to set the line spacing and alignment |
 | Brightness | The phone's, or your own |
