@@ -1,0 +1,69 @@
+package com.arvqa.novelreader.novels
+
+import com.arvqa.novelreader.offline.FakeSite.Companion.SITE
+import org.json.JSONObject
+import org.jsoup.Jsoup
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class NovelPageTest {
+    private fun page(body: String, head: String = "") = novelPage("<html><head>$head</head><body>$body</body></html>", "$SITE/novel/lantern")
+
+    private fun status(body: String) = page(body).status
+
+    private fun link(chapter: String, vararg links: String) =
+        novelLink(Jsoup.parse(links.joinToString("") { "<a href='$it'>x</a>" }, "$SITE$chapter"), "$SITE$chapter")?.removePrefix(SITE)
+
+    /** The addresses as they are on Royal Road, Webnovel, Novtales, NovelFull and Scribble Hub. */
+    @Test
+    fun aChapterLinksToItsNovel() {
+        assertEquals("/fiction/212/lantern", link("/fiction/212/lantern/chapter/30/1-low-tide", "/", "/fiction", "/fiction/212/lantern", "/fiction/9/salt"))
+        assertEquals("/book/2219", link("/book/2219/5958", "/book/2219/5958", "/book/lantern_2219", "/book/2219"))
+        assertEquals("/novel/lantern", link("/chapter/lantern-94", "/summaries/lantern", "/novel/lantern?x=1", "/chapter/lantern-93"))
+        assertEquals("/lantern.html", link("/lantern/chapter-9.html", "/salt.html", "/lantern.html", "/lantern/chapter-8.html"))
+        assertEquals("/series/12/lantern", link("/read/12-lantern/chapter/7/", "/series/12/lantern/"))
+    }
+
+    @Test
+    fun aChapterWithoutSuchALinkHasNone() {
+        assertNull(link("/lantern/chapter-9", "/", "/salt", "/lantern/chapter-8", "https://other.example/lantern"))
+        assertNull(link("/lantern/chapter-9/2", "/lantern/chapter-9"))
+        assertNull(link("/2026/12/lantern-chapter-9", "/2026/12", "/2026"))
+        assertNull(link("/novel/chapter-9", "/novel"))
+    }
+
+    @Test
+    fun theStatusIsTheOneBesideItsLabel() {
+        assertEquals(SiteStatus.Completed, status("<div><h3>Status:</h3><a href='/completed'>Completed</a></div>"))
+        assertEquals(SiteStatus.Hiatus, status("<div><span>Status</span><span>Hiatus</span></div>"))
+        assertEquals(SiteStatus.Ongoing, status("<p>Status: Ongoing</p>"))
+        assertEquals(SiteStatus.Ongoing, status("<li><b>Status</b> Ongoing</li>"))
+        assertEquals(SiteStatus.Ongoing, status("<ul><li>Status: <span>Ongoing</span></li></ul>"))
+        assertEquals(SiteStatus.Ongoing, status("<table><tr><td>Novel Status</td><td>Ongoing</td></tr></table>"))
+        // The reader's own list on the site comes first here, as it does on NovelDex.
+        assertEquals(SiteStatus.Ongoing, status("<span>Dropped</span><div><span>Status</span><span>Series ongoing</span></div>"))
+    }
+
+    @Test
+    fun aBadgeGivesTheStatusWhenItIsTheOnlyOne() {
+        assertEquals(SiteStatus.Completed, status("<h1>Lantern</h1><span class='label'>COMPLETED</span><a href='/s'>Ongoing</a><footer><a>Status</a></footer>"))
+        assertNull(status("<span>Reading</span><span>Completed</span><span>Dropped</span>"))
+        assertNull(status("<h1>Lantern</h1><p>He completed his training.</p><div>Status</div><div>All Ongoing Completed</div>"))
+        assertNull(status("<h1>Lantern</h1>"))
+    }
+
+    @Test
+    fun theCoversAreThePicturesThePageNames() {
+        val books = JSONObject("""{"@graph":[{"@type":"WebSite","image":"/logo.png"},{"@type":"Book","image":{"@type":"ImageObject","url":"//img.example/lantern.webp"}}]}""")
+        val head = "<meta property='og:image' content='/banner'><script type='application/ld+json'>$books</script><script type='application/ld+json'>{broken</script>" +
+            "<meta name='image' content='/covers/lantern.jpg'>"
+        assertEquals(listOf("$SITE/banner", "https://img.example/lantern.webp", "$SITE/covers/lantern.jpg"), page("", head).covers)
+        assertEquals(emptyList<String>(), page("<img src='/a.png'>").covers)
+    }
+}

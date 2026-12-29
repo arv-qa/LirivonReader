@@ -448,6 +448,7 @@ fun BrowserScreen(
             when (added) {
                 is Added.Novel -> {
                     adding = null
+                    if (!added.already) shelf.fetchDetails(added.id)
                     if (from != null) {
                         from.novelId = added.id
                         from.other = null

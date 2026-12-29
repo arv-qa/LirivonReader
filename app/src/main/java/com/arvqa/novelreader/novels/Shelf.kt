@@ -23,6 +23,8 @@ import com.arvqa.novelreader.offline.novelPart
 import com.arvqa.novelreader.offline.numberIn
 import com.arvqa.novelreader.offline.problemOf
 import com.arvqa.novelreader.offline.sameNovel
+import java.net.URI
+import kotlin.concurrent.thread
 
 /** What came of adding a novel. */
 sealed interface Added {
@@ -41,10 +43,15 @@ class Listed(val novel: OfflineNovel, val number: Int, val title: String?)
 /**
  * The novels on the Web Novels shelf, in the tables of the offline library: each is the list of
  * the chapters opened or downloaded so far, and where the reader stopped. [load] renders a page out of
- * sight, and [transaction] runs database work as one step. Everything here reads the database
+ * sight, [saveCover] keeps the first picture of a list of addresses that can be a novel's cover, and [transaction] runs database work as one step. Everything here reads the database
  * or the network on the calling thread, so call it off the main thread.
  */
-class Shelf(private val dao: OfflineDao, private val load: (String) -> Page, private val transaction: (() -> Unit) -> Unit) {
+class Shelf(
+    private val dao: OfflineDao,
+    private val load: (String) -> Page,
+    private val saveCover: (id: Long, addresses: List<String>) -> Boolean = { _, _ -> false },
+    private val transaction: (() -> Unit) -> Unit,
+) {
 
     /** The novel being checked for a new chapter, or null. */
     var refreshing by mutableStateOf<Long?>(null)
@@ -72,7 +79,7 @@ class Shelf(private val dao: OfflineDao, private val load: (String) -> Page, pri
         if (id == 0L) {
             transaction {
                 id = dao.novelAt(url)?.id
-                    ?: dao.insertNovel(OfflineNovel(title = kind.title.ifBlank { null }, siteDomain = hostOf(url).orEmpty(), indexUrl = url, updatedAt = now))
+                    ?: dao.insertNovel(OfflineNovel(title = kind.title.ifBlank { null }, siteDomain = hostOf(url).orEmpty(), indexUrl = url, updatedAt = now, pageUrl = kind.novel))
                 dao.listChapter(id, url, kind.name)
                 dao.listChapters(id, openedBefore(url))
             }
@@ -150,7 +157,9 @@ class Shelf(private val dao: OfflineDao, private val load: (String) -> Page, pri
             repeat(MAX_PARTS) {
                 val page = load(url)
                 if (problemOf(page, url) != null) return null
-                val next = (pageKind(page.html, page.url) as? PageKind.Chapter ?: return null).next ?: return false
+                val chapter = pageKind(page.html, page.url) as? PageKind.Chapter ?: return null
+                chapter.novel?.let { dao.setPage(id, it) }
+                val next = chapter.next ?: return false
                 if (!isContinuation(last.url, next) { false }) {
                     if (!mayFollow(last.url, next) || dao.chapter(next) != null) return false
                     val after = load(next)
@@ -164,6 +173,27 @@ class Shelf(private val dao: OfflineDao, private val load: (String) -> Page, pri
         } finally {
             refreshing = null
         }
+    }
+
+    /** Runs [readDetails] by itself, as nobody waits for it: it shows on the shelf once it is there. */
+    fun fetchDetails(id: Long) {
+        thread(name = "novel-details") {
+            runCatching { readDetails(id) }.onFailure { SessionLog.log("Novel details failed: ${it.javaClass.simpleName}", it) }
+        }
+    }
+
+    /** Reads the cover and the status of novel [id] from its own page. What the page doesn't say stays as it was. */
+    internal fun readDetails(id: Long, now: Long = System.currentTimeMillis()) {
+        val novel = dao.novel(id) ?: return
+        val address = novel.pageUrl ?: novel.indexUrl.takeUnless { dao.isFollowed(novel) } ?: return
+        val page = load(address)
+        // A page that is gone often leads to the site's front page.
+        if (problemOf(page, address) != null || runCatching { URI(page.url).path }.getOrNull().orEmpty().trim('/').isEmpty()) return
+        val details = novelPage(page.html, page.url)
+        details.status?.let { dao.setSiteStatus(id, it.name) }
+        val saved = saveCover(id, details.covers)
+        if (saved) dao.setCover(id, now)
+        SessionLog.log("Novel details: ${if (saved) "a cover" else "no cover"}, ${details.status?.name ?: "no status"}")
     }
 
     /** The shelved novel that the chapter at [url] belongs to, and which chapter it is, or null. */

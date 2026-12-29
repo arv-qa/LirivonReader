@@ -29,7 +29,7 @@ import com.arvqa.novelreader.books.lastRead
 import com.arvqa.novelreader.books.percentRead
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Book
-import com.arvqa.novelreader.novels.NovelTile
+import com.arvqa.novelreader.novels.NovelCover
 import com.arvqa.novelreader.novels.ShelfItem
 import com.arvqa.novelreader.novels.lastRead
 import com.arvqa.novelreader.novels.shelfItemsIn
@@ -47,7 +47,7 @@ fun ContinueReading(database: AppDatabase, library: BookLibrary, onNovel: (Shelf
         Text("Continue reading", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(vertical = 4.dp)) {
-                novel?.let { ResumeRow(it.title, "Web novel", it.chapter, onClick = { onNovel(it) }) { NovelTile(it.title) } }
+                novel?.let { ResumeRow(it.title, "Web novel", it.chapter, onClick = { onNovel(it) }) { NovelCover(it) } }
                 lastBooks.forEach { book ->
                     val kind = if (book.isComic) "Comic" else listOfNotNull("Book", book.author).joinToString(" · ")
                     ResumeRow(book.title, kind, percentRead(book), onClick = { onBook(book) }) {

@@ -13,6 +13,7 @@ import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.novels.adoptProgress
+import com.arvqa.novelreader.novels.novelCover
 import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
@@ -105,6 +106,7 @@ class Downloads(private val app: NovelReaderApp) {
         val urls = dao.chapterUrls(id)
         dao.forgetProgress(id)
         dao.deleteNovel(id)
+        novelCover(app, id).delete()
         files.delete(urls)
     }
 
