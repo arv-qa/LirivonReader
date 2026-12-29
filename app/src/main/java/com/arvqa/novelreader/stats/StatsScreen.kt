@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,7 +81,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import java.util.Locale
 
 /** How long, how much and what was read, with the reader's goals. [library] has the covers of the books. */
 @Composable
@@ -292,7 +292,7 @@ private fun Today(days: Map<Long, Long>, finished: List<Finished>, settings: Set
                 Box(Modifier.size(28.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
                     if (met) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp))
                 }
-                Text(name.getDisplayName(TextStyle.SHORT, Locale.getDefault()), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
+                Text(name.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
             }
         }
     }
