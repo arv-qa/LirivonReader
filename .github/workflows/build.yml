@@ -4,7 +4,8 @@ name: Build
 # PRs for the version are merged, for a debug APK to try. A tag v<versionName>
 # (for example v1.0.0) builds the signed release APK and publishes a GitHub Release.
 # The Release workflow makes that tag and runs this on it when versionName changes on main.
-# An emulator then tries the APK.
+# An emulator then tries the APK, and a release is published only after that. When the emulator itself
+# failed, re-run the failed jobs, which builds nothing again.
 on:
   workflow_dispatch:
     inputs:
@@ -161,9 +162,8 @@ jobs:
             emulator.log
 
   publish:
-    # Not held back by the emulator test, until that is steady.
-    needs: build
-    if: ${{ !cancelled() && (inputs.publish-run || needs.build.result == 'success' && startsWith(github.ref, 'refs/tags/v')) }}
+    needs: try
+    if: ${{ !cancelled() && (inputs.publish-run || needs.try.result == 'success' && startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # to create the GitHub Release

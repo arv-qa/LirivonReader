@@ -119,7 +119,7 @@ Download the APK from the [latest release](https://github.com/arv-qa/LirivonRead
 
 `./gradlew assembleRelease lint testDebugUnitTest` builds the APK, signed with the debug key, and runs the checks. The Build workflow does the same when run by hand, with only the tests of what could lose or leak a reader's data and of opening books, and then tries the APK on an emulator.
 
-To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md` (make it the latest version there and in `docs/wiki/Home.md`). Once that is on `main`, the Release workflow tags it, and the tag's build publishes the signed APK as a GitHub release. The [wiki](https://github.com/arv-qa/LirivonReader/wiki/Building-and-Releasing#signing) says how releases are signed and how to check an APK.
+To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md` (make it the latest version there and in `docs/wiki/Home.md`). Once that is on `main`, the Release workflow tags it, and the tag's build tries the signed APK on an emulator and publishes it as a GitHub release. The [wiki](https://github.com/arv-qa/LirivonReader/wiki/Building-and-Releasing#signing) says how releases are signed and how to check an APK.
 
 The wiki's pages are in `docs/wiki`. Change them there: once that is on `main`, the Wiki workflow publishes them, over any edit made on the wiki itself.
 
