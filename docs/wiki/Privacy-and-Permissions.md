@@ -1,4 +1,4 @@
-Lirivon has no account, no ads and no analytics. Your library stays on your phone.
+Lirivon has no account, no ads and no analytics. Your library stays on your phone, unless you turn on a cloud backup.
 
 ## What goes over the internet
 
@@ -7,6 +7,7 @@ Lirivon has no account, no ads and no analytics. Your library stays on your phon
 | You open or download a web page | The site itself. In Normal Web, also the ads and trackers it loads. [Clean Web](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes) blocks those |
 | You add a book by a link | The address you gave, such as Google Drive |
 | Once a day, and when you tap Check for updates | GitHub, to read this project's releases |
+| You turn on [Cloud backup](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage#cloud-backup) | The cloud you chose, through its own app |
 | You choose to send feedback | GitHub, in your browser, once you submit the form |
 
 Pages inside book files can't run scripts or load anything from the internet.
@@ -26,6 +27,6 @@ If Android's own backup is turned on for your phone, it can copy the app's libra
 
 ## Good to know
 
-- Automatic backups and manual backup files aren't encrypted, and they list what you read.
+- Automatic, cloud and manual backup files aren't encrypted, and they list what you read.
 - Sites you open see your visits, as in any browser, in incognito mode too.
 - To report a security problem privately, use [Report a vulnerability](https://github.com/arv-qa/LirivonReader/security) on GitHub rather than a public issue.

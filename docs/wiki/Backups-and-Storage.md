@@ -25,6 +25,17 @@ Lirivon saves a backup when you leave the app, and keeps the last one from each 
 
 The backups list the pages and books you read, so delete that folder if you give the phone to someone else.
 
+## Cloud backup
+
+Keep a copy in your own cloud, in case you lose the phone. In **⋮ > Storage and backups**, under **Cloud backup**, tap **New file** and choose a place, such as Google Drive. Lirivon then updates that file with each automatic backup, and your cloud's app uploads it. It is off until you turn it on.
+
+- **On a new phone,** tap **Existing file** and pick the file. Lirivon restores it first, then keeps it updated.
+- **Use a different file for each phone.** It is a backup, not a way to keep two phones the same: two phones with one file would replace each other's backup.
+- **Not every cloud works.** The place must let Lirivon keep updating a file. If it doesn't, the app says so and you can choose another.
+- **If it fails,** the card says so. Tap **Try again**, or choose the file again.
+- **Turn off** stops the updates and leaves the file where it is.
+- The file isn't encrypted and lists what you read. Incognito mode is never in it.
+
 ## Back up and restore by hand
 
 Tap **⋮ > Storage and backups**, then **Back up**, to save one file wherever you choose. On another phone, tap **Restore** there and pick it. Anything already on the phone keeps whichever copy is newer.

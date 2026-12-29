@@ -24,7 +24,7 @@ For anyone who wants to read or change the code. The rules for writing it are in
 | Package | What it holds |
 | --- | --- |
 | `about` | The About screen and the shared ⋮ menu |
-| `backup` | Backup files, and the automatic backups |
+| `backup` | Backup files, the automatic backups, and the cloud backup file |
 | `books` | The library, the book and page readers, comics, search and marks |
 | `books.convert` | MOBI, Kindle, KFX and FB2 to EPUB |
 | `browser` | The reading view: tabs, Clean Web, find in page and error pages |

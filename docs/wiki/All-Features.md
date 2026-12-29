@@ -65,6 +65,7 @@ Everything Lirivon does, on one page.
 - [One folder](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage) on your phone, which stays if you uninstall the app
 - A screen that shows the last backup, where your files are and the room they take
 - Automatic backups that restore themselves, and backups by hand
+- A cloud backup: one file in your own cloud, such as Google Drive, that the app keeps updated
 - [No account, ads or analytics](https://github.com/arv-qa/LirivonReader/wiki/Privacy-and-Permissions)
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/refresh.png" width="20" height="20" align="top" alt="Refresh"> The app

@@ -262,6 +262,7 @@ Each version installs over the one before and keeps your data. The downloads are
 
 - **Continue from the welcome screen.** It shows the novel, the book and the comic you read last. Tap one and you are back at your place.
 - **Storage and backups.** A new screen in the ⋮ menu says when the last backup was made, where your files are and how much room they take. Back up and Restore moved there.
+- **Cloud backup.** Choose a place in your own cloud, such as Google Drive, and the app keeps a backup file updated there.
 - **Change several at once.** Select some books, comics or novels and give them all a status. Books and comics can go into your categories together too.
 - **Name a book yourself.** You can correct the title and author your library shows. The file stays as it is.
 - **Fewer warnings.** The app asks about copy protection only when a book says it is protected.

@@ -66,6 +66,7 @@ A book whose text is locked by copy protection can't be opened.
 - **One folder on your phone,** named Lirivon, holds downloaded chapters, books added by a link, backups and logs. With the access it asks for, the folder stays if you uninstall the app.
 - **Storage and backups,** in the ⋮ menu, shows the last backup, where your files are and the room they take.
 - **Automatic backups** keep your library, places, bookmarks and highlights, and come back by themselves when you install the app again.
+- **Cloud backup,** if you turn it on, keeps one backup file updated in your own cloud, such as Google Drive.
 - **Small to download:** about 5 MB, with no ads and no account.
 
 ## Install
