@@ -100,6 +100,7 @@ flowchart LR
 
 - **Clean Web** checks each request a page makes against the filter lists before it goes out, and adds CSS that hides leftover ad boxes. The lists are compiled once after an install or update, and the engine loads when the first page opens.
 - **Reader Mode** takes the chapter from the page as the WebView rendered it. It never fetches the page a second time.
+- **WebNovel** has rules of its own, in `data/WebNovel.kt`: its pages have two addresses each, its phone site shows chapters on the novel's own page, below the reviews, and a chapter's page takes in the next ones as the reader scrolls. `WebNovelTest` covers them.
 - **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing.
 - **Covers, status and descriptions:** a chapter's page links to the novel's own page (`novelLink`). `Shelf.fetchDetails` renders that page out of sight, `novelPage` reads the status, the description and the addresses of possible covers from it, and `NovelCovers` keeps the first picture that is higher than wide in the app's private files. `Shelf.refreshAll` does this for every novel, one at a time, and looks for a next chapter. A chapter counts as new only when an earlier check found none after the same last chapter.
 

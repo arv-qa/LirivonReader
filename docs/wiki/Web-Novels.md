@@ -34,7 +34,7 @@ A novel with a chapter that came out since the last check says **New chapter** o
 A novel is added from any of its chapters.
 
 - **From Chrome or another browser:** open the chapter, tap **Share**, then **Lirivon**, and tap **Add**.
-- **With + on the shelf:** paste the chapter's address and tap **Add**. If you give another page of the site, such as the novel's own page, it opens so you can go to a chapter and tap **Add novel**.
+- **With + on the shelf:** paste the chapter's address and tap **Add**. If you give another page of the site, such as the novel's own page, it opens so you can go to a chapter and tap **Add novel**. On WebNovel the novel's own page works too, and adds the first chapter.
 
 That chapter becomes your place, and the novel's [cover](#covers-and-the-novels-status) follows shortly after. A novel already on your shelf isn't added twice.
 
