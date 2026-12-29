@@ -17,7 +17,7 @@ import com.arvqa.novelreader.settings.Settings
 
 /** The three-dot button of Web Novels and of Books, with Settings after [more]. */
 @Composable
-fun AppMenu(onSettings: () -> Unit, more: @Composable (close: () -> Unit) -> Unit) {
+fun AppMenu(onSettings: () -> Unit, more: @Composable (close: () -> Unit) -> Unit = {}) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {

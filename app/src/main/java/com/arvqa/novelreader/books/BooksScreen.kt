@@ -432,17 +432,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                             ViewButton(settings, categories, library, status, { status = it }, picked, { category = it })
                             AddButton(library)
                         }
-                        AppMenu(onSettings) { close ->
-                            if (section == Section.Library || section == Section.Comics) {
-                                DropdownMenuItem(
-                                    text = { Text(if (section == Section.Comics) "Select comics" else "Select books") },
-                                    onClick = {
-                                        close()
-                                        selected = emptySet()
-                                    },
-                                )
-                            }
-                        }
+                        AppMenu(onSettings)
                     }
                 }
                 library.progress?.let {
