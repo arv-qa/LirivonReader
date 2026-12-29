@@ -94,7 +94,7 @@ def make_book(path):
 
 def try_app(apk):
     abis = adb("shell", "getprop", "ro.product.cpu.abilist").strip()
-    print("The phone runs", abis)
+    print("The phone runs", abis, flush=True)
     adb("install", "-r", apk)
     adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
     adb("logcat", "-b", "crash", "-c")
@@ -186,4 +186,5 @@ if __name__ == "__main__":
     finally:
         picture("last")
         (SCREENS / "log.txt").write_text(adb("logcat", "-d", "-t", "3000", check=False))
-        (SCREENS / "crashes.txt").write_text(adb("logcat", "-b", "crash", "-d", check=False))
+        # Empty unless something crashed.
+        print(adb("logcat", "-b", "crash", "-d", check=False)[-8000:])
