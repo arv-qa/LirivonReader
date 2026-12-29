@@ -99,10 +99,7 @@ open class MainActivity : FragmentActivity() {
         // Here, not when the app's process starts, because only an app on screen may start a download.
         app.downloads.resumeOnOpen()
         // Not when Android brings a closed app back as it was, or when it opens for a book or a novel.
-        if (savedInstanceState == null && !app.incognito) {
-            welcome = !openFrom(intent)
-            UpdateJob.checkInBackground(app)
-        }
+        if (savedInstanceState == null && !app.incognito) welcome = !openFrom(intent)
         setContent {
             // Full screen hides the phone's bars; a swipe from the edge shows them for a moment.
             LaunchedEffect(app.settings.fullScreen) {
@@ -249,6 +246,13 @@ open class MainActivity : FragmentActivity() {
                 if (askForFolder) FolderAccess(app.folder, onSkip = { askForFolder = false }) else if (!app.incognito) RestoreBackup(app.autoBackup)
             }
         }
+    }
+
+    /** Every return to the app looks for a new version, as the app may have stayed open, on the welcome screen too, since the last. */
+    override fun onStart() {
+        super.onStart()
+        val app = application as NovelReaderApp
+        if (!app.incognito) UpdateJob.checkInBackground(app)
     }
 
     /** Incognito mode closes once normal mode is on screen, so Back and the recent apps can't return to it. */
