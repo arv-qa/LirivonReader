@@ -20,12 +20,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +45,9 @@ import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.library.SelectionBar
+import com.arvqa.novelreader.library.SelectionTick
 import com.arvqa.novelreader.library.matches
+import com.arvqa.novelreader.library.percentText
 import com.arvqa.novelreader.library.searchWords
 import com.arvqa.novelreader.library.toggled
 import com.arvqa.novelreader.settings.Settings
@@ -148,9 +148,7 @@ private fun BookCell(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, o
     Column(Modifier.combinedClickable(onLongClick = { onSelect(book) }, onClick = { onOpen(book) })) {
         Box {
             Cover(book, library, Modifier.fillMaxWidth())
-            if (picked != null) {
-                Surface(Modifier.align(Alignment.TopEnd).padding(4.dp), shape = RoundedCornerShape(4.dp)) { Checkbox(picked, onCheckedChange = null, Modifier.padding(4.dp)) }
-            }
+            if (picked != null) SelectionTick(picked)
         }
         Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(percentRead(book), style = MaterialTheme.typography.bodySmall)
@@ -183,7 +181,7 @@ private fun BookRow(
     }
 }
 
-internal fun percentRead(book: Book) = if (book.lastReadAt == null) "Not started" else "${(book.percent * 100).toInt()}%"
+internal fun percentRead(book: Book) = if (book.lastReadAt == null) "Not started" else percentText(book.percent)
 
 /** The book's cover, or its title on a plain one while there is none. */
 @Composable

@@ -25,6 +25,7 @@ import com.arvqa.novelreader.data.NovelCounts
 import com.arvqa.novelreader.incognito.IncognitoMark
 import com.arvqa.novelreader.library.MenuOption
 import com.arvqa.novelreader.library.OptionsMenu
+import com.arvqa.novelreader.library.percentText
 import com.arvqa.novelreader.stats.timeFor
 import java.util.Locale
 
@@ -133,7 +134,7 @@ fun NovelBar(novel: NovelCounts, tab: Tab, pace: Double?, onStep: (forward: Bool
             else -> "Your current chapter"
         },
         line = if (listed != null) {
-            listOfNotNull("${(tab.percent * 100).toInt()}%", pace?.let { tab.left?.let { left -> "about ${timeFor(left, it)} left" } }).joinToString(" · ")
+            listOfNotNull("${percentText(tab.percent)}", pace?.let { tab.left?.let { left -> "about ${timeFor(left, it)} left" } }).joinToString(" · ")
         } else {
             listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", ")
         },

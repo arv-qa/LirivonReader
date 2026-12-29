@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -27,7 +26,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +45,8 @@ import com.arvqa.novelreader.home.HomeBanner
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.library.SelectionBar
+import com.arvqa.novelreader.library.SelectionTick
+import com.arvqa.novelreader.library.percentText
 import com.arvqa.novelreader.library.toggled
 import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +96,7 @@ internal fun NovelsList(
                 item(key = "continue", span = { GridItemSpan(maxLineSpan) }) {
                     Column {
                         NovelRow(
-                            last, listOf(last.chapter, "${(last.percent * 100).toInt()}% of the chapter"),
+                            last, listOf(last.chapter, "${percentText(last.percent)} of the chapter"),
                             onClick = { if (selected != null) toggle(last) else actions.onContinue(last) },
                             onSelect = { toggle(last) },
                             picked = selected?.contains(last.key),
@@ -137,9 +137,7 @@ private fun NovelCell(item: ShelfItem, onClick: () -> Unit, onSelect: () -> Unit
     Column(Modifier.combinedClickable(onLongClick = onSelect, onClick = onClick)) {
         Box {
             NovelCover(item, Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE), MaterialTheme.typography.displayMedium)
-            if (picked != null) {
-                Surface(Modifier.align(Alignment.TopEnd).padding(4.dp), shape = RoundedCornerShape(4.dp)) { Checkbox(picked, onCheckedChange = null, Modifier.padding(4.dp)) }
-            }
+            if (picked != null) SelectionTick(picked)
         }
         Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(item.line, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

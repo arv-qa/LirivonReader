@@ -7,7 +7,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,7 +16,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +33,7 @@ import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.HISTORY_DAYS
 import com.arvqa.novelreader.data.NovelCounts
+import com.arvqa.novelreader.library.HistoryControls
 import com.arvqa.novelreader.library.matches
 import com.arvqa.novelreader.library.searchWords
 import com.arvqa.novelreader.offline.SavedChapter
@@ -83,12 +82,7 @@ internal fun HistoryList(database: AppDatabase, settings: Settings, query: Strin
     val words = searchWords(query)
     val history = all.filter { matches(words, it.title, it.url) }
     val scope = rememberCoroutineScope()
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
-        Text("Record history", modifier = Modifier.padding(end = 12.dp))
-        Switch(checked = settings.historyEnabled, onCheckedChange = { settings.historyEnabled = it })
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = { scope.launch { database.history().clear() } }, enabled = all.isNotEmpty()) { Text("Clear history") }
-    }
+    HistoryControls(settings.historyEnabled, { settings.historyEnabled = it }, nothing = all.isEmpty()) { scope.launch { database.history().clear() } }
     HorizontalDivider()
     if (history.isEmpty()) Empty(if (query.isBlank()) "Pages you visit in the last $HISTORY_DAYS days show up here." else "No history matches.")
     LazyColumn {

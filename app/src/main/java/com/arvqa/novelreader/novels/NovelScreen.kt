@@ -60,6 +60,8 @@ import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.library.MenuOption
 import com.arvqa.novelreader.library.OptionsMenu
 import com.arvqa.novelreader.library.ReadingStatus
+import com.arvqa.novelreader.library.percentText
+import com.arvqa.novelreader.offline.DeleteDownloadsDialog
 import com.arvqa.novelreader.offline.SavedChapter
 import com.arvqa.novelreader.offline.megabytes
 import com.arvqa.novelreader.settings.Settings
@@ -214,7 +216,7 @@ fun NovelScreen(
                     items(shown, key = { it.id }) { chapter ->
                         ChapterRow(
                             rowTitle(positions[chapter.id].takeUnless { counts.followed }, chapter.title, chapter.url), isSaved(chapter),
-                            place = if (chapter.url == placeUrl) "Your place · ${(item.percent * 100).toInt()}%" else null,
+                            place = if (chapter.url == placeUrl) "Your place · ${percentText(item.percent)}" else null,
                             onClick = { onChapter(chapter) },
                             onLongClick = { onMore(chapter.url) },
                         )
@@ -244,17 +246,12 @@ fun NovelScreen(
             }
         }
         if (deleting) {
-            AlertDialog(
-                onDismissRequest = { deleting = false },
-                title = { Text("Delete the downloads?") },
-                text = { Text("This removes the novel's saved chapters from the phone. The novel stays on your shelf, with your place in it.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        deleting = false
-                        onDeleteSaved()
-                    }) { Text("Delete") }
+            DeleteDownloadsDialog(
+                onDelete = {
+                    deleting = false
+                    onDeleteSaved()
                 },
-                dismissButton = { TextButton(onClick = { deleting = false }) { Text("Keep") } },
+                onDismiss = { deleting = false },
             )
         }
     }

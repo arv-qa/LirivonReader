@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
@@ -55,6 +54,7 @@ import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.HISTORY_DAYS
 import com.arvqa.novelreader.incognito.IncognitoMark
+import com.arvqa.novelreader.library.HistoryControls
 import com.arvqa.novelreader.library.MenuItem
 import com.arvqa.novelreader.library.MenuTitle
 import com.arvqa.novelreader.library.Options
@@ -62,6 +62,7 @@ import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.library.SearchBar
 import com.arvqa.novelreader.library.SwitchModeItem
 import com.arvqa.novelreader.library.ViewOptions
+import com.arvqa.novelreader.library.percentText
 import com.arvqa.novelreader.settings.Settings
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -288,12 +289,7 @@ private fun HistoryList(books: List<Book>, library: BookLibrary, settings: Setti
     val visits by remember { library.shelf.history() }.collectAsState(emptyList())
     val titles = books.associate { it.id to it.title }
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
-            Text("Record history", modifier = Modifier.padding(end = 12.dp))
-            Switch(checked = settings.bookHistoryEnabled, onCheckedChange = { settings.bookHistoryEnabled = it })
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = { library.edit { shelf.clearHistory() } }, enabled = visits.isNotEmpty()) { Text("Clear history") }
-        }
+        HistoryControls(settings.bookHistoryEnabled, { settings.bookHistoryEnabled = it }, nothing = visits.isEmpty()) { library.edit { shelf.clearHistory() } }
         HorizontalDivider()
         if (visits.isEmpty()) {
             Text(
@@ -320,7 +316,7 @@ private fun HistoryList(books: List<Book>, library: BookLibrary, settings: Setti
                         Column(Modifier.weight(1f)) {
                             Text(titles[visit.bookId].orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                listOfNotNull(visit.chapter, "${(visit.percent * 100).toInt()}%").joinToString(" · "),
+                                listOfNotNull(visit.chapter, "${percentText(visit.percent)}").joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

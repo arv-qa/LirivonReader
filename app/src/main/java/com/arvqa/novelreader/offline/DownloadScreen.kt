@@ -165,19 +165,26 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
     if (chapters.isNotEmpty()) Text("Chapters", style = MaterialTheme.typography.titleSmall)
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    downloads.deleteSaved(novel.id)
-                }) { Text("Delete") }
+        DeleteDownloadsDialog(
+            onDelete = {
+                confirmDelete = false
+                downloads.deleteSaved(novel.id)
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
-            title = { Text("Delete the downloads?") },
-            text = { Text("This removes the novel's saved chapters from the phone. The novel stays on your shelf, with your place in it.") },
+            onDismiss = { confirmDelete = false },
         )
     }
+}
+
+/** Asks before a novel's saved chapters are deleted. */
+@Composable
+fun DeleteDownloadsDialog(onDelete: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete the downloads?") },
+        text = { Text("This removes the novel's saved chapters from the phone. The novel stays on your shelf, with your place in it.") },
+        confirmButton = { TextButton(onClick = onDelete) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
+    )
 }
 
 /**
