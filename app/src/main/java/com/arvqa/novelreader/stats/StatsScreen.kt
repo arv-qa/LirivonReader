@@ -70,6 +70,7 @@ import com.arvqa.novelreader.data.Finished
 import com.arvqa.novelreader.data.ReadingSession
 import com.arvqa.novelreader.incognito.IncognitoMark
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.incognito.isDark
 import com.arvqa.novelreader.novels.NovelTile
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.storage.timeText
@@ -360,7 +361,7 @@ private fun DrawScope.drawBar(bar: Bar, colors: List<Color>, left: Float, width:
 /** The colour of [kind], which people who confuse colours can tell from the others, on light and dark. */
 @Composable
 private fun colorOf(kind: ReadingKind): Color {
-    val dark = LocalMode.current.incognito
+    val dark = LocalMode.current.isDark()
     return when (kind) {
         ReadingKind.WebNovel -> if (dark) Color(0xFF9A82DB) else Color(0xFF6750A4)
         ReadingKind.Book -> if (dark) Color(0xFF26A69A) else Color(0xFF00897B)

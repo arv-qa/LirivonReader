@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -115,6 +116,7 @@ fun PagesReaderScreen(
     val activity = LocalActivity.current!!
     val scope = rememberCoroutineScope()
     val style = settings.bookStyle
+    val theme = style.colors(isSystemInDarkTheme())
     val isComic = direction != null
     val chapter = part?.chapter
     var showBars by remember { mutableStateOf(false) }
@@ -204,7 +206,7 @@ fun PagesReaderScreen(
     BackHandler(enabled = showBars) { showBars = false }
 
     // Comics keep their own colours.
-    val paper = if (isComic) Color.Black else style.theme.paper
+    val paper = if (isComic) Color.Black else theme.paper
     Surface(modifier.fillMaxSize(), color = paper) {
         Box(
             Modifier
@@ -217,7 +219,7 @@ fun PagesReaderScreen(
                 },
         ) {
             if (direction == ComicDirection.Webtoon) WebtoonPages(pages, next = beyond(forward = true)?.title)
-            else PagePicture(pages, found, if (isComic) BookTheme.Light else style.theme)
+            else PagePicture(pages, found, if (isComic) BookTheme.Light else theme)
             pages.curler.curl?.let {
                 if (it.slide) PageSlideOverlay(it, Modifier.fillMaxSize()) else PageCurlOverlay(it, paper, Modifier.fillMaxSize())
             }

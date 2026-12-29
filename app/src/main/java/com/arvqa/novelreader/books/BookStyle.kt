@@ -37,13 +37,13 @@ val BOOK_LINE_SPACINGS = 1f..2f
 val BOOK_MARGINS = 0f..3f
 
 /**
- * How books look, for all of them. [textSize] and [margins] are times the usual ones.
+ * How books look, for all of them. [theme] is null to follow the phone. [textSize] and [margins] are times the usual ones.
  * [ownStyle] keeps the book's own styling, which [lineSpacing] and [align] can't change.
  * [scroll] shows a chapter as one long page. [brightness] goes from 0 to 1, or is null
  * for the phone's.
  */
 data class BookStyle(
-    val theme: BookTheme = BookTheme.Light,
+    val theme: BookTheme? = null,
     val textSize: Float = 1f,
     val font: BookFont = BookFont.Original,
     val margins: Float = 1f,
@@ -53,11 +53,14 @@ data class BookStyle(
     val scroll: Boolean = false,
     val brightness: Float? = null,
 ) {
+    /** The colours to show, with the phone in [dark] mode or not. */
+    fun colors(dark: Boolean) = theme ?: if (dark) BookTheme.Dark else BookTheme.Light
+
     @OptIn(ExperimentalReadiumApi::class)
-    fun preferences() = EpubPreferences(
-        theme = theme.base,
-        backgroundColor = PageColor(theme.paper.toArgb()),
-        textColor = PageColor(theme.ink.toArgb()),
+    fun preferences(colors: BookTheme) = EpubPreferences(
+        theme = colors.base,
+        backgroundColor = PageColor(colors.paper.toArgb()),
+        textColor = PageColor(colors.ink.toArgb()),
         fontSize = textSize.toDouble(),
         fontFamily = font.family,
         pageMargins = margins.toDouble(),
@@ -68,7 +71,7 @@ data class BookStyle(
     )
 
     fun toJson(): JSONObject = JSONObject()
-        .put("theme", theme.name)
+        .put("page_theme", theme?.name)
         .put("text_size", textSize.toDouble())
         .put("font", font.name)
         .put("margins", margins.toDouble())
@@ -82,9 +85,11 @@ data class BookStyle(
         /** The style saved as [json], with the usual value for anything it lacks. */
         fun from(json: JSONObject): BookStyle {
             val usual = BookStyle()
+            fun theme(name: String) = BookTheme.entries.firstOrNull { it.name == name }
             fun number(name: String, default: Float) = json.optDouble(name, default.toDouble()).toFloat()
             return BookStyle(
-                theme = BookTheme.entries.firstOrNull { it.name == json.optString("theme") } ?: usual.theme,
+                // Up to 8.6.0 it was "theme", which said Light whether or not that was picked.
+                theme = theme(json.optString("page_theme")) ?: theme(json.optString("theme")).takeIf { it != BookTheme.Light },
                 textSize = number("text_size", usual.textSize).coerceIn(BOOK_TEXT_SIZES),
                 font = BookFont.entries.firstOrNull { it.name == json.optString("font") } ?: usual.font,
                 margins = number("margins", usual.margins).coerceIn(BOOK_MARGINS),

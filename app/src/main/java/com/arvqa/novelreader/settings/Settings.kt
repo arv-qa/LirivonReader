@@ -63,12 +63,14 @@ class Settings(context: Context) {
             prefs.edit().putFloat(LINE_SPACING, value).apply()
         }
 
-    private var themeState by mutableStateOf(enumOr(prefs.getString(THEME, null), ReaderTheme.Sepia))
-    var theme: ReaderTheme
+    private var themeState by mutableStateOf(readerTheme(prefs.getString(THEME, null)))
+
+    /** The Reader colours picked, or null to follow the phone: Sepia, or Dark in dark mode. */
+    var theme: ReaderTheme?
         get() = themeState
         set(value) {
             themeState = value
-            prefs.edit().putString(THEME, value.name).apply()
+            prefs.edit().putString(THEME, value?.name).apply()
         }
 
     private var pageTurningState by mutableStateOf(prefs.getBoolean(PAGE_TURNING, true))
@@ -283,7 +285,7 @@ class Settings(context: Context) {
         .put(FONT, font.name)
         .put(FONT_SIZE, fontSizeSp)
         .put(LINE_SPACING, lineSpacing.toDouble())
-        .put(THEME, theme.name)
+        .put(THEME, theme?.name)
         .put(PAGE_TURNING, pageTurning)
         .put(AUTO_CONTINUE, autoContinue)
         .put(KEEP_SCREEN_ON, keepScreenOn)
@@ -309,7 +311,7 @@ class Settings(context: Context) {
         font = enumOr(json.optString(FONT), font)
         fontSizeSp = json.optInt(FONT_SIZE, fontSizeSp)
         lineSpacing = json.optDouble(LINE_SPACING, lineSpacing.toDouble()).toFloat()
-        theme = enumOr(json.optString(THEME), theme)
+        theme = readerTheme(json.optString(THEME)) ?: theme
         pageTurning = json.optBoolean(PAGE_TURNING, pageTurning)
         autoContinue = json.optBoolean(AUTO_CONTINUE, autoContinue)
         keepScreenOn = json.optBoolean(KEEP_SCREEN_ON, keepScreenOn)
@@ -361,6 +363,8 @@ class Settings(context: Context) {
         const val BROWSING_REMOVED = "browsing_removed"
     }
 }
+
+private fun readerTheme(name: String?) = ReaderTheme.entries.firstOrNull { it.name == name }
 
 private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
     enumValues<T>().firstOrNull { it.name == name } ?: default

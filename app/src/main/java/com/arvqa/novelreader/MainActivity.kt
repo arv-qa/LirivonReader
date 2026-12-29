@@ -51,6 +51,7 @@ import com.arvqa.novelreader.incognito.IncognitoActivity
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.incognito.Mode
 import com.arvqa.novelreader.incognito.PrivateTyping
+import com.arvqa.novelreader.incognito.isDark
 import com.arvqa.novelreader.novels.ShelfItem
 import com.arvqa.novelreader.novels.pageAddress
 import com.arvqa.novelreader.reader.ReadAloud
@@ -97,7 +98,15 @@ open class MainActivity : FragmentActivity() {
                 bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 if (app.settings.fullScreen) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
             }
-            AppTheme(Mode(app.incognito, ::switchMode)) {
+            val mode = Mode(app.incognito, ::switchMode)
+            val dark = mode.isDark()
+            // The bars' icons and the window behind the screens turn with the colours, as the phone's change doesn't restart this.
+            LaunchedEffect(dark) {
+                if (app.incognito) return@LaunchedEffect
+                enableEdgeToEdge()
+                window.setBackgroundDrawableResource(R.color.window)
+            }
+            AppTheme(mode, dark) {
                 var stats by rememberSaveable { mutableStateOf(false) }
                 // Under all others: Back from incognito mode goes to normal mode, not out of the app.
                 if (app.incognito) BackHandler { switchMode() }
@@ -256,10 +265,10 @@ open class MainActivity : FragmentActivity() {
     }
 }
 
-/** The app's colours: light, or dark in incognito mode. */
+/** The app's colours. */
 @Composable
-private fun AppTheme(mode: Mode, content: @Composable () -> Unit) {
-    MaterialTheme(if (mode.incognito) darkColorScheme() else lightColorScheme()) {
+private fun AppTheme(mode: Mode, dark: Boolean, content: @Composable () -> Unit) {
+    MaterialTheme(if (dark) darkColorScheme() else lightColorScheme()) {
         CompositionLocalProvider(LocalMode provides mode) { PrivateTyping(content) }
     }
 }
