@@ -17,7 +17,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 ![Design previews of the shelf as a grid, a novel's page, a chapter in Clean Web with the download menu open, and the same chapter in Reader Mode](docs/design/web-novels.png)
 
 - **Add a novel** from any of its chapters, from Chrome's Share menu or by its address. Its list has the chapters you open or download, in order, with an icon on the downloaded ones and a choice of sorting.
-- **Your shelf** is a list or a grid of covers, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at. A novel's page says whether it is ongoing or completed, when its site does.
+- **Your shelf** is a list or a grid of covers, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at. A novel's page says what it is about and whether it is ongoing or completed, when its site does. **Refresh all** updates every novel and marks those with a new chapter. **Edit address** keeps your place when a novel's site moves.
 - **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
 - **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.
 - **Reader** has themes, text settings, highlights, search and read aloud. Bookmarks, history and tabs cover all your novels.
@@ -59,11 +59,20 @@ A book whose text is locked by copy protection can't be opened.
 - **Time left** in a chapter, book or comic, at your own pace.
 - **On your phone only,** and in your backups. Turn it off or clear it in the same screen.
 
+## Settings and appearance
+
+![Design previews of Settings, Appearance with its light and dark themes, Appearance in the Midnight theme, and the shelf in the Paper theme](docs/design/appearance.png)
+
+- **Themes:** five light and five dark, or the colours of your wallpaper on Android 12 and newer.
+- **Mode:** as your phone is, always light or always dark.
+- **Date and time formats,** as on the phone or your own choice.
+- **One Settings screen,** in the ⋮ menu of Web Novels and Books, also has reading stats, storage and backups, feedback and updates.
+
 ## Dark mode
 
 ![Design previews in dark mode: the shelf, a novel's page, a chapter in Reader Mode and the Books library](docs/design/night-mode.png)
 
-The app is dark when your phone is. Pages in Reader Mode and in books follow the phone too, until you pick a theme for them. Websites keep their own colours.
+The app is dark when your phone is, unless you pick Light or Dark in Appearance. Pages in Reader Mode and in books follow the app too, until you pick a theme for them. Websites keep their own colours.
 
 ## Incognito mode
 
@@ -73,13 +82,13 @@ The app is dark when your phone is. Pages in Reader Mode and in books follow the
 - **Open it** from the side menu of Web Novels or Books, with your fingerprint or the phone's PIN. The app always starts in normal mode.
 - **Kept private:** downloads stay out of the app's folder and out of the automatic backups, screenshots are blocked, and notifications show no titles.
 - **Not hidden:** websites and your internet provider still see your visits.
-- **Back it up yourself** with ⋮ > Storage and backups inside incognito mode, as uninstalling the app deletes that library.
+- **Back it up yourself** with ⋮ > Settings > Storage and backups inside incognito mode, as uninstalling the app deletes that library.
 
 ## In every section
 
 - **Hold to select:** press and hold a novel, book or comic, tap others, and remove them or change their status together.
 - **One folder on your phone,** named Lirivon, holds downloaded chapters, books added by a link, backups and logs. With the access it asks for, the folder stays if you uninstall the app.
-- **Storage and backups,** in the ⋮ menu, shows the last backup, where your files are and the room they take.
+- **Storage and backups,** in Settings, shows the last backup, where your files are and the room they take.
 - **Automatic backups** keep your library, places, bookmarks and highlights, and come back by themselves when you install the app again.
 - **Cloud backup,** if you turn it on, keeps one backup file updated in your own cloud, such as Google Drive.
 - **Small to download:** about 5 MB, with no ads and no account.

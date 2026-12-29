@@ -9,7 +9,7 @@
 1. In Web Novels or Books, tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/menu.png" width="20" height="20" align="top" alt="Menu button">, then **Go to incognito mode**.
 2. Unlock it with your fingerprint, face or the phone's PIN. If your phone has no screen lock, it opens without one.
 
-The app always starts in normal mode. Incognito mode is always dark, with a hat and glasses beside the title. Normal mode is dark only when your phone is, and has no hat.
+The app always starts in normal mode. Incognito mode is always dark, with a hat and glasses beside the title. It has its own choice of dark theme, under **⋮ > Settings > [Appearance](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance)**.
 
 ## Leave it
 
@@ -36,4 +36,4 @@ Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images
 
 ## Back it up yourself
 
-The automatic backups leave incognito mode out, so **uninstalling the app deletes this library for good** unless you save a backup. Tap **⋮ > Storage and backups**, then **Back up**. The screen also shows when you last saved one. The file isn't encrypted, and it restores only in incognito mode.
+The automatic backups leave incognito mode out, so **uninstalling the app deletes this library for good** unless you save a backup. Tap **⋮ > Settings > Storage and backups**, then **Back up**. The screen also shows when you last saved one. The file isn't encrypted, and it restores only in incognito mode.

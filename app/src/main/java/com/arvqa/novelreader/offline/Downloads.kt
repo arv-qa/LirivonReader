@@ -94,6 +94,12 @@ class Downloads(private val app: NovelReaderApp) {
         dao.unchoose(id)
     }
 
+    /** Runs [change], which gives chapters their new addresses, and moves their saved text along. */
+    fun move(moves: Map<String, String>, change: () -> Unit) {
+        check(!app.folder.lost) { "The app's folder can't be reached" }
+        files.move(moves, change)
+    }
+
     /** Deletes novel [id]'s saved chapters from the phone. The novel, its list and the reader's place stay. */
     fun deleteSaved(id: Long) = afterDownloading(id) {
         val urls = dao.chapterUrls(id)

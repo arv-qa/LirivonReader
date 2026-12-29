@@ -41,6 +41,15 @@ class OfflineChapters(find: () -> File) {
     fun get(url: String): Chapter? =
         fileFor(url).takeIf { it.exists() }?.let { runCatching { decodeChapter(it.readText()) }.getOrNull()?.first }
 
+    /** Keeps the saved chapters under their new addresses. [moves] has those by the old ones, normalized. */
+    fun move(moves: Map<String, String>) {
+        for (old in list.value) {
+            val to = moves[normalizeUrl(old.url)] ?: continue
+            save((get(old.url) ?: continue).movedTo(to), old.savedAt)
+            remove(listOf(old.url))
+        }
+    }
+
     fun remove(urls: Collection<String>) {
         urls.forEach { fileFor(it).delete() }
         val removed = urls.map(::normalizeUrl).toSet()
@@ -53,6 +62,17 @@ class OfflineChapters(find: () -> File) {
         val hash = MessageDigest.getInstance("SHA-256").digest(normalizeUrl(url).toByteArray())
         return File(dir, hash.joinToString("") { "%02x".format(it) } + ".txt")
     }
+}
+
+/** The saved chapter at its novel's new address [to], normalized, where the chapters beside it moved along when only its folder changed. */
+internal fun Chapter.movedTo(to: String): Chapter {
+    val from = normalizeUrl(url)
+    if (from == to) return this
+    fun folder(address: String) = address.removeSuffix("/").substringBeforeLast('/') + "/"
+    val (old, new) = folder(from) to folder(to)
+    fun link(address: String?) =
+        if (address != null && from.removePrefix(old) == to.removePrefix(new) && normalizeUrl(address).startsWith(old)) new + normalizeUrl(address).removePrefix(old) else address
+    return copy(url = to, prevUrl = link(prevUrl), nextUrl = link(nextUrl))
 }
 
 /*

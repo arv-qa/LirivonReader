@@ -1,6 +1,6 @@
 How long you read, what you finished, how many days in a row, and how long the rest of a chapter or book takes.
 
-Tap **⋮ > Reading stats**, in Web Novels or Books.
+Tap **⋮ > Settings > Reading stats**, in Web Novels or Books.
 
 | Reading stats | Further down | Your goals |
 | :-: | :-: | :-: |

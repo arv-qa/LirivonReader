@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.arvqa.novelreader.browser.BrowseMode
+import com.arvqa.novelreader.data.ChapterState
 import com.arvqa.novelreader.data.Discovery
+import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
@@ -38,6 +40,14 @@ sealed interface Added {
     data class Failed(val reason: String) : Added
 }
 
+/** What came of changing a novel's address. */
+sealed interface Readdressed {
+    /** The novel has its new address. [note] says what became of its chapters, and [moves] has their new addresses by the old. */
+    data class Done(val note: String, val moves: Map<String, String> = emptyMap()) : Readdressed
+
+    data class Failed(val reason: String) : Readdressed
+}
+
 /** The novel being refreshed, counted from 1, out of [total]. */
 class RefreshProgress(val at: Int, val total: Int)
 
@@ -47,13 +57,15 @@ class Listed(val novel: OfflineNovel, val number: Int, val title: String?)
 /**
  * The novels on the Web Novels shelf, in the tables of the offline library: each is the list of
  * the chapters opened or downloaded so far, and where the reader stopped. [load] renders a page out of
- * sight, [saveCover] keeps the first picture of a list of addresses that can be a novel's cover, and [transaction] runs database work as one step. Everything here reads the database
+ * sight, [saveCover] keeps the first picture of a list of addresses that can be a novel's cover, and [transaction] runs database work as one step.
+ * [moving] runs the work that gives chapters new addresses, by their old ones, and moves their saved text along. Everything here reads the database
  * or the network on the calling thread, so call it off the main thread.
  */
 class Shelf(
     private val dao: OfflineDao,
     private val load: (String) -> Page,
     private val saveCover: (id: Long, addresses: List<String>) -> Boolean = { _, _ -> false },
+    private val moving: (moves: Map<String, String>, change: () -> Unit) -> Unit = { _, change -> change() },
     private val transaction: (() -> Unit) -> Unit,
 ) {
 
@@ -128,8 +140,108 @@ class Shelf(
             val first = dao.next(novel.id, Int.MIN_VALUE)
             // A novel from an old backup has no chapters yet, only its address.
             if (first == null) novel.id == reading && hostOf(novel.indexUrl) == hostOf(key)
-            else part != null && novelPart(first) == part || novel.placeUrl?.let { at -> isContinuation(at, key) { false } } == true
+            else part != null && (novelPart(first) == part || novel.placeUrl?.let(::novelPart) == part) || novel.placeUrl?.let { at -> isContinuation(at, key) { false } } == true
         }
+    }
+
+    /**
+     * Gives novel [id] the new [address], of its own page or one of its chapters. When its chapters are there under
+     * the same names, as on a site that moved, they all move. On another site only the chapter at [address], which
+     * becomes the reader's place, joins the list, in place of the one with its number. The others keep their address.
+     */
+    fun changeAddress(id: Long, address: String, now: Long = System.currentTimeMillis()): Readdressed {
+        val novel = dao.novel(id) ?: return Readdressed.Failed("The novel isn't on your shelf any more.")
+        val chapters = dao.chaptersOf(id)
+        if (novel.intent == DownloadIntent.Running || chapters.any { it.state == ChapterState.Downloading || it.state == ChapterState.Validating }) {
+            return Readdressed.Failed("This novel is downloading. Pause it or let it finish first.")
+        }
+        val page = load(address)
+        problemOf(page, page.url)?.let { return Readdressed.Failed("The page couldn't be read: ${errorText(it)}.") }
+        val key = normalizeUrl(page.url)
+        val kind = pageKind(page.html, page.url) as? PageKind.Chapter
+        val other = dao.novelWith(key)?.takeIf { it.id != id } ?: dao.novelAt(key)?.takeIf { it.id != id } ?: dao.chapter(key)?.takeIf { it.novelId != id }?.let { dao.novel(it.novelId) }
+        if (other != null) return Readdressed.Failed("That is the address of ${other.title ?: "another novel"}, which the app has already.")
+
+        val listed = chapters.filter { it.discovery == Discovery.Discovered }.sortedBy { it.listOrder }
+        val sample = listed.find { it.url == novel.placeUrl } ?: listed.firstOrNull()
+        if (listed.none { it.url == key } && sample != null) {
+            newStart(novel, sample, key, kind)?.let { (from, to) ->
+                fun new(url: String?) = url?.let { movedTo(it, from, to) }
+                val moves = chapters.mapNotNull { row -> new(row.url)?.takeIf { dao.chapter(it) == null }?.let { row.url to it } }.toMap()
+                val index = new(novel.indexUrl)?.takeIf { dao.novelAt(it) == null } ?: moves[sample.url] ?: novel.indexUrl
+                val own = if (kind == null) key else kind.novel ?: new(novel.pageUrl)
+                move(novel, moves) {
+                    dao.setAddress(
+                        id, hostOf(key).orEmpty(), index, own, new(novel.placeUrl) ?: novel.placeUrl,
+                        novel.endUrl?.let { moves[it] }, novel.ledOnUrl?.let { moves[it] },
+                    )
+                }
+                return Readdressed.Done("Address changed. Your place and the chapters moved with it.", moves)
+            }
+        }
+        if (kind == null) {
+            if (hostOf(key) != novel.siteDomain) return Readdressed.Failed("The novel's chapters weren't found there. Give the address of the chapter you want to go on from.")
+            dao.setPage(id, key)
+            return Readdressed.Done("Address changed")
+        }
+        if (listed.any { it.url == key }) {
+            kind.novel?.let { dao.setPage(id, it) }
+            return Readdressed.Done("The novel has that chapter already")
+        }
+        val number = numberIn(kind.name, key)
+        val same = listed.find { number != null && numberIn(it.title, it.url) == number }.takeIf { dao.chapter(key) == null }
+        val moves = if (same != null) mapOf(same.url to key) else emptyMap()
+        move(novel, moves) {
+            if (same == null) dao.listChapter(id, key, kind.name, kind.prev, kind.next)
+            dao.setAddress(id, hostOf(key).orEmpty(), key, kind.novel, if (same != null && novel.placeUrl == same.url) key else novel.placeUrl, null, null)
+            if (dao.novel(id)?.placeUrl != key) dao.setPlace(id, key, kind.name, BrowseMode.Normal.name, null, 0f, now)
+        }
+        return Readdressed.Done("Address changed. You go on from this chapter, and the other chapters keep their old address.", moves)
+    }
+
+    /**
+     * What the addresses of [novel]'s chapters start with, and what they start with now that [key], which is a
+     * chapter when it has a [kind], is an address of it. Null unless [sample], one of them, is found there.
+     */
+    private fun newStart(novel: OfflineNovel, sample: OfflineChapter, key: String, kind: PageKind.Chapter?): Pair<String, String>? {
+        fun host(url: String) = url.substringAfter("://").substringBefore('/') + "/"
+        fun folder(url: String) = url.substringAfter("://").removeSuffix("/") + "/"
+        val named = if (kind != null) novelPart(sample.url) to novelPart(key) else novel.pageUrl?.let(::folder) to folder(key)
+        for ((from, to) in listOf(named, host(sample.url) to host(key))) {
+            if (from == null || to == null || from == to) continue
+            val there = movedTo(sample.url, from, to) ?: continue
+            if (there == key) return from to to
+            // The same site can have another novel under the old name.
+            if (kind != null && novelPart(there) != novelPart(key)) continue
+            val page = load(there)
+            if (problemOf(page, there) != null) continue
+            val found = pageKind(page.html, page.url) as? PageKind.Chapter ?: continue
+            if (numberIn(found.name, page.url) != numberIn(sample.title, sample.url)) continue
+            if (kind == null && from == host(sample.url) && found.novel != key && novel.pageUrl?.let { movedTo(it, from, to) } != key) continue
+            return from to to
+        }
+        return null
+    }
+
+    /** Gives the chapters of [novel] in [moves] their new addresses, with all the app keeps by them, along with [change]. */
+    private fun move(novel: OfflineNovel, moves: Map<String, String>, change: () -> Unit) = moving(moves) {
+        transaction {
+            for ((from, to) in moves) {
+                dao.moveChapter(from, to)
+                dao.moveProgress(from, to, hostOf(to).orEmpty())
+                dao.moveHighlights(from, to)
+                dao.moveBookmark(from, to)
+                dao.moveHistory(from, to)
+                dao.moveFinished(from, to)
+            }
+            change()
+            val index = dao.novel(novel.id)?.indexUrl
+            if (index != null && index != novel.indexUrl) {
+                dao.moveSessions(novel.indexUrl, index)
+                dao.moveFinishedOf(novel.indexUrl, index)
+            }
+        }
+        SessionLog.log("Change a novel's address: ${moves.size} chapters moved")
     }
 
     /** Adds the chapter [page] at [url], open in the reader, to the list of novel [id] in its order. */
@@ -282,6 +394,16 @@ class Shelf(
         ChapterError.Captcha, ChapterError.SignIn, ChapterError.Forbidden ->
             "The page couldn't be read: ${errorText(error)}. Open the page here, get past that, and tap Add novel."
         else -> "The page couldn't be read: ${errorText(error)}."
+    }
+}
+
+/** [url], normalized, with its start [from] changed to [to], neither with "https://", or null when it starts otherwise. */
+private fun movedTo(url: String, from: String, to: String): String? {
+    val address = url.substringAfter("://")
+    return when {
+        address.startsWith(from) -> "https://$to${address.removePrefix(from)}"
+        address == from.removeSuffix("/") -> "https://${to.removeSuffix("/")}"
+        else -> null
     }
 }
 

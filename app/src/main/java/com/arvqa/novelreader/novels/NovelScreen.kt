@@ -56,6 +56,7 @@ import com.arvqa.novelreader.data.ChapterState
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.normalizeUrl
+import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.offline.SavedChapter
 import com.arvqa.novelreader.offline.megabytes
@@ -72,7 +73,7 @@ import kotlinx.coroutines.withContext
  * The page of novel [id]: where the reader is and its chapters. [savedAlone] are the chapters saved
  * one by one, apart from the novel's download. [onContinue] goes on where they stopped, [onChapter] opens a
  * chapter and [onMore] offers it in a new tab, [onSite] opens the web page of a novel with no chapters listed,
- * [onDownload] the download of its chapters. [onDeleteSaved] deletes
+ * [onDownload] the download of its chapters. [onMoved] is told which chapters have a new address, by the old one. [onDeleteSaved] deletes
  * the saved chapters, and [onRemove] takes the novel off the shelf.
  */
 @Composable
@@ -87,6 +88,7 @@ fun NovelScreen(
     onMore: (url: String) -> Unit,
     onSite: (url: String) -> Unit,
     onDownload: (indexUrl: String) -> Unit,
+    onMoved: (moves: Map<String, String>) -> Unit,
     onDeleteSaved: () -> Unit,
     onRemove: () -> Unit,
     onBack: () -> Unit,
@@ -99,6 +101,9 @@ fun NovelScreen(
     // Null until the database has answered.
     val chapters by remember(id) { dao.listed(id) }.collectAsState(null)
     var renaming by rememberSaveable { mutableStateOf(false) }
+    // The Edit address dialog. [moving] stays set while a page is read, even with the dialog hidden.
+    var moving by remember { mutableStateOf<Adding?>(null) }
+    var movingShown by remember { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
 
@@ -111,6 +116,36 @@ fun NovelScreen(
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             shelf.fetchDetails(id)
+        }
+    }
+
+    fun changeAddress(address: String) {
+        moving = Adding(address, busy = true)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    // The rest is done here as well, so that leaving the page meanwhile doesn't stop it.
+                    shelf.changeAddress(id, address).also {
+                        if (it is Readdressed.Done) {
+                            onMoved(it.moves)
+                            shelf.fetchDetails(id)
+                        }
+                    }
+                } catch (e: Exception) {
+                    SessionLog.log("Change a novel's address failed: ${e.javaClass.simpleName}", e)
+                    Readdressed.Failed("The address couldn't be changed.")
+                }
+            }
+            when (result) {
+                is Readdressed.Done -> {
+                    moving = null
+                    Toast.makeText(context, result.note, Toast.LENGTH_LONG).show()
+                }
+                is Readdressed.Failed -> {
+                    moving = Adding(address, note = result.reason)
+                    movingShown = true
+                }
+            }
         }
     }
 
@@ -153,6 +188,10 @@ fun NovelScreen(
                     NovelMenu(
                         canDelete = counts.verified + counts.failed + counts.waiting > 0,
                         onRename = { renaming = true },
+                        onMove = {
+                            if (moving?.busy != true) moving = Adding(counts.novel.pageUrl ?: counts.novel.indexUrl)
+                            movingShown = true
+                        },
                         onDelete = { deleting = true },
                         onRemove = { removing = true },
                     )
@@ -185,6 +224,15 @@ fun NovelScreen(
                 renaming = false
                 scope.launch(Dispatchers.IO) { dao.setTitle(id, title) }
             }
+        }
+        moving?.takeIf { movingShown }?.let {
+            AddNovelDialog(
+                it, onChange = { typed -> moving = typed }, onAdd = ::changeAddress, onDismiss = { movingShown = false },
+                title = "Edit address",
+                label = "Web address",
+                help = "Give the novel's page, or one of its chapters, on the site you read it on now. If the site only moved, your place and all the chapters move along. On another site you go on from the chapter you give.",
+                action = "Save",
+            )
         }
         if (removing) {
             RemoveDialog(item.title, onDismiss = { removing = false }) {
@@ -333,12 +381,12 @@ private fun StatusButton(status: ReadingStatus, onPick: (ReadingStatus) -> Unit)
 }
 
 @Composable
-private fun NovelMenu(canDelete: Boolean, onRename: () -> Unit, onDelete: () -> Unit, onRemove: () -> Unit) {
+private fun NovelMenu(canDelete: Boolean, onRename: () -> Unit, onMove: () -> Unit, onDelete: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More options") }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            listOfNotNull("Edit title" to onRename, ("Delete downloads" to onDelete).takeIf { canDelete }, "Remove from Web Novels" to onRemove).forEach { (label, onClick) ->
+            listOfNotNull("Edit title" to onRename, "Edit address" to onMove, ("Delete downloads" to onDelete).takeIf { canDelete }, "Remove from Web Novels" to onRemove).forEach { (label, onClick) ->
                 DropdownMenuItem(
                     text = { Text(label) },
                     onClick = {

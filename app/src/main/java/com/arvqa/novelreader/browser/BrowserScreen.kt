@@ -1014,6 +1014,7 @@ fun BrowserScreen(
                 onMore = { linkMenu = LinkMenu(it, fromPage = false) },
                 onSite = { load(it, novelId = id) },
                 onDownload = { download = it },
+                onMoved = { moves -> scope.launch(Dispatchers.IO) { offline.move(moves) } },
                 onDeleteSaved = { downloads.deleteSaved(id) },
                 onRemove = {
                     novelPage = null

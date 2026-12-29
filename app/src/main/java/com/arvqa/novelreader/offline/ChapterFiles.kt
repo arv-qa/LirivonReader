@@ -66,7 +66,8 @@ class ChapterFiles(private val dir: File, private val dao: OfflineDao) {
             fail(row, ChapterError.Corrupted)
             return null
         }
-        return chapter
+        // The file keeps the address it was saved from when the novel's address changes.
+        return chapter.movedTo(row.url)
     }
 
     /**
@@ -96,6 +97,17 @@ class ChapterFiles(private val dir: File, private val dao: OfflineDao) {
 
         val expired = now - QUARANTINE_DAYS * 24 * 60 * 60 * 1000L
         quarantine.listFiles().orEmpty().filter { it.lastModified() < expired }.forEach { it.delete() }
+    }
+
+    /**
+     * Gives the saved text of chapters its new name while [change] gives their rows their new address.
+     * [moves] has the new address by the old one. The old files go last, so stopping at any point loses none.
+     */
+    fun move(moves: Map<String, String>, change: () -> Unit) {
+        val saved = moves.filterKeys { file(it).exists() }
+        saved.forEach { (from, to) -> Files.copy(file(from).toPath(), file(to).toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        change()
+        delete(saved.keys.toList())
     }
 
     /** Deletes the saved text of the chapters at [urls], whose rows are gone. */
