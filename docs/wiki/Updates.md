@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.5.0. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.5.1. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -313,7 +313,7 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Less uploading.** The [cloud backup](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage#cloud-backup) is updated every few hours, not every time. Update now still updates it at once.
 - **[New versions on the welcome screen](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).** A card offers to download a new version, or to ignore it.
 
-### [9.5.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.5.0) · 29 December 2026 · latest
+### [9.5.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.5.0) · 29 December 2026
 
 **Listen for as long as you like, look up a word where you read, and see all your highlights together.**
 
@@ -321,6 +321,15 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Speed, voice and a sleep timer.** Make the voice faster or slower, pick another one, and let it stop when you fall asleep.
 - **[Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word).** Select a word or a sentence, and Google explains or translates it without leaving the app.
 - **[Highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights).** One list of everything you highlighted in novels and books, with your notes. You can save it as a file.
+
+### [9.5.1](https://github.com/arv-qa/LirivonReader/releases/tag/v9.5.1) · 29 December 2026 · latest
+
+**Fixes for novels from WebNovel.**
+
+- **The chapter, not the reviews.** Continue and Reader Mode open the chapter itself on webnovel.com, and Next stays in the same novel.
+- **Covers** of WebNovel novels show. For novels you already have, tap **[Refresh all](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#refresh-all)** once.
+- **[Add a novel](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#add-a-novel) from its own page** on WebNovel. It starts at the first chapter.
+- **Quicker news.** The app also looks for a new version when you come back to it.
 
 ---
 

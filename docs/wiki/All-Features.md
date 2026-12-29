@@ -89,7 +89,7 @@ Everything Lirivon does, on one page.
 - [Date and time formats](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#date-and-time)
 - One Settings screen for all of the app
 - [All your highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights) from novels and books in one list, which you can save as a file
-- [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app, offered on the welcome screen, and release notes after an update
+- [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app or come back to it, offered on the welcome screen, and release notes after an update
 - Feedback and Reader reports by a GitHub form
 - The novel, book and comic you read last on the [welcome screen](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#the-welcome-screen)
 - Hold to select, and remove several novels, books or comics at once or change their status
