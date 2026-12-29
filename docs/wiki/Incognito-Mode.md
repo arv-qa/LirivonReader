@@ -36,4 +36,4 @@ Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images
 
 ## Back it up yourself
 
-The automatic backups leave incognito mode out, so **uninstalling the app deletes this library for good** unless you save a backup. Tap **⋮ > Back up** on its Web Novels shelf. The file isn't encrypted, and it restores only in incognito mode.
+The automatic backups leave incognito mode out, so **uninstalling the app deletes this library for good** unless you save a backup. Tap **⋮ > Storage and backups**, then **Back up**. The screen also shows when you last saved one. The file isn't encrypted, and it restores only in incognito mode.

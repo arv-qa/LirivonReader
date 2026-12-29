@@ -1,3 +1,7 @@
+## See it in the app
+
+Tap **⋮ > Storage and backups**, in Web Novels or Books. It shows when the last backup was made, or why it failed, where your files are, and how much room your chapters, books and backups take. It warns you when uninstalling the app would delete them.
+
 ## The Lirivon folder
 
 Lirivon keeps its files in a **Lirivon** folder at the top of your phone's storage, which any file manager shows. Android calls the access this needs **access to all files**. The app uses it only for this folder.
@@ -11,7 +15,7 @@ Lirivon keeps its files in a **Lirivon** folder at the top of your phone's stora
 | Logs | A log of what the app did today, to find out why something went wrong. It is deleted the first time the app runs on a new day |
 
 - **If you uninstall the app,** the folder stays.
-- **If you tapped Not now,** the files are in **Android > media > com.arvqa.novelreader > Lirivon** instead, and Android deletes them with the app. You can turn the access on later in your phone's settings for Lirivon. The files move the next time the app starts.
+- **If you tapped Not now,** the files are in **Android > media > com.arvqa.novelreader > Lirivon** instead, and Android deletes them with the app. You can turn the access on later with **Allow access** in **⋮ > Storage and backups**. The app starts again and moves the files.
 - **Don't rename or change files in Chapters,** or those chapters have to be downloaded again.
 - Up to version 7.6.0 the folder was called NovelReader. The app renames it by itself and keeps everything in it.
 
@@ -23,7 +27,7 @@ The backups list the pages and books you read, so delete that folder if you give
 
 ## Back up and restore by hand
 
-Tap **⋮ > Back up** on the Web Novels shelf to save one file wherever you choose. On another phone, tap **⋮ > Restore from backup** and pick it. Anything already on the phone keeps whichever copy is newer.
+Tap **⋮ > Storage and backups**, then **Back up**, to save one file wherever you choose. On another phone, tap **Restore** there and pick it. Anything already on the phone keeps whichever copy is newer.
 
 | In the backup | Not in the backup |
 | --- | --- |

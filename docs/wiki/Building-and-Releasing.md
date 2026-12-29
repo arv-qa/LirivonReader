@@ -24,6 +24,17 @@ This builds the APK, signed with the debug key, and runs the checks. The build d
 
 The **Release** workflow then tags the version, and the tag's build publishes the signed APK as a GitHub release. The app finds it there on its next daily check.
 
+## Signing
+
+- **Releases** are signed by the tag's build, with a key that is only in the repository's GitHub secrets and in the owner's own backup. It is never in the repository. The build needs the secrets `RELEASE_KEYSTORE_BASE64` and `RELEASE_KEYSTORE_PASSWORD`.
+- **Builds on your own computer, and check builds,** are signed with a debug key. They can't install over a released app, so uninstall that first, and save a backup before you do.
+
+To check that an APK is a real release, run `apksigner verify --print-certs` on it. The certificate's SHA-256 has to be:
+
+```
+94cd8565fad46f03696f14733a95b5567fa306f0fc41f317b34d29feb38ac97a
+```
+
 ## Change this wiki
 
 The pages are in the repository's `docs/wiki` folder. Change them there through a pull request. Once it is on `main`, the **Wiki** workflow publishes them, over any edit made on the wiki itself.
