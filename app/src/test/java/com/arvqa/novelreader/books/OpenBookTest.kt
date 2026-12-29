@@ -31,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Runs the book screen on a simulated Android, as Readium's page view fails when it is used too early. */
 @RunWith(RobolectricTestRunner::class)
@@ -94,6 +95,8 @@ class OpenBookTest {
         (result as OpenResult.Opened).book.close()
     }
 
+    // The usual graphics of the tests take any bytes for a picture.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     fun aLargeComicOpensAndADamagedPageIsLeftOut() {
         val app = RuntimeEnvironment.getApplication()
