@@ -86,8 +86,9 @@ Everything Lirivon does, on one page.
 - Always light, always dark, or as your phone is
 - [Date and time formats](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#date-and-time)
 - One Settings screen for all of the app
-- [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app, and release notes after an update
+- [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app, offered on the welcome screen, and release notes after an update
 - Feedback and Reader reports by a GitHub form
 - The novel, book and comic you read last on the [welcome screen](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#the-welcome-screen)
 - Hold to select, and remove several novels, books or comics at once or change their status
+- Web pages that pause while something covers them, to save battery
 - About 5 MB to download

@@ -18,12 +18,15 @@ import kotlinx.coroutines.withContext
 
 private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
+/** How long a copy in the cloud lasts. Each one is the whole library again to upload. */
+private const val CLOUD_EVERY_MILLIS = 4 * 60 * 60 * 1000L
+
 /** The file that the backups go to. [savedAt] is when it was last written, and [failed] says that a later try didn't work. */
 data class CloudFile(val uri: Uri, val name: String, val savedAt: Long, val failed: Boolean)
 
 /**
  * One backup file that the reader placed with Android's file picker, such as in Google Drive,
- * and that every automatic backup replaces. The cloud's own app uploads it, so there is no
+ * and that an automatic backup replaces every few hours. The cloud's own app uploads it, so there is no
  * account here, and nothing says whether the upload is done.
  */
 class CloudBackup(private val context: Context, private val database: AppDatabase, private val settings: Settings) {
@@ -85,6 +88,12 @@ class CloudBackup(private val context: Context, private val database: AppDatabas
             if (before?.uri != uri) release(uri)
             throw e
         }
+    }
+
+    /** Replaces the chosen file with the automatic backup [text], unless that was done in the last few hours. After a failure it is tried each time. */
+    internal suspend fun saveIfDue(text: String) {
+        val to = file ?: return
+        if (to.failed || System.currentTimeMillis() - to.savedAt !in 0 until CLOUD_EVERY_MILLIS) save(text)
     }
 
     /** Replaces the chosen file, if there is one, with the backup [text]. */

@@ -28,14 +28,14 @@ import kotlinx.coroutines.withContext
 
 private val TILE_COLORS = listOf(0xFF24404E, 0xFF5B2333, 0xFF2D2A55, 0xFF455F3F, 0xFF4A6B8A, 0xFF6B4A2B).map(::Color)
 
-/** The novel's cover, or its [NovelTile] while there is none. */
+/** The novel's cover, or its [NovelTile] while there is none. A cover shown [large] is read at its full size. */
 @Composable
-internal fun NovelCover(item: ShelfItem, modifier: Modifier = Modifier, letter: TextStyle = MaterialTheme.typography.titleLarge) {
+internal fun NovelCover(item: ShelfItem, modifier: Modifier = Modifier, letter: TextStyle = MaterialTheme.typography.titleLarge, large: Boolean = false) {
     val app = LocalContext.current.applicationContext
     val novel = item.counts?.novel
     // Keyed by when it was saved, so a new one shows at once.
     val cover by produceState<ImageBitmap?>(null, novel?.id, novel?.coverAt) {
-        value = if (novel?.coverAt == null) null else withContext(Dispatchers.IO) { decode(novelCover(app, novel.id)) }
+        value = if (novel?.coverAt == null) null else withContext(Dispatchers.IO) { decode(novelCover(app, novel.id), large) }
     }
     val picture = cover
     if (picture == null) NovelTile(item.title, modifier, letter)

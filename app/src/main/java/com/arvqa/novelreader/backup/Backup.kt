@@ -30,24 +30,27 @@ const val BACKUP_FORMAT = 4
 /**
  * Reading progress, the novels on the shelf with their chapter lists, bookmarks,
  * history, highlights, novel statuses, books (without their files), reading stats
- * and settings as one JSON document. Settings are read on the main thread, so call this from there; the database calls suspend.
+ * and settings as one JSON document. Settings are read on the main thread, so call this from there; the rest is done off it.
  */
 suspend fun exportBackup(database: AppDatabase, settings: Settings, incognito: Boolean = false): String {
-    val json = JSONObject()
-        .put("format", BACKUP_FORMAT)
-        .put("exported_at", System.currentTimeMillis())
-        .put("incognito", incognito)
-        .put("settings", settings.toJson())
-        .put("chapter_progress", JSONArray(database.chapterProgress().all().map { it.toJson() }))
-        .put("bookmarks", JSONArray(database.bookmarks().all().first().map { it.toJson() }))
-        .put("history", JSONArray(database.history().all().first().map { it.toJson() }))
-        .put("highlights", JSONArray(database.highlights().all().map { it.toJson() }))
-        .put("novel_statuses", JSONArray(database.novelStatuses().all().first().map { it.toJson() }))
-        .put("novels", JSONArray(withContext(Dispatchers.IO) { savedNovels(database.offline()) }))
-        .put("books", JSONArray(savedBooks(database.books(), database.bookShelf()).map { it.toJson() }))
-        .put("reading_sessions", JSONArray(database.stats().sessions().first().map { it.toJson() }))
-        .put("finished", JSONArray(database.stats().finished().first().map { it.toJson() }))
-    return json.toString(2)
+    val saved = settings.toJson()
+    return withContext(Dispatchers.Default) {
+        JSONObject()
+            .put("format", BACKUP_FORMAT)
+            .put("exported_at", System.currentTimeMillis())
+            .put("incognito", incognito)
+            .put("settings", saved)
+            .put("chapter_progress", JSONArray(database.chapterProgress().all().map { it.toJson() }))
+            .put("bookmarks", JSONArray(database.bookmarks().all().first().map { it.toJson() }))
+            .put("history", JSONArray(database.history().all().first().map { it.toJson() }))
+            .put("highlights", JSONArray(database.highlights().all().map { it.toJson() }))
+            .put("novel_statuses", JSONArray(database.novelStatuses().all().first().map { it.toJson() }))
+            .put("novels", JSONArray(savedNovels(database.offline())))
+            .put("books", JSONArray(savedBooks(database.books(), database.bookShelf()).map { it.toJson() }))
+            .put("reading_sessions", JSONArray(database.stats().sessions().first().map { it.toJson() }))
+            .put("finished", JSONArray(database.stats().finished().first().map { it.toJson() }))
+            .toString()
+    }
 }
 
 /**

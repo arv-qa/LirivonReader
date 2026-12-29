@@ -96,6 +96,8 @@ flowchart LR
 - **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing.
 - **Covers, status and descriptions:** a chapter's page links to the novel's own page (`novelLink`). `Shelf.fetchDetails` renders that page out of sight, `novelPage` reads the status, the description and the addresses of possible covers from it, and `NovelCovers` keeps the first picture that is higher than wide in the app's private files. `Shelf.refreshAll` does this for every novel, one at a time, and looks for a next chapter. A chapter counts as new only when an earlier check found none after the same last chapter.
 
+- **Pausing pages:** `BrowserScreen` pauses the selected tab's WebView a few seconds after something covers it, once its page has loaded and given its chapter, as Reader Mode's Next loads the next page underneath. Only the last three tabs keep a WebView, and when Android asks for memory only the selected one does.
+
 ### Books and comics
 
 ```mermaid
@@ -123,10 +125,11 @@ flowchart LR
     Room --> Auto["Backup when you leave the app"]
     Prefs --> Auto
     Auto --> Three["Lirivon folder: the last three days"]
-    Auto --> Cloud["One file in your cloud, if turned on"]
+    Auto -->|every few hours| Cloud["One file in your cloud, if turned on"]
 ```
 
 - **The database** (`AppDatabase`) has the reader's places, novels, chapters, books, marks and history. A chapter's text and a book's file are not in it, only where they are. It moves up from every version with an exported schema in `app/schemas`, and `UpgradeTest` takes a database through those steps.
+- **Backups** are made off the main thread, at most once in 15 minutes. `CloudBackup.saveIfDue` writes the cloud file at most once in four hours, or at the next backup after a failure.
 - **Reading stats:** the screens tell `ReadingStats` what they show and how far the reader got, and `ReadingClock` turns that into sessions, saved every minute. Two tables hold them, `reading_session` and `finished`, without links to the library, so removing a title keeps its stats. `ReadingClockTest`, `PaceTest` and `SummaryTest` cover the counting.
 
 ### Incognito mode

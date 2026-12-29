@@ -41,7 +41,7 @@ fun CloudBackupRows(cloud: CloudBackup, modifier: Modifier = Modifier) {
                 when {
                     cloud.busy -> "Working…"
                     file == null -> "Keep a backup file in your own cloud, such as Google Drive, in case you lose the phone. " +
-                        "Lirivon updates it with each automatic backup."
+                        "Lirivon updates it every few hours as you use the app."
                     file.failed -> "${file.name} couldn't be updated.${lastSaved(file)} Try again, or choose the file again."
                     else -> "${file.name}.${lastSaved(file)} Your cloud's app uploads it."
                 },

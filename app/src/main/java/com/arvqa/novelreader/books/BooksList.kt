@@ -147,7 +147,7 @@ internal fun BooksList(
 private fun BookCell(book: Book, library: BookLibrary, onOpen: (Book) -> Unit, onSelect: (Book) -> Unit, picked: Boolean?) {
     Column(Modifier.combinedClickable(onLongClick = { onSelect(book) }, onClick = { onOpen(book) })) {
         Box {
-            Cover(book, library, Modifier.fillMaxWidth())
+            Cover(book, library, Modifier.fillMaxWidth(), large = true)
             if (picked != null) SelectionTick(picked)
         }
         Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -183,11 +183,11 @@ private fun BookRow(
 
 internal fun percentRead(book: Book) = if (book.lastReadAt == null) "Not started" else percentText(book.percent)
 
-/** The book's cover, or its title on a plain one while there is none. */
+/** The book's cover, or its title on a plain one while there is none. A cover shown [large] is read at its full size. */
 @Composable
-internal fun Cover(book: Book, library: BookLibrary, modifier: Modifier) {
+internal fun Cover(book: Book, library: BookLibrary, modifier: Modifier, large: Boolean = false) {
     val cover by produceState<ImageBitmap?>(null, book.fingerprint) {
-        value = withContext(Dispatchers.IO) { decode(library.coverOf(book)) }
+        value = withContext(Dispatchers.IO) { decode(library.coverOf(book), large) }
     }
     val picture = cover
     if (picture != null) {
@@ -207,7 +207,20 @@ internal fun Cover(book: Book, library: BookLibrary, modifier: Modifier) {
 
 internal const val COVER_SHAPE = 2f / 3f
 
-internal fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.path)?.asImageBitmap()
+/** The widest a cover is in a list, in pixels: 56 dp on the reference phones. */
+private const val LIST_COVER_WIDTH = 168
+
+/** The picture in [cover], made smaller for a list unless it shows [large], as a cover at its full size takes four times the memory. */
+internal fun decode(cover: File, large: Boolean): ImageBitmap? {
+    val options = BitmapFactory.Options()
+    if (!large) {
+        options.inJustDecodeBounds = true
+        BitmapFactory.decodeFile(cover.path, options)
+        options.inJustDecodeBounds = false
+        options.inSampleSize = Integer.highestOneBit(maxOf(options.outWidth / LIST_COVER_WIDTH, 1))
+    }
+    return BitmapFactory.decodeFile(cover.path, options)?.asImageBitmap()
+}
 
 /** What can be done with the selected [books] besides removing them, most of it only with one. Each calls [onDone] first. */
 @Composable

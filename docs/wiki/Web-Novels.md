@@ -124,7 +124,8 @@ Lirivon says what went wrong, such as a mistyped address, no connection, an inse
 - Tap the square with a number, or **Open tabs** in the side menu, to see your tabs. Tap one to switch, or <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/close.png" width="20" height="20" align="top" alt="Cross"> to close it.
 - **New tab** goes to your shelf. What you open there opens in the new tab.
 - Press and hold a link on a page to open it in a new tab, or in a background tab that waits for you.
-- Only the three tabs you used last stay loaded, to keep your phone fast. The others reload when you return, with their Back history kept.
+- Only the three tabs you used last stay loaded, to keep your phone fast. The others reload when you return, with their Back history kept. When you leave the app or your phone is short of memory, Android can ask for some back, and then only the tab you were looking at stays loaded.
+- A page pauses a few seconds after something covers it, such as your shelf or Reader Mode, to save battery. It goes on when you return to it.
 - Tabs stay open until you close the app.
 
 ## Bookmarks, history and downloads
