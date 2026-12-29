@@ -20,7 +20,7 @@ Every release updates the documents with it, in the same pull request as the ver
 
 - `docs/releases/v<versionName>.md`: the release notes, which the app shows after an update.
 - `readme.html`: the version history, and the guide where a feature changed.
-- `docs/wiki`: the version in simple words in `Updates.md`, marked as the latest there and in `Home.md`, and every page whose feature changed, `All-Features.md` included. The Wiki workflow publishes the folder once it is on `main`.
+- `docs/wiki`: the version in simple words in `Updates.md`, marked as the latest there and in `Home.md`, and every page whose feature changed, `All-Features.md` and the diagrams in `Architecture.md` included. The Wiki workflow publishes the folder once it is on `main`.
 - `README.md` and this file, where what they say changed.
 - The pictures in `docs/design` and `docs/wiki/images`, where a screen changed.
 

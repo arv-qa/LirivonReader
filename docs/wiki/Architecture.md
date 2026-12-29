@@ -14,6 +14,35 @@ For anyone who wants to read or change the code. The rules for writing it are in
 | Data | Room and SharedPreferences |
 | Package name | `com.arvqa.novelreader`, kept from the app's first name so that updates install over it |
 
+## The whole app
+
+The names in brackets are the packages in the table below.
+
+```mermaid
+flowchart TD
+    Welcome["Welcome screen<br>(home)"] --> Shelf
+    Welcome --> Library
+    subgraph WN["Web Novels"]
+        Shelf["Shelf, a novel's page, its chapters<br>(novels)"]
+        Shelf --> Reading["Clean Web, Normal Web, tabs<br>(browser, :adblock)"]
+        Shelf --> Down["Downloads, saved chapters<br>(offline)"]
+        Reading --> Reader["Reader Mode, read aloud<br>(extract, reader)"]
+        Down --> Reader
+    end
+    subgraph BK["Books"]
+        Library["Library and Comics<br>(books)"]
+        Library --> Convert["Kindle, MOBI, FB2 to EPUB<br>(books.convert)"]
+        Library --> Pages["PDF and comic pages<br>(books)"]
+        Library --> Epub
+        Convert --> Epub["EPUB reader<br>(books)"]
+    end
+    Reader --> Shared
+    Epub --> Shared
+    Pages --> Shared
+    Shared["Shared by both:<br>database (data)<br>settings and themes (settings, appearance)<br>reading stats (stats)<br>Lirivon folder (storage)<br>backups and cloud file (backup)<br>update check (update)<br>feedback (feedback)"]
+    Shared ~~~ Private["Incognito mode (incognito):<br>both sections again in a second process,<br>with their own database, settings and files"]
+```
+
 ## Modules
 
 - **`:app`** is the application, organised by package.
@@ -47,6 +76,8 @@ There are no ViewModels. State lives in the screens and in the classes that `Nov
 
 ## How the main parts work
 
+### Web pages
+
 ```mermaid
 flowchart LR
     Site[Website] --> WebView
@@ -64,9 +95,57 @@ flowchart LR
 - **Reader Mode** takes the chapter from the page as the WebView rendered it. It never fetches the page a second time.
 - **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing.
 - **Covers, status and descriptions:** a chapter's page links to the novel's own page (`novelLink`). `Shelf.fetchDetails` renders that page out of sight, `novelPage` reads the status, the description and the addresses of possible covers from it, and `NovelCovers` keeps the first picture that is higher than wide in the app's private files. `Shelf.refreshAll` does this for every novel, one at a time, and looks for a next chapter. A chapter counts as new only when an earlier check found none after the same last chapter.
-- **Themes:** each `ColorTheme` is a Material 3 colour scheme, and `ColorThemeTest` checks that its text has a contrast of at least 4.5 to 1. The app's theme in the resources keeps a light parent and `forceDarkAllowed` off. With a dark parent, WebView asks websites for their dark style, which made pages unreadable in 1.0.1.
+
+### Books and comics
+
+```mermaid
+flowchart LR
+    File["File, folder or link"] --> Opener["BookOpener reads the first bytes"]
+    Opener -->|EPUB| Readium
+    Opener -->|"Kindle, MOBI, KFX, FB2"| Convert["books.convert"]
+    Convert --> Cache["EPUB in the cache"]
+    Cache --> Readium
+    Opener -->|"PDF, CBZ"| Pages["Pictures of pages"]
+    Readium --> Screen["Book screen: contents, search, marks, read aloud"]
+    Pages --> PageScreen["Page screen: zoom, reading direction, bookmarks"]
+```
+
 - **Books** are opened by what the file holds, whatever its name. MOBI, Kindle and FB2 files become an EPUB in the cache. Scripts are removed from book pages, and books can't load anything from the internet.
 - **Converting a book:** `BookOpener` looks at the first bytes of the file and picks the reader in `books.convert`. That reader takes the book apart (text, pictures, contents, title), and `writeEpub` writes them as an EPUB in the cache, named by the file's fingerprint, which Readium then opens. A converted book is made again when the cache was cleared. `ConvertTest` and `KfxTest` build small books of each kind and convert them.
+
+### Your data
+
+```mermaid
+flowchart LR
+    Screens["Web Novels and Books"] --> Room["Room database: novels, books, places, marks, history, stats"]
+    Screens --> Prefs["SharedPreferences: settings"]
+    Screens --> Folder["Lirivon folder: chapters, linked books"]
+    Room --> Auto["Backup when you leave the app"]
+    Prefs --> Auto
+    Auto --> Three["Lirivon folder: the last three days"]
+    Auto --> Cloud["One file in your cloud, if turned on"]
+```
+
 - **The database** (`AppDatabase`) has the reader's places, novels, chapters, books, marks and history. A chapter's text and a book's file are not in it, only where they are. It moves up from every version with an exported schema in `app/schemas`, and `UpgradeTest` takes a database through those steps.
 - **Reading stats:** the screens tell `ReadingStats` what they show and how far the reader got, and `ReadingClock` turns that into sessions, saved every minute. Two tables hold them, `reading_session` and `finished`, without links to the library, so removing a title keeps its stats. `ReadingClockTest`, `PaceTest` and `SummaryTest` cover the counting.
+
+### Incognito mode
+
+```mermaid
+flowchart LR
+    subgraph N["Normal mode: the app's main process"]
+        A["Screens"] --> B["Database, settings, website data, Lirivon folder"]
+    end
+    subgraph I["Incognito mode: the :incognito process"]
+        L["Lock"] --> C["The same screens"] --> D["Its own database, settings, website data and private files"]
+    end
+    A -->|side menu| L
+    F["Compiled ad filters"] --> A
+    F --> C
+```
+
 - **Incognito mode** is the same app in a second process, with its own database, settings, files and WebView data, so neither mode can reach the other's library.
+
+### Themes
+
+- **Themes:** each `ColorTheme` is a Material 3 colour scheme, and `ColorThemeTest` checks that its text has a contrast of at least 4.5 to 1. The app's theme in the resources keeps a light parent and `forceDarkAllowed` off. With a dark parent, WebView asks websites for their dark style, which made pages unreadable in 1.0.1.

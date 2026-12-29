@@ -15,8 +15,10 @@ Lirivon keeps its files in a **Lirivon** folder at the top of your phone's stora
 | Chapters | Downloaded novels and saved chapters |
 | Backups | The automatic backups |
 | Books | Books added by a link that you chose to keep on the phone |
-| Cache | Other books added by a link, and EPUBs made from other files. They are made or downloaded again when needed |
+| Cache | Other books added by a link. They are downloaded again when needed |
 | Logs | A log of what the app did today, to find out why something went wrong. It is deleted the first time the app runs on a new day |
+
+EPUBs made from Kindle, MOBI and FB2 files are not here but in the app's own cache. They are made again when needed.
 
 - **If you uninstall the app,** the folder stays.
 - **If you tapped Not now,** the files are in **Android > media > com.arvqa.novelreader > Lirivon** instead, and Android deletes them with the app. You can turn the access on later with **Allow access** in **⋮ > Settings > Storage and backups**. The app starts again and moves the files.
