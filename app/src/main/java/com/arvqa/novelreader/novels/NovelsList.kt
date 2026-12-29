@@ -136,7 +136,7 @@ internal fun NovelsList(
 private fun NovelCell(item: ShelfItem, onClick: () -> Unit, onSelect: () -> Unit, picked: Boolean?, onAdd: () -> Unit) {
     Column(Modifier.combinedClickable(onLongClick = onSelect, onClick = onClick)) {
         Box {
-            NovelCover(item, Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE), MaterialTheme.typography.displayMedium)
+            NovelCover(item, Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE), MaterialTheme.typography.displayMedium, large = true)
             if (picked != null) SelectionTick(picked)
         }
         Text(item.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

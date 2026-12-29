@@ -1,7 +1,9 @@
 package com.arvqa.novelreader.browser
 
 import android.annotation.SuppressLint
+import android.content.ComponentCallbacks2
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
@@ -786,11 +788,11 @@ fun BrowserScreen(
         onSharedOpened()
     }
 
-    // Only the selected tab's page runs, and only while it shows. The others pause, and all but the most recently
-    // shown are unloaded, to keep memory low on the reference phones.
+    // Only the selected tab's page runs. The others pause, and all but the most recently shown are unloaded, to keep
+    // memory low on the reference phones.
     // A tab has no page, and needs no filters, until it has an address, as when the app opens for a book.
     val hasPage = pageUrl.isNotEmpty()
-    LaunchedEffect(filterEngine, selectedTab, shown, hasPage) {
+    LaunchedEffect(filterEngine, selectedTab, hasPage) {
         if (hasPage) onNeedFilters()
         val engine = filterEngine ?: return@LaunchedEffect
         if (!settings.browsingRemoved) {
@@ -798,11 +800,39 @@ fun BrowserScreen(
             settings.browsingRemoved = true
         }
         if (hasPage && selectedTab.webView == null) createWebView(selectedTab, engine)
-        tabs.recent.forEach { if (it === selectedTab && shown) it.webView?.onResume() else it.webView?.onPause() }
+        tabs.recent.forEach { if (it !== selectedTab) it.webView?.onPause() }
         tabs.recent.filter { it.webView != null }.drop(MAX_LIVE_TABS).forEach(::unload)
     }
+    // The selected page pauses too while something covers it, so its ads and animations don't use the battery unseen.
+    // Reader Mode's Next loads its page underneath, so a page first loads, gives its chapter and goes to the reader's place.
+    val covered = !shown || onShelf || novelPage != null || download != null || chapter != null || showTabs
+    LaunchedEffect(selectedTab.webView, covered, pageUrl, loadingChapter) {
+        val view = selectedTab.webView ?: return@LaunchedEffect
+        view.onResume()
+        if (!covered) return@LaunchedEffect
+        do delay(PAUSE_DELAY_MS) while (loadingChapter || selectedTab.readAfterLoad || selectedTab.resume || view.progress < 100)
+        view.onPause()
+    }
     DisposableEffect(Unit) {
-        onDispose { tabs.all.forEach { tab -> tab.webView?.let(::destroyWebView) } }
+        // When Android asks for memory, the pages of the other tabs go. They reload when shown.
+        val callbacks = object : ComponentCallbacks2 {
+            override fun onTrimMemory(level: Int) {
+                // This one only says that the app left the screen.
+                if (level < LOW_MEMORY || level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) return
+                tabs.all.filter { it !== tabs.selected }.forEach(::unload)
+            }
+
+            override fun onConfigurationChanged(new: Configuration) = Unit
+
+            @Deprecated("Android calls onTrimMemory instead")
+            override fun onLowMemory() = Unit
+        }
+        val app = context.applicationContext
+        app.registerComponentCallbacks(callbacks)
+        onDispose {
+            app.unregisterComponentCallbacks(callbacks)
+            tabs.all.forEach { tab -> tab.webView?.let(::destroyWebView) }
+        }
     }
 
     // Reading stats: a chapter of a shelved novel counts as read while its page shows.
@@ -1155,6 +1185,12 @@ private const val LOAD_RETRIES = 8
 
 private const val RETRY_DELAY_MS = 500L
 private const val SAVE_DELAY_MS = 500L
+
+/** How long a page goes on after something covers it, for one that draws its chapter with script. */
+private const val PAUSE_DELAY_MS = 5_000L
+
+/** ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW, which Android 14 and later no longer send. */
+private const val LOW_MEMORY = 10
 
 /** How often a page is read for the reading stats until its chapter is found. */
 private const val TEXT_TRIES = 6

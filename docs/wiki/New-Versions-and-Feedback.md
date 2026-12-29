@@ -1,8 +1,13 @@
 ## Getting new versions
 
 - **Notices:** Lirivon checks for a new version each time you open it, and once a day when the phone is online and its battery isn't low. A notification then says that it is available, once for each version. The app needs permission to show notifications for this. Tap the notification to download the new .apk, and open it to install.
+- **On the welcome screen:** a card says that a new version is available, also when notifications are off. **Download** gets the new .apk, and **Ignore** hides the card until the version after it.
 - **What's new:** the first time you open the app after an update, it shows that version's release notes once.
 - **Check now:** tap **⋮ > Settings > About and updates**, on the shelf or in Books, then **Check for updates**. This screen also shows your version, when it was last updated and the licence, and links to the release notes and the source code.
+
+| A new version on the welcome screen |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/update-card.png" width="300" alt="Drawn preview: The welcome screen offers a new version, to download or ignore"> |
 
 Updating installs over the app you have and keeps everything.
 

@@ -49,7 +49,7 @@ class AutoBackup(private val context: Context, private val database: AppDatabase
                 if (isLibraryEmpty()) return@launch
                 val text = exportBackup(database, settings)
                 // Apart from the copy on the phone, so neither waits for the other or fails with it.
-                launch { cloud.save(text) }
+                launch { cloud.saveIfDue(text) }
                 withContext(Dispatchers.IO) { folder.save(text) }
                 prefs.edit().remove(FAILED).apply()
                 SessionLog.log("Automatic backup saved, ${text.length / 1024} KB")

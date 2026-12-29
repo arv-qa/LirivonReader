@@ -33,7 +33,7 @@ The backups list the pages and books you read, so delete that folder if you give
 
 ## Cloud backup
 
-Keep a copy in your own cloud, in case you lose the phone. In **⋮ > Settings > Storage and backups**, under **Cloud backup**, tap **New file** and choose a place, such as Google Drive. Lirivon then updates that file with each automatic backup, and your cloud's app uploads it. It is off until you turn it on.
+Keep a copy in your own cloud, in case you lose the phone. In **⋮ > Settings > Storage and backups**, under **Cloud backup**, tap **New file** and choose a place, such as Google Drive. Lirivon then updates that file every few hours as you use the app, when you leave it, and your cloud's app uploads it. To update it at once, tap **Update now** there. It is off until you turn it on.
 
 - **On a new phone,** tap **Existing file** and pick the file. Lirivon restores it first, then keeps it updated.
 - **Use a different file for each phone.** It is a backup, not a way to keep two phones the same: two phones with one file would replace each other's backup.

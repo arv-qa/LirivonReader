@@ -103,6 +103,26 @@ class CloudBackupTest {
         assertNull(CloudBackup(context, database, Settings(context)).file)
     }
 
+    @Test
+    fun anAutomaticBackupWaitsAFewHoursUnlessTheLastOneFailed() = runBlocking {
+        cloud.connect(uri)
+        val first = file.readText()
+        cloud.saveIfDue("{}")
+        assertEquals(first, file.readText())
+
+        context.getSharedPreferences("cloud_backup", Context.MODE_PRIVATE).edit().putLong("saved_at", System.currentTimeMillis() - 5 * 60 * 60 * 1000L).commit()
+        val later = CloudBackup(context, database, Settings(context))
+        later.saveIfDue("{}")
+        assertEquals("{}", file.readText())
+
+        file.delete()
+        later.save("{}")
+        assertTrue(later.file!!.failed)
+        file.writeText("")
+        later.saveIfDue("[]")
+        assertEquals("[]", file.readText())
+    }
+
     /** Keeps one file and refuses "wt", as Google Drive is reported to. */
     class Provider : ContentProvider() {
         override fun onCreate() = true

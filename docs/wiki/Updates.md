@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.0.0. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.1.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -12,7 +12,7 @@ Each version installs over the one before and keeps your data. The downloads are
 | [Version 6](#version-6) | Books, the welcome screen and automatic backups |
 | [Version 7](#version-7) | The Web Novels shelf, more book formats, and Comics |
 | [Version 8](#version-8) | The name Lirivon, incognito mode, chapter lists that follow your reading, reading stats, covers for web novels, and dark mode |
-| [Version 9](#version-9) | Themes, one Settings screen, Refresh all, and what each web novel is about |
+| [Version 9](#version-9) | Themes, one Settings screen, Refresh all, and what each web novel is about, and less battery and memory use |
 
 > Up to version 7.6.0 the app was called NovelReader. Some things named below, such as the address bar and incognito tabs, were removed or replaced in a later version. [All features](https://github.com/arv-qa/LirivonReader/wiki/All-Features) lists what the app has now.
 
@@ -291,7 +291,7 @@ Each version installs over the one before and keeps your data. The downloads are
 
 ## Version 9
 
-### [9.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.0.0) · 29 December 2026 · latest
+### [9.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.0.0) · 29 December 2026
 
 **Make the app look the way you like, and refresh all your web novels at once.**
 
@@ -302,6 +302,16 @@ Each version installs over the one before and keeps your data. The downloads are
 - **What a novel is about.** Its page shows the description from its site. Tap More to read all of it.
 - **[Change a novel's address](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#change-a-novels-address)** when its site moved, or when you go on reading it on another site.
 - **Shorter menus.** Select is gone from the ⋮ menus. Press and hold a novel, book or comic instead.
+
+### [9.1.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.1.0) · 29 December 2026 · latest
+
+**The app is easier on your phone's battery, memory and data.**
+
+- **Less battery.** A web page stops running a few seconds after something covers it, such as Reader Mode or your shelf. It goes on when you return to it.
+- **Less memory.** When Android asks for memory, the app lets go of the [tabs](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#tabs) you aren't looking at. They reload when you open them.
+- **Lighter backups.** Automatic backups are smaller, and the app no longer stops for a moment to make them.
+- **Less uploading.** The [cloud backup](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage#cloud-backup) is updated every few hours, not every time. Update now still updates it at once.
+- **[New versions on the welcome screen](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).** A card offers to download a new version, or to ignore it.
 
 ---
 
