@@ -102,6 +102,13 @@ class ReadAloudTest {
     }
 
     @Test
+    fun aFailureBeforeTheEndIsTriedAgain() {
+        var tries = 0
+        read(title(next = { if (it == chapters[0] && tries++ == 0) error("no connection") else chapters.getOrNull(chapters.indexOf(it) + 1) }))
+        assertEquals("Three.0", heard.last())
+    }
+
+    @Test
     fun pausingWhileTheNextChapterIsFetchedKeepsItQuiet() {
         val next = CompletableDeferred<Chapter?>()
         read(title(next = { if (it == chapters[0]) next.await() else null }))

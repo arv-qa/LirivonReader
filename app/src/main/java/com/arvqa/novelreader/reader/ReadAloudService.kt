@@ -282,7 +282,7 @@ open class ReadAloudService : Service() {
     /** Whether reading goes on after this chapter. The pages of a PDF always follow each other. */
     private fun goesOn() = ReadAloud.title?.let { settings.aloudContinue || !it.chapters } == true
 
-    /** Fetches the chapter after [chapter], once. */
+    /** Fetches the chapter after [chapter], once if that works. */
     private fun fetchAfter(chapter: Chapter): Deferred<Result<Chapter?>> {
         upcoming?.let { (after, fetched) -> if (after == chapter.url) return fetched }
         upcoming?.second?.cancel()
@@ -290,7 +290,10 @@ open class ReadAloudService : Service() {
         // The screen may be off, and nothing is heard once the chapter has ended.
         val awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lirivon:next-chapter")
         awake.acquire(FETCH_MS)
-        val fetched = scope.async { runCatching { title?.next?.invoke(chapter) } }
+        val fetched = scope.async {
+            // After a failure the next paragraph tries again.
+            runCatching { title?.next?.invoke(chapter) }.onFailure { if (upcoming?.first == chapter.url) upcoming = null }
+        }
         fetched.invokeOnCompletion { if (awake.isHeld) awake.release() }
         upcoming = chapter.url to fetched
         return fetched
