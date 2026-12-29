@@ -2,6 +2,10 @@
 
 Tap **⋮ > Storage and backups**, in Web Novels or Books. It shows when the last backup was made, or why it failed, where your files are, and how much room your chapters, books and backups take. It warns you when uninstalling the app would delete them.
 
+| Storage and backups |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/storage.png" width="250" alt="Drawn preview: Storage and backups"> |
+
 ## The Lirivon folder
 
 Lirivon keeps its files in a **Lirivon** folder at the top of your phone's storage, which any file manager shows. Android calls the access this needs **access to all files**. The app uses it only for this folder.
