@@ -27,6 +27,12 @@ class BackupFolder(find: () -> File) {
         outdated(files().map { it.name }).forEach { File(dir, it).delete() }
     }
 
+    /** When the newest backup was made, or null when there is none. */
+    fun lastAt(): LocalDateTime? = files().firstNotNullOfOrNull { runCatching { LocalDateTime.parse(stamp(it.name).removeSuffix(".json"), STAMP) }.getOrNull() }
+
+    /** Whether the phone has too little room left for a backup. */
+    fun isFull(): Boolean = dir.usableSpace < 1024 * 1024
+
     /** The backups, newest first. */
     fun files(): List<File> = dir.listFiles().orEmpty().filter { isBackupName(it.name) }.sortedByDescending { stamp(it.name) }
 }

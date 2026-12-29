@@ -10,6 +10,9 @@ enum class BookSort(val label: String) {
     DateAdded("Date added"),
 }
 
+/** The one of [books] opened last, to go on with, or null when none was. */
+internal fun lastRead(books: List<Book>): Book? = books.filter { it.lastReadAt != null }.maxByOrNull { it.lastReadAt!! }
+
 /** [books] in the order of [sort]. Never opened books come after the ones being read, newest first. */
 internal fun sorted(books: List<Book>, sort: BookSort): List<Book> = when (sort) {
     BookSort.LastRead -> books.sortedWith(compareByDescending<Book> { it.lastReadAt ?: 0L }.thenByDescending { it.addedAt })

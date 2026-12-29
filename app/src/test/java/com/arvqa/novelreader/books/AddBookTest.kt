@@ -129,6 +129,7 @@ internal class FakeBookDao : BookDao {
     override suspend fun savePlace(id: Long, place: String, percent: Float, now: Long) =
         books.replaceAll { if (it.id == id) it.copy(place = place, percent = percent, lastReadAt = now) else it }
     override suspend fun setStatus(id: Long, status: String) = books.replaceAll { if (it.id == id) it.copy(status = status) else it }
+    override suspend fun setNames(id: Long, title: String, author: String?) = books.replaceAll { if (it.id == id) it.copy(title = title, author = author) else it }
     override suspend fun setType(id: Long, type: String) = books.replaceAll { if (it.id == id) it.copy(type = type) else it }
     override suspend fun setDirection(id: Long, direction: String) = books.replaceAll { if (it.id == id) it.copy(direction = direction) else it }
     override suspend fun delete(id: Long) {

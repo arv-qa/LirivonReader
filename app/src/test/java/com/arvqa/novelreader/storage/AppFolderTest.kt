@@ -32,6 +32,27 @@ class AppFolderTest {
     }
 
     @Test
+    fun countsTheBytesInFolders() {
+        write(from, "a.txt", "one")
+        write(from, "quarantine/b.txt", "four")
+        write(to, "c.txt", "12")
+        assertEquals(9L, sizeOf(from, to, File(temp.root, "missing")))
+    }
+
+    @Test
+    fun saysWhenTheNewestBackupWasMade() {
+        val folder = BackupFolder { from }
+        assertEquals(null, folder.lastAt())
+        folder.save("{}", LocalDateTime.of(2026, 12, 28, 21, 5))
+        folder.save("{}", LocalDateTime.of(2026, 12, 29, 9, 41, 7))
+        val at = folder.lastAt()!!
+        assertEquals(LocalDateTime.of(2026, 12, 29, 9, 41, 7), at)
+        assertTrue(timeText(at, at.toLocalDate()).startsWith("Today, 9:41"))
+        assertTrue(timeText(at, at.toLocalDate().plusDays(1)).startsWith("Yesterday, "))
+        assertTrue("2026" in timeText(at, at.toLocalDate().plusDays(2)))
+    }
+
+    @Test
     fun startsAgainAfterStoppingHalfway() {
         write(from, "a.txt", "whole")
         write(to, "a.txt", "wh")

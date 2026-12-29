@@ -18,7 +18,7 @@ import java.io.IOException
  *
  * Which of the two it is stays the same until the app starts again; [restartApp] moves over.
  * The first use of a folder makes it, and moves the files of earlier versions into it, so
- * call these off the main thread. [hasAccess], [lost] and [ask] are quick.
+ * call these and [place] off the main thread. [hasAccess], [lost] and [ask] are quick.
  * With [inPrivate], as in incognito mode, all of them are in private storage and nothing is asked.
  */
 class AppFolder(private val context: Context, private val inPrivate: Boolean = false) {
@@ -75,6 +75,14 @@ class AppFolder(private val context: Context, private val inPrivate: Boolean = f
         return top
     }
 
+    /** Where the files are in this run of the app. */
+    val place: Place
+        get() = when {
+            hadAccess && root == top -> Place.Top
+            root.startsWith(context.filesDir) -> Place.Private
+            else -> Place.Shared
+        }
+
     val logs: File by lazy { File(root, LOGS) }
 
     /** The automatic backups. */
@@ -103,6 +111,9 @@ class AppFolder(private val context: Context, private val inPrivate: Boolean = f
         val FOLDERS = listOf(LOGS, BACKUPS, CACHE, BOOKS, NOVELS, SAVED)
     }
 }
+
+/** Where [AppFolder] is: the top of the phone's storage, the shared folder that goes with the app, or private storage. */
+enum class Place { Top, Shared, Private }
 
 private const val NAME = "Lirivon"
 private const val OLD_NAME = "NovelReader"

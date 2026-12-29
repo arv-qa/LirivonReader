@@ -1,7 +1,6 @@
 package com.arvqa.novelreader.books
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,14 +10,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.Book
@@ -54,40 +53,72 @@ internal fun lostWith(books: List<Book>): String {
     }
 }
 
-/** The reading status and the categories of [book]. */
+/** Whether all of [books] are in the category with id [category], or none, or only some. */
+internal fun inCategory(books: List<Book>, links: List<BookCategoryLink>, category: Long): ToggleableState {
+    val ids = links.filter { it.categoryId == category }.map { it.bookId }.toSet()
+    return when (books.count { it.id in ids }) {
+        0 -> ToggleableState.Off
+        books.size -> ToggleableState.On
+        else -> ToggleableState.Indeterminate
+    }
+}
+
+/** The reading status and the categories of [books], which are called [noun] when there are several. A change is made to all of them. */
 @Composable
-fun OrganiseDialog(book: Book, categories: List<BookCategory>, links: List<BookCategoryLink>, library: BookLibrary, onDismiss: () -> Unit) {
-    val mine = links.filter { it.bookId == book.id }.map { it.categoryId }
+fun OrganiseDialog(books: List<Book>, noun: String, categories: List<BookCategory>, links: List<BookCategoryLink>, library: BookLibrary, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(book.title, maxLines = 2) },
+        title = { Text(books.singleOrNull()?.title ?: "${books.size} $noun", maxLines = 2) },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ReadingStatus.entries.forEach { status ->
-                        FilterChip(
-                            selected = ReadingStatus.from(book.status) == status,
-                            onClick = { library.edit { dao.setStatus(book.id, status.name) } },
-                            label = { Text(status.label) },
-                        )
-                    }
-                }
+                // None is ticked while the books differ.
+                val status = books.map { ReadingStatus.from(it.status) }.distinct().singleOrNull()
+                Options<ReadingStatus?>("Status", ReadingStatus.entries, status, { picked -> library.edit { books.forEach { dao.setStatus(it.id, picked!!.name) } } }) { it!!.label }
                 Text("Categories", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
                 categories.forEach { category ->
-                    val link = BookCategoryLink(book.id, category.id)
-                    fun change(into: Boolean) = library.edit { if (into) shelf.link(link) else shelf.unlink(book.id, category.id) }
+                    val state = inCategory(books, links, category.id)
+                    fun change() = library.edit { books.forEach { if (state == ToggleableState.On) shelf.unlink(it.id, category.id) else shelf.link(BookCategoryLink(it.id, category.id)) } }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth().clickable { change(category.id !in mine) },
+                        modifier = Modifier.fillMaxWidth().clickable { change() },
                     ) {
-                        Checkbox(checked = category.id in mine, onCheckedChange = ::change)
-                        Text(category.name)
+                        TriStateCheckbox(state, onClick = ::change)
+                        Text(category.name, Modifier.weight(1f))
+                        if (state == ToggleableState.Indeterminate) Text("Some of them", style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 NewCategory(library)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
+/** Changes the title and author that the library shows for [book]. */
+@Composable
+fun NamesDialog(book: Book, library: BookLibrary, onDismiss: () -> Unit) {
+    var title by remember { mutableStateOf(book.title) }
+    var author by remember { mutableStateOf(book.author.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit title and author") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
+                OutlinedTextField(value = author, onValueChange = { author = it }, label = { Text("Author") }, singleLine = true)
+                Text("Only changes the name in your library, not the file.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    library.edit { dao.setNames(book.id, title.trim(), author.trim().ifEmpty { null }) }
+                    onDismiss()
+                },
+                enabled = title.isNotBlank(),
+            ) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 

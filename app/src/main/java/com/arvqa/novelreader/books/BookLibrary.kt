@@ -70,7 +70,7 @@ class BookLibrary(
     /** The link last added, when it gave a web page and not a book, until the reader closes the message about it. */
     var pageLink by mutableStateOf<String?>(null)
 
-    /** Whether to open files that may be copy-protected, for the reader to answer, or null when there is nothing to ask. */
+    /** Whether to open files that say they are copy-protected, for the reader to answer, or null when there is nothing to ask. */
     var protectionQuestion by mutableStateOf<CompletableDeferred<Boolean>?>(null)
         private set
 
@@ -468,7 +468,9 @@ class BookLibrary(
     private fun open(uri: Uri): InputStream = resolver.openInputStream(uri) ?: throw IOException("No file")
 
     /** Where the EPUB made of a book of another kind is kept, for as long as there is room. */
-    private fun convertedFile(fingerprint: String) = File(app.cacheDir, "converted/$fingerprint.epub")
+    private fun convertedFile(fingerprint: String) = File(convertedBooks, "$fingerprint.epub")
+
+    val convertedBooks: File get() = File(app.cacheDir, "converted")
 
     /** Asks the reader once for all the books being added, and waits for the answer. */
     private suspend fun askAboutProtection(): Boolean = mayOpenProtected ?: run {
