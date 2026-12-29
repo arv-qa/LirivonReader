@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -29,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -44,10 +41,12 @@ import com.arvqa.novelreader.backup.importBackup
 import com.arvqa.novelreader.books.BookLibrary
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.feedback.SessionLog
-import com.arvqa.novelreader.incognito.IncognitoMark
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.library.Card
+import com.arvqa.novelreader.library.Heading
 import com.arvqa.novelreader.offline.megabytes
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.settings.SettingsTitle
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -78,13 +77,7 @@ fun StorageScreen(folder: AppFolder, backups: AutoBackup, cloud: CloudBackup, da
 
     Surface(modifier.fillMaxSize()) {
         Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                }
-                IncognitoMark(Modifier.padding(end = 8.dp))
-                Text("Storage and backups", style = MaterialTheme.typography.titleLarge)
-            }
+            SettingsTitle("Storage and backups", onBack)
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
                 if (incognito) {
                     Warning("Uninstalling deletes this library", "Nothing here is backed up by itself. Save a backup to keep your novels, books and places.")
@@ -99,7 +92,7 @@ fun StorageScreen(folder: AppFolder, backups: AutoBackup, cloud: CloudBackup, da
                 }
 
                 Heading("Backups")
-                Card(MaterialTheme.colorScheme.surfaceContainer) {
+                Card {
                     if (incognito) {
                         var byHandAt by remember { mutableStateOf(backups.byHandAt) }
                         Line(R.drawable.ic_history, "Last backup", byHandAt?.let { formats.dateAndTime(it) } ?: "You haven't made one yet")
@@ -209,16 +202,6 @@ private fun BackupButtons(database: AppDatabase, settings: Settings, onSaved: ()
         Button(onClick = { backup.launch("lirivon-${if (incognito) "incognito-" else ""}backup-${LocalDate.now()}.json") }, modifier = Modifier.weight(1f)) { Text("Back up") }
         OutlinedButton(onClick = { restore.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }, modifier = Modifier.weight(1f)) { Text("Restore") }
     }
-}
-
-@Composable
-private fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
-}
-
-@Composable
-private fun Card(color: Color, content: @Composable () -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = color) { Column(Modifier.padding(16.dp)) { content() } }
 }
 
 @Composable

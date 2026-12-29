@@ -85,7 +85,7 @@ object ChapterExtractor {
             chapterBlock(doc, url) != null -> "Chapter block"
             else -> "Densest element"
         }
-        val chapter = (result as? ExtractionResult.Success)?.chapter ?: (result as? ExtractionResult.LowConfidence)?.chapter
+        val chapter = result.chapterOrNull
         val paragraphs = chapter?.blocks?.filterIsInstance<ReaderBlock.Paragraph>().orEmpty()
         val reason = (result as? ExtractionResult.LowConfidence)?.reason ?: (result as? ExtractionResult.Failed)?.reason
         val candidates = textScores(doc).entries.sortedByDescending { it.value }.take(5)

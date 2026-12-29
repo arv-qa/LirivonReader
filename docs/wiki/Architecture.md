@@ -63,7 +63,7 @@ flowchart TD
 | `feedback` | The feedback form and the scrubbed log |
 | `home` | The welcome screen, with what to go on reading, and the banners |
 | `incognito` | The second process, its storage and the lock |
-| `library` | Selecting, statuses and search shared by the lists |
+| `library` | Selecting, statuses, search, menus and other screen parts shared by the lists and screens |
 | `novels` | The Web Novels shelf, a novel's page and its chapter list |
 | `offline` | Downloads, saved chapters and the check before a download |
 | `reader` | Reader Mode, highlights and read aloud |

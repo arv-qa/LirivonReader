@@ -1,7 +1,5 @@
 package com.arvqa.novelreader.browser
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,9 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -20,17 +15,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.data.NovelCounts
 import com.arvqa.novelreader.incognito.IncognitoMark
+import com.arvqa.novelreader.library.MenuOption
+import com.arvqa.novelreader.library.OptionsMenu
+import com.arvqa.novelreader.library.percentText
+import com.arvqa.novelreader.stats.timeFor
+import java.util.Locale
 
 /** The top of the reading view: Back to the shelf, the novel's name, its page with the chapters, the open tabs and [menu]. */
 @Composable
@@ -57,31 +54,6 @@ fun PlainTopBar(title: String, onClose: () -> Unit, menu: @Composable () -> Unit
     }
 }
 
-/** A line of the reading view's menu. [checked] shows a check box when not null. */
-class ReadingOption(val label: String, val enabled: Boolean = true, val checked: Boolean? = null, val onClick: () -> Unit)
-
-/** The three-dot button of the reading view, or one with another [icon], with [options]. */
-@Composable
-fun ReadingMenu(options: List<ReadingOption>, @DrawableRes icon: Int = R.drawable.ic_more_vert, description: String = "More options") {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(icon), contentDescription = description) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.label) },
-                    enabled = option.enabled,
-                    trailingIcon = option.checked?.let { { Checkbox(checked = it, onCheckedChange = null) } },
-                    onClick = {
-                        open = false
-                        option.onClick()
-                    },
-                )
-            }
-        }
-    }
-}
-
 /**
  * The download arrow, the same in all three modes. [onSave] saves the chapter to read offline or,
  * when it is [saved], removes it. [onNovel] opens the download of its novel's chapters, and is
@@ -89,10 +61,10 @@ fun ReadingMenu(options: List<ReadingOption>, @DrawableRes icon: Int = R.drawabl
  */
 @Composable
 fun DownloadButton(saved: Boolean, canSave: Boolean, onSave: () -> Unit, onNovel: (() -> Unit)?) {
-    ReadingMenu(
+    OptionsMenu(
         listOf(
-            ReadingOption(if (saved) "Remove the saved chapter" else "Save this chapter", enabled = saved || canSave, onClick = onSave),
-            ReadingOption(if (onNovel != null) "Download the novel" else "Download the novel (add it first)", enabled = onNovel != null) { onNovel?.invoke() },
+            MenuOption(if (saved) "Remove the saved chapter" else "Save this chapter", enabled = saved || canSave, onClick = onSave),
+            MenuOption(if (onNovel != null) "Download the novel" else "Download the novel (add it first)", enabled = onNovel != null) { onNovel?.invoke() },
         ),
         icon = if (saved) R.drawable.ic_offline_pin else R.drawable.ic_download,
         description = "Download",
@@ -146,4 +118,28 @@ fun ChapterBar(title: String, line: String, percent: Float?, onPrevious: (() -> 
             }
         }
     }
+}
+
+/** The [ChapterBar] of the [novel] read in [tab]. At its [pace], the reader is told how long the chapter still takes. [onStep] goes to the next chapter or the one before. */
+@Composable
+fun NovelBar(novel: NovelCounts, tab: Tab, pace: Double?, onStep: (forward: Boolean) -> Unit) {
+    val listed = tab.listed
+    val chapterName = if (novel.number > 0 && !novel.followed) "chapter ${novel.number}" else novel.novel.placeTitle
+    val total = "%,d".format(Locale.US, novel.total)
+    ChapterBar(
+        title = when {
+            listed == null -> if (novel.novel.placeUrl == null) "Not started" else "Your place is kept"
+            novel.followed -> listed.title?.ifEmpty { null } ?: "Your current chapter"
+            listed.number > 0 -> "Chapter ${listed.number} of $total"
+            else -> "Your current chapter"
+        },
+        line = if (listed != null) {
+            listOfNotNull(percentText(tab.percent), pace?.let { tab.left?.let { left -> "about ${timeFor(left, it)} left" } }).joinToString(" · ")
+        } else {
+            listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", ")
+        },
+        percent = if (listed != null) tab.percent else null,
+        onPrevious = { onStep(false) }.takeIf { listed != null && (listed.number > 1 && !novel.followed || tab.beforeList != null) },
+        onNext = { onStep(true) }.takeIf { listed != null && (listed.number in 1 until novel.total && !novel.followed || tab.afterList != null) },
+    )
 }

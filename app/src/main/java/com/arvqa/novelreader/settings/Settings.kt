@@ -1,9 +1,8 @@
 package com.arvqa.novelreader.settings
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -18,6 +17,7 @@ import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.siteKey
 import com.arvqa.novelreader.novels.ChapterSort
 import com.arvqa.novelreader.novels.NovelSort
+import kotlin.reflect.KProperty
 import org.json.JSONObject
 
 enum class ReaderFont(val label: String, val family: FontFamily) {
@@ -43,263 +43,104 @@ val LINE_SPACINGS = listOf(1.3f, 1.6f, 1.9f)
 class Settings(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    private var fontState by mutableStateOf(enumOr(prefs.getString(FONT, null), ReaderFont.Serif))
-    var font: ReaderFont
-        get() = fontState
-        set(value) {
-            fontState = value
-            prefs.edit().putString(FONT, value.name).apply()
-        }
+    /** A setting that the screens follow. Setting it also stores it, as [put] says. */
+    private inner class Stored<T>(value: T, private val put: SharedPreferences.Editor.(T) -> Unit) {
+        private var current by mutableStateOf(value)
 
-    private var fontSizeState by mutableIntStateOf(prefs.getInt(FONT_SIZE, 18))
+        operator fun getValue(settings: Settings, property: KProperty<*>): T = current
+
+        operator fun setValue(settings: Settings, property: KProperty<*>, value: T) {
+            current = value
+            prefs.edit().apply { put(value) }.apply()
+        }
+    }
+
+    private fun flag(key: String, default: Boolean) = Stored(prefs.getBoolean(key, default)) { putBoolean(key, it) }
+
+    private fun number(key: String, default: Int) = Stored(prefs.getInt(key, default)) { putInt(key, it) }
+
+    private inline fun <reified T : Enum<T>> choice(key: String, default: T) = Stored(enumOr(prefs.getString(key, null), default)) { putString(key, it.name) }
+
+    var font by choice(FONT, ReaderFont.Serif)
+
+    private var fontSizeState by number(FONT_SIZE, 18)
     var fontSizeSp: Int
         get() = fontSizeState
         set(value) {
             fontSizeState = value.coerceIn(FONT_SIZES.first, FONT_SIZES.last)
-            prefs.edit().putInt(FONT_SIZE, fontSizeState).apply()
         }
 
-    private var lineSpacingState by mutableFloatStateOf(prefs.getFloat(LINE_SPACING, 1.6f))
-    var lineSpacing: Float
-        get() = lineSpacingState
-        set(value) {
-            lineSpacingState = value
-            prefs.edit().putFloat(LINE_SPACING, value).apply()
-        }
-
-    private var themeState by mutableStateOf(readerTheme(prefs.getString(THEME, null)))
+    var lineSpacing by Stored(prefs.getFloat(LINE_SPACING, 1.6f)) { putFloat(LINE_SPACING, it) }
 
     /** The Reader colours picked, or null to follow the phone: Sepia, or Dark in dark mode. */
-    var theme: ReaderTheme?
-        get() = themeState
-        set(value) {
-            themeState = value
-            prefs.edit().putString(THEME, value?.name).apply()
-        }
-
-    private var pageTurningState by mutableStateOf(prefs.getBoolean(PAGE_TURNING, true))
+    var theme: ReaderTheme? by Stored(readerTheme(prefs.getString(THEME, null))) { putString(THEME, it?.name) }
 
     /** Taps on the left or right third, and the volume keys, turn the page. */
-    var pageTurning: Boolean
-        get() = pageTurningState
-        set(value) {
-            pageTurningState = value
-            prefs.edit().putBoolean(PAGE_TURNING, value).apply()
-        }
-
-    private var autoContinueState by mutableStateOf(prefs.getBoolean(AUTO_CONTINUE, true))
+    var pageTurning by flag(PAGE_TURNING, true)
 
     /** Going on past the end of a chapter opens the next one. */
-    var autoContinue: Boolean
-        get() = autoContinueState
-        set(value) {
-            autoContinueState = value
-            prefs.edit().putBoolean(AUTO_CONTINUE, value).apply()
-        }
-
-    private var keepScreenOnState by mutableStateOf(prefs.getBoolean(KEEP_SCREEN_ON, false))
+    var autoContinue by flag(AUTO_CONTINUE, true)
 
     /** The screen stays on while Reader Mode is showing. */
-    var keepScreenOn: Boolean
-        get() = keepScreenOnState
-        set(value) {
-            keepScreenOnState = value
-            prefs.edit().putBoolean(KEEP_SCREEN_ON, value).apply()
-        }
+    var keepScreenOn by flag(KEEP_SCREEN_ON, false)
 
-    private var pageTurnState by mutableStateOf(enumOr(prefs.getString(PAGE_TURN, null), PageTurn.Slide))
-    var pageTurn: PageTurn
-        get() = pageTurnState
-        set(value) {
-            pageTurnState = value
-            prefs.edit().putString(PAGE_TURN, value.name).apply()
-        }
+    var pageTurn by choice(PAGE_TURN, PageTurn.Slide)
 
-    private var bookStyleState by mutableStateOf(
+    var bookStyle by Stored(
         prefs.getString(BOOK_STYLE, null)?.let { runCatching { BookStyle.from(JSONObject(it)) }.getOrNull() } ?: BookStyle(),
-    )
-    var bookStyle: BookStyle
-        get() = bookStyleState
-        set(value) {
-            bookStyleState = value
-            prefs.edit().putString(BOOK_STYLE, value.toJson().toString()).apply()
-        }
+    ) { putString(BOOK_STYLE, it.toJson().toString()) }
 
-    private var bookSortState by mutableStateOf(enumOr(prefs.getString(BOOK_SORT, null), BookSort.LastRead))
-    var bookSort: BookSort
-        get() = bookSortState
-        set(value) {
-            bookSortState = value
-            prefs.edit().putString(BOOK_SORT, value.name).apply()
-        }
-
-    private var booksAsListState by mutableStateOf(prefs.getBoolean(BOOKS_AS_LIST, false))
+    var bookSort by choice(BOOK_SORT, BookSort.LastRead)
 
     /** The Books library is a list with details instead of a grid of covers. */
-    var booksAsList: Boolean
-        get() = booksAsListState
-        set(value) {
-            booksAsListState = value
-            prefs.edit().putBoolean(BOOKS_AS_LIST, value).apply()
-        }
-
-    private var bookHistoryEnabledState by mutableStateOf(prefs.getBoolean(BOOK_HISTORY_ENABLED, true))
+    var booksAsList by flag(BOOKS_AS_LIST, false)
 
     /** The books read each day are recorded in the Books history. */
-    var bookHistoryEnabled: Boolean
-        get() = bookHistoryEnabledState
-        set(value) {
-            bookHistoryEnabledState = value
-            prefs.edit().putBoolean(BOOK_HISTORY_ENABLED, value).apply()
-        }
-
-    private var inBooksState by mutableStateOf(prefs.getBoolean(IN_BOOKS, false))
+    var bookHistoryEnabled by flag(BOOK_HISTORY_ENABLED, true)
 
     /** The Books section shows instead of Web Novels. The app opens in the one used last, so this isn't in backups. */
-    var inBooks: Boolean
-        get() = inBooksState
-        set(value) {
-            inBooksState = value
-            prefs.edit().putBoolean(IN_BOOKS, value).apply()
-        }
-
-    private var fullScreenState by mutableStateOf(prefs.getBoolean(FULL_SCREEN, false))
+    var inBooks by flag(IN_BOOKS, false)
 
     /** The phone's status and navigation bars are hidden, in every mode. */
-    var fullScreen: Boolean
-        get() = fullScreenState
-        set(value) {
-            fullScreenState = value
-            prefs.edit().putBoolean(FULL_SCREEN, value).apply()
-        }
-
-    private var lightOrDarkState by mutableStateOf(enumOr(prefs.getString(LIGHT_OR_DARK, null), LightOrDark.System))
+    var fullScreen by flag(FULL_SCREEN, false)
 
     /** Whether the screens are light or dark. Incognito mode is dark whatever this says. */
-    var lightOrDark: LightOrDark
-        get() = lightOrDarkState
-        set(value) {
-            lightOrDarkState = value
-            prefs.edit().putString(LIGHT_OR_DARK, value.name).apply()
-        }
-
-    private var lightThemeState by mutableStateOf(enumOr(prefs.getString(LIGHT_THEME, null), ColorTheme.Lavender))
+    var lightOrDark by choice(LIGHT_OR_DARK, LightOrDark.System)
 
     /** The screens' colours while they are light. */
-    var lightTheme: ColorTheme
-        get() = lightThemeState
-        set(value) {
-            lightThemeState = value
-            prefs.edit().putString(LIGHT_THEME, value.name).apply()
-        }
-
-    private var darkThemeState by mutableStateOf(enumOr(prefs.getString(DARK_THEME, null), ColorTheme.Dusk))
+    var lightTheme by choice(LIGHT_THEME, ColorTheme.Lavender)
 
     /** The screens' colours while they are dark. */
-    var darkTheme: ColorTheme
-        get() = darkThemeState
-        set(value) {
-            darkThemeState = value
-            prefs.edit().putString(DARK_THEME, value.name).apply()
-        }
-
-    private var dateStyleState by mutableStateOf(enumOr(prefs.getString(DATE_STYLE, null), DateStyle.Phone))
+    var darkTheme by choice(DARK_THEME, ColorTheme.Dusk)
 
     /** How the app writes dates. */
-    var dateStyle: DateStyle
-        get() = dateStyleState
-        set(value) {
-            dateStyleState = value
-            prefs.edit().putString(DATE_STYLE, value.name).apply()
-        }
-
-    private var timeStyleState by mutableStateOf(enumOr(prefs.getString(TIME_STYLE, null), TimeStyle.Phone))
+    var dateStyle by choice(DATE_STYLE, DateStyle.Phone)
 
     /** How the app writes times. */
-    var timeStyle: TimeStyle
-        get() = timeStyleState
-        set(value) {
-            timeStyleState = value
-            prefs.edit().putString(TIME_STYLE, value.name).apply()
-        }
-
-    private var recordStatsState by mutableStateOf(prefs.getBoolean(RECORD_STATS, true))
+    var timeStyle by choice(TIME_STYLE, TimeStyle.Phone)
 
     /** Reading time, pages and chapters are recorded for the reading stats. */
-    var recordStats: Boolean
-        get() = recordStatsState
-        set(value) {
-            recordStatsState = value
-            prefs.edit().putBoolean(RECORD_STATS, value).apply()
-        }
-
-    private var minutesGoalState by mutableIntStateOf(prefs.getInt(MINUTES_GOAL, 0))
+    var recordStats by flag(RECORD_STATS, true)
 
     /** The minutes to read each day, or 0 for no goal. */
-    var minutesGoal: Int
-        get() = minutesGoalState
-        set(value) {
-            minutesGoalState = value
-            prefs.edit().putInt(MINUTES_GOAL, value).apply()
-        }
-
-    private var booksGoalState by mutableIntStateOf(prefs.getInt(BOOKS_GOAL, 0))
+    var minutesGoal by number(MINUTES_GOAL, 0)
 
     /** The books to finish each year, or 0 for no goal. */
-    var booksGoal: Int
-        get() = booksGoalState
-        set(value) {
-            booksGoalState = value
-            prefs.edit().putInt(BOOKS_GOAL, value).apply()
-        }
-
-    private var downloadOnWifiOnlyState by mutableStateOf(prefs.getBoolean(DOWNLOAD_ON_WIFI_ONLY, true))
+    var booksGoal by number(BOOKS_GOAL, 0)
 
     /** Chapter downloads pause on mobile data and other connections that are charged by use. */
-    var downloadOnWifiOnly: Boolean
-        get() = downloadOnWifiOnlyState
-        set(value) {
-            downloadOnWifiOnlyState = value
-            prefs.edit().putBoolean(DOWNLOAD_ON_WIFI_ONLY, value).apply()
-        }
-
-    private var historyEnabledState by mutableStateOf(prefs.getBoolean(HISTORY_ENABLED, true))
+    var downloadOnWifiOnly by flag(DOWNLOAD_ON_WIFI_ONLY, true)
 
     /** Whether visited pages are recorded in the Web Novels history. */
-    var historyEnabled: Boolean
-        get() = historyEnabledState
-        set(value) {
-            historyEnabledState = value
-            prefs.edit().putBoolean(HISTORY_ENABLED, value).apply()
-        }
+    var historyEnabled by flag(HISTORY_ENABLED, true)
 
-    private var novelSortState by mutableStateOf(enumOr(prefs.getString(NOVEL_SORT, null), NovelSort.LastRead))
-    var novelSort: NovelSort
-        get() = novelSortState
-        set(value) {
-            novelSortState = value
-            prefs.edit().putString(NOVEL_SORT, value.name).apply()
-        }
-
-    private var chapterSortState by mutableStateOf(enumOr(prefs.getString(CHAPTER_SORT, null), ChapterSort.First))
+    var novelSort by choice(NOVEL_SORT, NovelSort.LastRead)
 
     /** How the chapters on every novel's page are sorted. */
-    var chapterSort: ChapterSort
-        get() = chapterSortState
-        set(value) {
-            chapterSortState = value
-            prefs.edit().putString(CHAPTER_SORT, value.name).apply()
-        }
-
-    private var novelsAsGridState by mutableStateOf(prefs.getBoolean(NOVELS_AS_GRID, false))
+    var chapterSort by choice(CHAPTER_SORT, ChapterSort.First)
 
     /** The Web Novels shelf is a grid of tiles instead of a list. */
-    var novelsAsGrid: Boolean
-        get() = novelsAsGridState
-        set(value) {
-            novelsAsGridState = value
-            prefs.edit().putBoolean(NOVELS_AS_GRID, value).apply()
-        }
+    var novelsAsGrid by flag(NOVELS_AS_GRID, false)
 
     /** What the web browser of version 6 and earlier kept has been deleted. */
     var browsingRemoved: Boolean

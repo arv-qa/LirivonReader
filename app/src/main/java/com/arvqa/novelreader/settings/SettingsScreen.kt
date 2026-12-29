@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +28,7 @@ import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.feedbackUrl
 import com.arvqa.novelreader.incognito.IncognitoMark
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.library.BackButton
 
 /** What belongs to the whole app, opened from the menus of both Web Novels and Books. */
 @Composable
@@ -56,13 +56,11 @@ fun SettingsScreen(onAppearance: () -> Unit, onStats: () -> Unit, onStorage: () 
     }
 }
 
-/** The top of Settings and of Appearance, with a Back button. */
+/** The top of Settings and of the screens it opens, with a Back button. */
 @Composable
 internal fun SettingsTitle(title: String, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-        }
+        BackButton(onBack)
         IncognitoMark(Modifier.padding(end = 8.dp))
         Text(title, style = MaterialTheme.typography.titleLarge)
     }

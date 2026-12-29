@@ -9,6 +9,7 @@ import android.webkit.WebView
 import com.arvqa.novelreader.NovelReaderApp
 import com.arvqa.novelreader.adblock.FilterEngine
 import com.arvqa.novelreader.browser.CleanWebViewClient
+import com.arvqa.novelreader.browser.HTML_SCRIPT
 import com.arvqa.novelreader.browser.chromeUserAgent
 import org.json.JSONTokener
 import java.util.concurrent.CompletableFuture
@@ -131,7 +132,7 @@ class PageLoader(private val app: NovelReaderApp) {
     private fun capture(result: CompletableFuture<Page>) {
         val view = view
         if (result !== waiting || view == null) return
-        view.evaluateJavascript("document.documentElement.outerHTML") { json ->
+        view.evaluateJavascript(HTML_SCRIPT) { json ->
             if (result !== waiting) return@evaluateJavascript
             waiting = null
             val html = JSONTokener(json.orEmpty().ifEmpty { "null" }).nextValue() as? String

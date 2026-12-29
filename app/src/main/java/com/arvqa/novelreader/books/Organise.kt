@@ -31,6 +31,7 @@ import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.BookCategoryLink
+import com.arvqa.novelreader.library.Options
 import com.arvqa.novelreader.library.ReadingStatus
 import com.arvqa.novelreader.stats.readItem
 

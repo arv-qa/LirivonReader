@@ -57,7 +57,11 @@ import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.feedback.SessionLog
+import com.arvqa.novelreader.library.MenuOption
+import com.arvqa.novelreader.library.OptionsMenu
 import com.arvqa.novelreader.library.ReadingStatus
+import com.arvqa.novelreader.library.percentText
+import com.arvqa.novelreader.offline.DeleteDownloadsDialog
 import com.arvqa.novelreader.offline.SavedChapter
 import com.arvqa.novelreader.offline.megabytes
 import com.arvqa.novelreader.settings.Settings
@@ -185,15 +189,16 @@ fun NovelScreen(
                 Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back") }
                     Spacer(Modifier.weight(1f))
-                    NovelMenu(
-                        canDelete = counts.verified + counts.failed + counts.waiting > 0,
-                        onRename = { renaming = true },
-                        onMove = {
-                            if (moving?.busy != true) moving = Adding(counts.novel.pageUrl ?: counts.novel.indexUrl)
-                            movingShown = true
-                        },
-                        onDelete = { deleting = true },
-                        onRemove = { removing = true },
+                    OptionsMenu(
+                        listOfNotNull(
+                            MenuOption("Edit title") { renaming = true },
+                            MenuOption("Edit address") {
+                                if (moving?.busy != true) moving = Adding(counts.novel.pageUrl ?: counts.novel.indexUrl)
+                                movingShown = true
+                            },
+                            MenuOption("Delete downloads") { deleting = true }.takeIf { counts.verified + counts.failed + counts.waiting > 0 },
+                            MenuOption("Remove from Web Novels") { removing = true },
+                        ),
                     )
                 }
                 if (fixed) head()
@@ -211,7 +216,7 @@ fun NovelScreen(
                     items(shown, key = { it.id }) { chapter ->
                         ChapterRow(
                             rowTitle(positions[chapter.id].takeUnless { counts.followed }, chapter.title, chapter.url), isSaved(chapter),
-                            place = if (chapter.url == placeUrl) "Your place · ${(item.percent * 100).toInt()}%" else null,
+                            place = if (chapter.url == placeUrl) "Your place · ${percentText(item.percent)}" else null,
                             onClick = { onChapter(chapter) },
                             onLongClick = { onMore(chapter.url) },
                         )
@@ -241,17 +246,12 @@ fun NovelScreen(
             }
         }
         if (deleting) {
-            AlertDialog(
-                onDismissRequest = { deleting = false },
-                title = { Text("Delete the downloads?") },
-                text = { Text("This removes the novel's saved chapters from the phone. The novel stays on your shelf, with your place in it.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        deleting = false
-                        onDeleteSaved()
-                    }) { Text("Delete") }
+            DeleteDownloadsDialog(
+                onDelete = {
+                    deleting = false
+                    onDeleteSaved()
                 },
-                dismissButton = { TextButton(onClick = { deleting = false }) { Text("Keep") } },
+                onDismiss = { deleting = false },
             )
         }
     }
@@ -373,25 +373,6 @@ private fun StatusButton(status: ReadingStatus, onPick: (ReadingStatus) -> Unit)
                     onClick = {
                         open = false
                         onPick(option)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun NovelMenu(canDelete: Boolean, onRename: () -> Unit, onMove: () -> Unit, onDelete: () -> Unit, onRemove: () -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More options") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            listOfNotNull("Edit title" to onRename, "Edit address" to onMove, ("Delete downloads" to onDelete).takeIf { canDelete }, "Remove from Web Novels" to onRemove).forEach { (label, onClick) ->
-                DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = {
-                        open = false
-                        onClick()
                     },
                 )
             }

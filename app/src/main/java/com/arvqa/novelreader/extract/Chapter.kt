@@ -6,6 +6,14 @@ sealed interface ExtractionResult {
     data class Failed(val reason: String) : ExtractionResult
 }
 
+/** The chapter as far as it could be read, or null. */
+val ExtractionResult.chapterOrNull: Chapter?
+    get() = when (this) {
+        is ExtractionResult.Success -> chapter
+        is ExtractionResult.LowConfidence -> chapter
+        is ExtractionResult.Failed -> null
+    }
+
 data class Chapter(
     val url: String,
     val novelTitle: String?,

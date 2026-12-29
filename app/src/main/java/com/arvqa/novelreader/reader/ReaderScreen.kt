@@ -27,8 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,6 +84,9 @@ import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.library.MenuOption
+import com.arvqa.novelreader.library.OptionsMenu
+import com.arvqa.novelreader.library.percentText
 import com.arvqa.novelreader.settings.ReaderTheme
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
@@ -357,48 +358,14 @@ fun ReaderScreen(
                     IconButton(onClick = { showTextSettings = true }) {
                         Text("Aa", fontSize = 18.sp)
                     }
-                    Box {
-                        var showMenu by remember { mutableStateOf(false) }
-                        IconButton(onClick = { showMenu = true }) {
-                            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More options")
-                        }
-                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            onPickText?.let { pick ->
-                                DropdownMenuItem(
-                                    text = { Text("Show Reader the chapter text") },
-                                    onClick = {
-                                        showMenu = false
-                                        pick()
-                                    },
-                                )
-                            }
-                            onForgetPick?.let { forget ->
-                                DropdownMenuItem(
-                                    text = { Text("Forget the text picked for this site") },
-                                    onClick = {
-                                        showMenu = false
-                                        forget()
-                                    },
-                                )
-                            }
-DropdownMenuItem(
-                                text = { Text(if (settings.fullScreen) "Exit full screen" else "Full screen") },
-                                onClick = {
-                                    showMenu = false
-                                    settings.fullScreen = !settings.fullScreen
-                                },
-                            )
-                            onReport?.let { report ->
-                                DropdownMenuItem(
-                                    text = { Text("Report text that looks wrong") },
-                                    onClick = {
-                                        showMenu = false
-                                        report()
-                                    },
-                                )
-                            }
-                        }
-                    }
+                    OptionsMenu(
+                        listOfNotNull(
+                            onPickText?.let { MenuOption("Show Reader the chapter text", onClick = it) },
+                            onForgetPick?.let { MenuOption("Forget the text picked for this site", onClick = it) },
+                            MenuOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
+                            onReport?.let { MenuOption("Report text that looks wrong", onClick = it) },
+                        ),
+                    )
                 }
             }
             HorizontalDivider(color = theme.muted)
@@ -517,7 +484,7 @@ DropdownMenuItem(
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(chapter.chapterTitle.orEmpty(), fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(listOfNotNull(pace?.let { "About ${timeFor(left, it)} left" }, "${(progress * 100).toInt()}%").joinToString(" · "), fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
+                    Text(listOfNotNull(pace?.let { "About ${timeFor(left, it)} left" }, percentText(progress)).joinToString(" · "), fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ChapterButton(chapter.prevUrl, loading, onOpen, theme.muted, theme.ink, Modifier.weight(1f)) {

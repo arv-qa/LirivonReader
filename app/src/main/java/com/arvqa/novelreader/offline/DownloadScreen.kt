@@ -15,8 +15,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -35,16 +33,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.ChapterState
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.NovelCounts
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.normalizeUrl
+import com.arvqa.novelreader.library.BackButton
 import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.flow.flowOf
 
@@ -75,9 +72,7 @@ fun DownloadScreen(
     Surface(modifier.fillMaxSize()) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                }
+                BackButton(onBack)
                 Text("Download chapters", style = MaterialTheme.typography.titleLarge)
             }
             LazyColumn {
@@ -170,19 +165,26 @@ private fun Novel(downloads: Downloads, settings: Settings, entry: NovelCounts, 
     if (chapters.isNotEmpty()) Text("Chapters", style = MaterialTheme.typography.titleSmall)
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    downloads.deleteSaved(novel.id)
-                }) { Text("Delete") }
+        DeleteDownloadsDialog(
+            onDelete = {
+                confirmDelete = false
+                downloads.deleteSaved(novel.id)
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
-            title = { Text("Delete the downloads?") },
-            text = { Text("This removes the novel's saved chapters from the phone. The novel stays on your shelf, with your place in it.") },
+            onDismiss = { confirmDelete = false },
         )
     }
+}
+
+/** Asks before a novel's saved chapters are deleted. */
+@Composable
+fun DeleteDownloadsDialog(onDelete: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete the downloads?") },
+        text = { Text("This removes the novel's saved chapters from the phone. The novel stays on your shelf, with your place in it.") },
+        confirmButton = { TextButton(onClick = onDelete) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
+    )
 }
 
 /**

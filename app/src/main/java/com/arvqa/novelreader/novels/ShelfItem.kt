@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.novels
 
+import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.NovelCounts
@@ -65,6 +66,9 @@ data class ShelfItem(
         ).joinToString(" · ")
     }
 }
+
+/** The mode the reader's place in the novel was last read in, or null when there is none. */
+internal val NovelCounts.readingMode: BrowseMode? get() = novel.placeMode?.let { name -> BrowseMode.entries.find { it.name == name } }
 
 /** The shelf: the added [novels] and the [unlisted] ones, whose statuses are kept by site and title in [statusOf]. */
 fun shelfItems(novels: List<NovelCounts>, unlisted: List<ChapterProgress>, statusOf: Map<Pair<String, String>, ReadingStatus>): List<ShelfItem> =
