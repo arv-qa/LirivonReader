@@ -65,6 +65,7 @@ import com.arvqa.novelreader.stats.StatsScreen
 import com.arvqa.novelreader.stats.TodayLine
 import com.arvqa.novelreader.storage.FolderAccess
 import com.arvqa.novelreader.storage.StorageScreen
+import com.arvqa.novelreader.update.UpdateCard
 import com.arvqa.novelreader.update.UpdateJob
 import com.arvqa.novelreader.update.WhatsNewDialog
 
@@ -197,6 +198,7 @@ open class MainActivity : FragmentActivity() {
                         onBooks = { open(true) },
                         onLeave = { moveTaskToBack(true) },
                     ) {
+                        UpdateCard()
                         TodayLine(app.stats, app.settings) {
                             stats = true
                             welcome = false

@@ -13,6 +13,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.feedback.SessionLog
 import java.io.IOException
@@ -34,6 +37,10 @@ class UpdateJob : JobService() {
     override fun onStopJob(params: JobParameters): Boolean = true
 
     companion object {
+        /** A newer version that [UpdateCard] tells about, once a check has found one. */
+        var available by mutableStateOf<Release?>(null)
+            private set
+
         /** Checks on a thread of its own, so nothing waits for it. Also called when the app opens. */
         fun checkInBackground(context: Context, onDone: () -> Unit = {}) {
             thread(name = "update-check") {
@@ -49,22 +56,43 @@ class UpdateJob : JobService() {
         /** One at a time, so the daily check and the one at opening don't both notify. */
         @Synchronized
         private fun check(context: Context) {
-            // Without the permission the notice would be lost, yet count as given.
-            if (!context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) return
             val prefs = updatePrefs(context)
-            val (release, etag) = try {
-                latestRelease(prefs.getString("etag", null))
+            available = newer(context) // Found by an earlier check, so it shows without waiting for GitHub.
+            try {
+                // GitHub leaves out a release it has already told about, so only ask that way once it is kept.
+                latestRelease(if ("tag" in prefs) prefs.getString("etag", null) else null)?.let { (release, etag) ->
+                    SessionLog.log("Update check: latest is ${release.tag}")
+                    prefs.edit().putString("tag", release.tag).putString("notes", release.notes)
+                        .putString("url", release.downloadUrl).putString("etag", etag).apply()
+                }
             } catch (e: IOException) {
                 SessionLog.log("Update check failed: ${e.javaClass.simpleName}: ${e.message}", e)
-                null
-            } ?: return // Unchanged since the last check, or offline: try again next time.
-            val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-            SessionLog.log("Update check: latest is ${release.tag}")
-            if (isNewer(release.tag, current) && prefs.getString("notified", null) != release.tag) {
+            }
+            val release = newer(context)
+            available = release
+            // Without the permission the notice would be lost, yet count as given.
+            if (release != null && prefs.getString("notified", null) != release.tag &&
+                context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+            ) {
                 notify(context, release)
                 prefs.edit().putString("notified", release.tag).apply()
             }
-            prefs.edit().putString("etag", etag).apply()
+        }
+
+        /** The latest release a check has found, if it is newer than the app and not ignored. */
+        private fun newer(context: Context): Release? {
+            val prefs = updatePrefs(context)
+            val tag = prefs.getString("tag", null) ?: return null
+            val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+            if (!isNewer(tag, current) || prefs.getString("ignored", null) == tag) return null
+            return Release(tag, prefs.getString("notes", null).orEmpty(), prefs.getString("url", null).orEmpty())
+        }
+
+        /** Says no more about [release], but does about the one after it. */
+        fun ignore(context: Context, release: Release) {
+            updatePrefs(context).edit().putString("ignored", release.tag).apply()
+            available = null
+            context.getSystemService(NotificationManager::class.java).cancel(1)
         }
 
         private fun notify(context: Context, release: Release) {
