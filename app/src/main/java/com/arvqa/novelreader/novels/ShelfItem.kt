@@ -79,6 +79,9 @@ fun shelfItems(novels: List<NovelCounts>, unlisted: List<ChapterProgress>, statu
         )
     }
 
+/** The one of [items] read last, to go on with, or null when none was. */
+fun lastRead(items: List<ShelfItem>): ShelfItem? = items.filter { it.readAt != null && it.chapterUrl != null }.maxByOrNull { it.readAt!! }
+
 /** The items that match the search [query] and [status], sorted by [sort]. */
 fun shown(items: List<ShelfItem>, query: String, status: ReadingStatus?, sort: NovelSort): List<ShelfItem> {
     val words = searchWords(query)

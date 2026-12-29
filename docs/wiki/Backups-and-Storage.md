@@ -1,3 +1,11 @@
+## See it in the app
+
+Tap **⋮ > Storage and backups**, in Web Novels or Books. It shows when the last backup was made, or why it failed, where your files are, and how much room your chapters, books and backups take. It warns you when uninstalling the app would delete them.
+
+| Storage and backups |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/storage.png" width="250" alt="Drawn preview: Storage and backups"> |
+
 ## The Lirivon folder
 
 Lirivon keeps its files in a **Lirivon** folder at the top of your phone's storage, which any file manager shows. Android calls the access this needs **access to all files**. The app uses it only for this folder.
@@ -11,7 +19,7 @@ Lirivon keeps its files in a **Lirivon** folder at the top of your phone's stora
 | Logs | A log of what the app did today, to find out why something went wrong. It is deleted the first time the app runs on a new day |
 
 - **If you uninstall the app,** the folder stays.
-- **If you tapped Not now,** the files are in **Android > media > com.arvqa.novelreader > Lirivon** instead, and Android deletes them with the app. You can turn the access on later in your phone's settings for Lirivon. The files move the next time the app starts.
+- **If you tapped Not now,** the files are in **Android > media > com.arvqa.novelreader > Lirivon** instead, and Android deletes them with the app. You can turn the access on later with **Allow access** in **⋮ > Storage and backups**. The app starts again and moves the files.
 - **Don't rename or change files in Chapters,** or those chapters have to be downloaded again.
 - Up to version 7.6.0 the folder was called NovelReader. The app renames it by itself and keeps everything in it.
 
@@ -21,9 +29,20 @@ Lirivon saves a backup when you leave the app, and keeps the last one from each 
 
 The backups list the pages and books you read, so delete that folder if you give the phone to someone else.
 
+## Cloud backup
+
+Keep a copy in your own cloud, in case you lose the phone. In **⋮ > Storage and backups**, under **Cloud backup**, tap **New file** and choose a place, such as Google Drive. Lirivon then updates that file with each automatic backup, and your cloud's app uploads it. It is off until you turn it on.
+
+- **On a new phone,** tap **Existing file** and pick the file. Lirivon restores it first, then keeps it updated.
+- **Use a different file for each phone.** It is a backup, not a way to keep two phones the same: two phones with one file would replace each other's backup.
+- **Not every cloud works.** The place must let Lirivon keep updating a file. If it doesn't, the app says so and you can choose another.
+- **If it fails,** the card says so. Tap **Try again**, or choose the file again.
+- **Turn off** stops the updates and leaves the file where it is.
+- The file isn't encrypted and lists what you read. Incognito mode is never in it.
+
 ## Back up and restore by hand
 
-Tap **⋮ > Back up** on the Web Novels shelf to save one file wherever you choose. On another phone, tap **⋮ > Restore from backup** and pick it. Anything already on the phone keeps whichever copy is newer.
+Tap **⋮ > Storage and backups**, then **Back up**, to save one file wherever you choose. On another phone, tap **Restore** there and pick it. Anything already on the phone keeps whichever copy is newer.
 
 | In the backup | Not in the backup |
 | --- | --- |

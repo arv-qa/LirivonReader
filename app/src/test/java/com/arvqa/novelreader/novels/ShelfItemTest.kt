@@ -42,6 +42,12 @@ class ShelfItemTest {
     }
 
     @Test
+    fun goesOnWithTheNovelReadLast() {
+        assertEquals("A Quiet Cultivator", lastRead(items)?.title)
+        assertNull(lastRead(shelfItems(listOf(winter), emptyList(), emptyMap())))
+    }
+
+    @Test
     fun rowsShowEachNumberOnce() {
         assertEquals("20. The Ferryman", rowTitle(21, "Chapter 20: The Ferryman", "u"))
         assertEquals("Chapter 20", rowTitle(20, "Chapter 20", "u"))

@@ -14,6 +14,7 @@ import java.nio.ByteBuffer
 import java.util.zip.ZipInputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,6 +34,39 @@ class ConvertTest {
         assertThrows(LockedException::class.java) { converted(mobi("q8#k)x", encryption = 2)) }
         // The file says it is protected, but its text isn't locked.
         assertEquals(1, converted(mobi("<html><body><p>Once.</p></body></html>", encryption = 2)).pages.size)
+    }
+
+    @Test
+    fun aBookWithDamagedDetailsStillOpens() {
+        val file = mobi("<html><body><p>Once.</p></body></html>")
+        // Its title is said to be past the end of the file.
+        ByteBuffer.wrap(file).putInt(78 + 2 * 8 + 84, 0x7FFFFFF0)
+        val book = converted(file)
+        assertNull(book.title)
+        assertEquals(1, book.pages.size)
+
+        val bare = convertFb2("""<FictionBook><description><title-info><author/><book-title> </book-title></title-info></description><body><p>Once.</p></body></FictionBook>""".byteInputStream())
+        assertNull(bare.title)
+        assertEquals(emptyList<String>(), bare.authors)
+    }
+
+    @Test
+    fun aDamagedPictureDoesNotStopABook() {
+        val book = convertFb2("""<FictionBook><body><p>Once.</p></body><binary id="p" content-type="image/png">A</binary></FictionBook>""".byteInputStream())
+        writeEpub(book, ByteArrayOutputStream())
+        assertEquals(0, book.files.single().content().size)
+    }
+
+    @Test
+    fun aDamagedMobiBookIsRefusedWithoutHanging() {
+        val whole = mobi("<html><body><p>Once.</p></body></html>")
+        fun convertOrRefuse(file: ByteArray) {
+            // openBook tells the reader about all of these.
+            val failure = runCatching { writeEpub(converted(file), ByteArrayOutputStream()) }.exceptionOrNull()
+            assertTrue("$failure", failure == null || failure is ConvertException || failure is LockedException || failure is java.io.IOException || failure is RuntimeException)
+        }
+        for (size in whole.indices step 7) convertOrRefuse(whole.copyOf(size))
+        for (at in whole.indices) for (value in listOf(0x00, 0x7F, 0xFF)) convertOrRefuse(whole.copyOf().also { it[at] = value.toByte() })
     }
 
     @Test

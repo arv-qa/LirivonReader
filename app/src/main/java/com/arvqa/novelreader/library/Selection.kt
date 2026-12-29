@@ -30,7 +30,7 @@ internal fun <T> Set<T>?.toggled(item: T): Set<T> = if (this == null) setOf(item
 /**
  * The top bar while [count] books or novels are selected, in the place of the usual one.
  * [onRemove] is called once the reader agrees to lose what [lost] says. Back closes it too.
- * [menu] is what else can be done with the one selected, behind a three-dot button.
+ * [menu] is what else can be done with the ones selected, behind a three-dot button.
  */
 @Composable
 internal fun SelectionBar(
@@ -58,9 +58,9 @@ internal fun SelectionBar(
         IconButton(onClick = { removing = true }, enabled = count > 0) {
             Icon(painterResource(R.drawable.ic_delete), contentDescription = "Remove the selected ${noun}s")
         }
-        if (count == 1) {
+        if (count > 0) {
             Box {
-                IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More for this $noun") }
+                IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = "More for the selected ${noun}s") }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) { menu() }
             }
         }

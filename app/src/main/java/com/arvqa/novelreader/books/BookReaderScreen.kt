@@ -112,7 +112,7 @@ fun dropRestoredBookPages(fragments: FragmentManager, restore: () -> Unit) {
  * The pages of [book], turned by a swipe or a tap on the left or right third, the way
  * [settings] says, from [start] or the first page. A tap in the middle shows or hides the
  * controls, or a picture on its own. Each page shown is saved in the [library] as the place in the book [bookId].
- * [onLink] opens a web link.
+ * [onLink] opens a web link. [title] is the reader's own name for the book, if it has another.
  */
 @Composable
 fun BookReaderScreen(
@@ -124,6 +124,7 @@ fun BookReaderScreen(
     onLink: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String = book.metadata.title.orEmpty(),
 ) {
     val activity = LocalActivity.current as FragmentActivity
     val scope = rememberCoroutineScope()
@@ -269,7 +270,7 @@ fun BookReaderScreen(
         // Over the page, so showing them doesn't move the text.
         if (showBars) {
             Bars(
-                title = book.metadata.title.orEmpty(),
+                title = title,
                 place = place,
                 positions = positions,
                 chapterOf = ::chapterOf,

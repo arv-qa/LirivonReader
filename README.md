@@ -6,9 +6,9 @@ An ad-free Android app for reading web novels, books and comics.
 - **Books** is an e-reader for the book files you have: EPUB, PDF, Kindle, MOBI and FB2.
 - **Comics** reads CBZ files as pages or as a webtoon. It is a list of its own inside Books.
 
-A welcome screen asks which section to open.
+A welcome screen asks which section to open, and has the novel, book and comic you read last to go on with.
 
-<img src="docs/design/welcome.png" alt="Design preview of the welcome screen, with a Web Novels button and a Books button" width="280">
+<img src="docs/design/welcome.png" alt="Design preview of the welcome screen, with a Web Novels button, a Books button, and the last novel, book and comic" width="280">
 
 The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser. The [wiki](https://github.com/arv-qa/LirivonReader/wiki) has the same by topic, with every version explained in simple words. The pictures here and in the guide are drawn design previews, not photos of a phone.
 
@@ -58,13 +58,15 @@ A book whose text is locked by copy protection can't be opened.
 - **Open it** from the side menu of Web Novels or Books, with your fingerprint or the phone's PIN. The app always starts in normal mode.
 - **Kept private:** downloads stay out of the app's folder and out of the automatic backups, screenshots are blocked, and notifications show no titles.
 - **Not hidden:** websites and your internet provider still see your visits.
-- **Back it up yourself** with ⋮ > Back up inside incognito mode, as uninstalling the app deletes that library.
+- **Back it up yourself** with ⋮ > Storage and backups inside incognito mode, as uninstalling the app deletes that library.
 
 ## In every section
 
-- **Hold to select:** press and hold a novel, book or comic, tap others, and remove them together.
+- **Hold to select:** press and hold a novel, book or comic, tap others, and remove them or change their status together.
 - **One folder on your phone,** named Lirivon, holds downloaded chapters, books added by a link, backups and logs. With the access it asks for, the folder stays if you uninstall the app.
+- **Storage and backups,** in the ⋮ menu, shows the last backup, where your files are and the room they take.
 - **Automatic backups** keep your library, places, bookmarks and highlights, and come back by themselves when you install the app again.
+- **Cloud backup,** if you turn it on, keeps one backup file updated in your own cloud, such as Google Drive.
 - **Small to download:** about 5 MB, with no ads and no account.
 
 ## Install
@@ -90,13 +92,13 @@ Download the APK from the [latest release](https://github.com/arv-qa/LirivonRead
 
 `./gradlew assembleRelease lint testDebugUnitTest` builds the APK, signed with the debug key, and runs the checks. The Build workflow does the same when run by hand.
 
-To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md` (make it the latest version there and in `docs/wiki/Home.md`). Once that is on `main`, the Release workflow tags it, and the tag's build publishes the signed APK as a GitHub release.
+To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md` (make it the latest version there and in `docs/wiki/Home.md`). Once that is on `main`, the Release workflow tags it, and the tag's build publishes the signed APK as a GitHub release. The [wiki](https://github.com/arv-qa/LirivonReader/wiki/Building-and-Releasing#signing) says how releases are signed and how to check an APK.
 
 The wiki's pages are in `docs/wiki`. Change them there: once that is on `main`, the Wiki workflow publishes them, over any edit made on the wiki itself.
 
 ## Design
 
-The technical design spec is kept outside the repo. Ask the project owner for access.
+The wiki explains the [architecture](https://github.com/arv-qa/LirivonReader/wiki/Architecture): the packages, and how filtering, Reader Mode, downloads, book conversion and the database work.
 
 ## Contributing
 

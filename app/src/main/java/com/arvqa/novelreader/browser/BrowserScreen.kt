@@ -105,7 +105,8 @@ import org.json.JSONTokener
  * section, which covers this one while [shown] is false. A link in a book opens here through
  * [link], as a page with a Close button, and [onLinkOpened] is called once it has. [shared] is
  * a novel's page that another app shared, for the Add a novel dialog, and [onSharedOpened] is
- * called once that shows. A book the reader downloads here goes to Books with [onAddBook].
+ * called once that shows. [resume] is a novel to go on reading, picked on the welcome screen,
+ * and [onResumed] is called once it opens. A book the reader downloads here goes to Books with [onAddBook].
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -122,7 +123,10 @@ fun BrowserScreen(
     onLinkOpened: () -> Unit,
     shared: String?,
     onSharedOpened: () -> Unit,
+    resume: ShelfItem?,
+    onResumed: () -> Unit,
     onAddBook: (url: String) -> Unit,
+    onStorage: () -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -744,6 +748,10 @@ fun BrowserScreen(
         newTab(link ?: return@LaunchedEffect, plain = true)
         onLinkOpened()
     }
+    LaunchedEffect(resume) {
+        continueNovel(resume ?: return@LaunchedEffect)
+        onResumed()
+    }
     LaunchedEffect(shared) {
         val address = shared ?: return@LaunchedEffect
         if (adding?.busy != true) adding = Adding(address)
@@ -919,6 +927,7 @@ fun BrowserScreen(
                     onRemoveOffline = { urls -> scope.launch(Dispatchers.IO) { offline.remove(urls) } },
                     onTabs = { showTabs = true },
                     onBooks = onBooks,
+                    onStorage = onStorage,
                     onAbout = onAbout,
                 ),
             )

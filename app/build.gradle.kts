@@ -17,8 +17,8 @@ android {
         applicationId = "com.arvqa.novelreader"
         minSdk = 29
         targetSdk = 36
-        versionCode = 30
-        versionName = "8.2.3"
+        versionCode = 31
+        versionName = "8.5.0"
     }
 
     signingConfigs {
@@ -69,6 +69,8 @@ android {
         unitTests.isReturnDefaultValues = true
         // OpenBookTest shows a screen.
         unitTests.isIncludeAndroidResources = true
+        // CloudBackupTest closes files through Android's own classes, which reach into Java's.
+        unitTests.all { it.jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED") }
     }
 }
 

@@ -105,7 +105,11 @@ internal class MobiFile(private val file: RandomAccessFile) {
     private fun texts(type: Int): List<String> = extra(type).map { Parser.unescapeEntities(String(it, charset), false).trim() }.filter { it.isNotEmpty() }
 
     val title: String?
-        get() = texts(503).firstOrNull() ?: header.u32(84).toInt().let { Parser.unescapeEntities(String(header, it, header.u32(88).toInt(), charset), false).trim().ifEmpty { null } }
+        get() = texts(503).firstOrNull() ?: try {
+            Parser.unescapeEntities(String(header, header.u32(84).toInt(), header.u32(88).toInt(), charset), false).trim().ifEmpty { null }
+        } catch (e: IndexOutOfBoundsException) {
+            null // A damaged title doesn't keep the book from being read.
+        }
     val authors: List<String> get() = texts(100)
     val language: String? get() = texts(524).firstOrNull()
     val rightToLeft: Boolean get() = texts(527).firstOrNull() == "rtl"

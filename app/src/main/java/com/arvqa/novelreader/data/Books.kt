@@ -72,6 +72,9 @@ interface BookDao {
     @Query("UPDATE book SET status = :status WHERE id = :id")
     suspend fun setStatus(id: Long, status: String)
 
+    @Query("UPDATE book SET title = :title, author = :author WHERE id = :id")
+    suspend fun setNames(id: Long, title: String, author: String?)
+
     @Query("UPDATE book SET type = :type WHERE id = :id")
     suspend fun setType(id: Long, type: String)
 

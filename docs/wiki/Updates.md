@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.2.3. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.5.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -250,11 +250,23 @@ Each version installs over the one before and keeps your data. The downloads are
 
 - **It opens only from the menu.** It closes when you go back to normal mode or leave the app, so the Back button, the recent apps and notifications can't bring it up. Your place in each novel and book is kept.
 
-### [8.2.3](https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.3) · 29 December 2026 · latest
+### [8.2.3](https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.3) · 29 December 2026
 
 **Incognito mode opens again.**
 
 - **Fixed:** in 8.2.2, nothing happened when you tapped Go to incognito mode. Your incognito library is as you left it.
+
+### [8.5.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.5.0) · 29 December 2026 · latest
+
+**Go on reading at once, and see that your library is safe.**
+
+- **Continue from the welcome screen.** It shows the novel, the book and the comic you read last. Tap one and you are back at your place.
+- **Storage and backups.** A new screen in the ⋮ menu says when the last backup was made, where your files are and how much room they take. Back up and Restore moved there.
+- **Cloud backup.** Choose a place in your own cloud, such as Google Drive, and the app keeps a backup file updated there.
+- **Change several at once.** Select some books, comics or novels and give them all a status. Books and comics can go into your categories together too.
+- **Name a book yourself.** You can correct the title and author your library shows. The file stays as it is.
+- **Fewer warnings.** The app asks about copy protection only when a book says it is protected.
+- **Fixed:** a MOBI book with a damaged title now opens.
 
 ---
 

@@ -49,6 +49,8 @@ class BookLinksTest {
         assertEquals(Answer.File, answer(200, "text/html", "%PDF-1.7".toByteArray()))
         assertEquals(Answer.File, answer(200, "text/html", ("x".repeat(60) + "BOOKMOBI").toByteArray()))
         assertEquals(Answer.File, answer(200, "text/xml", "<?xml version=\"1.0\"?><FictionBook>".toByteArray()))
+        // Refused with its reason when it is opened, not taken for a page.
+        assertEquals(Answer.File, answer(200, "application/vnd.adobe.adept+xml", "<fulfillmentToken fulfillmentType=\"buy\">".toByteArray()))
     }
 
     @Test

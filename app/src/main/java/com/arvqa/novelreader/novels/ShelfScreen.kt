@@ -108,6 +108,8 @@ class ShelfActions(
     val onContinue: (ShelfItem) -> Unit,
     /** Adds a novel; one that was only read, [item], from its last chapter. */
     val onAdd: (item: ShelfItem?) -> Unit,
+    /** Opens Storage and backups. */
+    val onStorage: () -> Unit,
     /** Opens a web page. */
     val onOpen: (url: String) -> Unit,
     /** Opens a chapter in Reader Mode. */
@@ -125,6 +127,16 @@ class ShelfActions(
     val onAbout: () -> Unit,
 )
 
+/** The shelf's items for the [novels] the reader added and the ones only ever read, or null until the database has answered, so the shelf doesn't look empty for a moment. */
+@Composable
+internal fun shelfItemsIn(database: AppDatabase, novels: List<NovelCounts>?): List<ShelfItem>? {
+    val unlisted by remember { database.chapterProgress().unlisted() }.collectAsState(null)
+    val statuses by remember { database.novelStatuses().all() }.collectAsState(emptyList())
+    return novels?.let { listed ->
+        unlisted?.let { read -> shelfItems(listed, read, statuses.associate { (it.siteDomain to it.novelTitle) to ReadingStatus.from(it.status) }) }
+    }
+}
+
 /**
  * The Web Novels section: the novels the reader added or read, and in its side menu their
  * bookmarks, history, downloads and open tabs. [offline] are the single chapters saved in
@@ -141,13 +153,8 @@ fun ShelfScreen(
     actions: ShelfActions,
     modifier: Modifier = Modifier,
 ) {
-    // Null until the database has answered, so the shelf doesn't look empty for a moment.
     val novels by remember { database.offline().novels() }.collectAsState(null)
-    val unlisted by remember { database.chapterProgress().unlisted() }.collectAsState(null)
-    val statuses by remember { database.novelStatuses().all() }.collectAsState(emptyList())
-    val items = novels?.let { listed ->
-        unlisted?.let { read -> shelfItems(listed, read, statuses.associate { (it.siteDomain to it.novelTitle) to ReadingStatus.from(it.status) }) }
-    }
+    val items = shelfItemsIn(database, novels)
     // What to search for, or null while the search is closed.
     var query by rememberSaveable { mutableStateOf<String?>(null) }
     var status by rememberSaveable { mutableStateOf<ReadingStatus?>(null) }
@@ -208,7 +215,7 @@ fun ShelfScreen(
                                 Icon(painterResource(R.drawable.ic_add), contentDescription = "Add a novel")
                             }
                         }
-                        ShelfMenu(database, settings, actions.onAbout) { close ->
+                        ShelfMenu(settings, actions.onStorage, actions.onAbout) { close ->
                             if (section == ShelfSection.Novels) {
                                 DropdownMenuItem(
                                     text = { Text("Select novels") },
@@ -266,7 +273,7 @@ private fun NovelsList(
 ) {
     val everything = query.isBlank() && status == null
     val items = shown(all.orEmpty(), query, status, settings.novelSort)
-    val last = all.orEmpty().filter { it.readAt != null && it.chapterUrl != null }.maxByOrNull { it.readAt!! }
+    val last = lastRead(all.orEmpty())
     val toggle = { item: ShelfItem -> onSelect(selected.toggled(item.key)) }
     val scope = rememberCoroutineScope()
     val incognito = LocalMode.current.incognito
@@ -281,9 +288,7 @@ private fun NovelsList(
             },
             onClose = { onSelect(null) },
         ) {
-            chosen.singleOrNull()?.let { item ->
-                NovelMenu(item, actions, onStatus = { scope.launch(Dispatchers.IO) { saveStatus(database, item, it) } }, onDone = { onSelect(null) })
-            }
+            NovelMenu(chosen, actions, onStatus = { status -> scope.launch(Dispatchers.IO) { chosen.forEach { saveStatus(database, it, status) } } }, onDone = { onSelect(null) })
         }
     }
     LazyVerticalGrid(
@@ -376,10 +381,10 @@ private fun NovelRow(
     }
 }
 
-/** What can be done with one novel besides removing it. Each calls [onDone] first. */
+/** What can be done with the selected novels besides removing them. Each calls [onDone] first. */
 @Composable
-private fun NovelMenu(item: ShelfItem, actions: ShelfActions, onStatus: (ReadingStatus) -> Unit, onDone: () -> Unit) {
-    item.chapterUrl?.let { url ->
+private fun NovelMenu(items: List<ShelfItem>, actions: ShelfActions, onStatus: (ReadingStatus) -> Unit, onDone: () -> Unit) {
+    items.singleOrNull()?.chapterUrl?.let { url ->
         DropdownMenuItem(
             text = { Text("Open in a new tab") },
             onClick = {
@@ -391,7 +396,7 @@ private fun NovelMenu(item: ShelfItem, actions: ShelfActions, onStatus: (Reading
     ReadingStatus.entries.forEach { option ->
         DropdownMenuItem(
             text = { Text(option.label) },
-            leadingIcon = { if (option == item.status) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp)) },
+            leadingIcon = { if (items.all { it.status == option }) Icon(painterResource(R.drawable.ic_check), contentDescription = null, Modifier.size(18.dp)) },
             onClick = {
                 onDone()
                 onStatus(option)

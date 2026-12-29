@@ -41,9 +41,10 @@ import com.arvqa.novelreader.R
 /**
  * Asks whether to open Web Novels or Books, over the faded app. [blurred] says the app
  * underneath is blurred too, so it needs less fading. [onLeave] is the phone's Back.
+ * [below] shows under the two.
  */
 @Composable
-fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit, onLeave: () -> Unit) {
+fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit, onLeave: () -> Unit, below: @Composable () -> Unit) {
     BackHandler(onBack = onLeave)
     // A Surface takes the touches, so none reach the app underneath.
     Surface(
@@ -78,6 +79,7 @@ fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit
                     SectionButton(R.drawable.ic_reader_mode, "Web Novels", "Novels from the web", onWebNovels, half)
                     SectionButton(R.drawable.ic_book, "Books", "Books and comics you've added", onBooks, half)
                 }
+                below()
             }
         }
     }
@@ -85,7 +87,7 @@ fun WelcomeScreen(blurred: Boolean, onWebNovels: () -> Unit, onBooks: () -> Unit
 
 @Composable
 private fun SectionButton(@DrawableRes icon: Int, name: String, line: String, onClick: () -> Unit, modifier: Modifier) {
-    Button(onClick, modifier.heightIn(min = 176.dp), shape = RoundedCornerShape(28.dp), contentPadding = PaddingValues(12.dp)) {
+    Button(onClick, modifier.heightIn(min = 150.dp), shape = RoundedCornerShape(28.dp), contentPadding = PaddingValues(12.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(painterResource(icon), contentDescription = null, Modifier.size(44.dp))
             Text(name, style = MaterialTheme.typography.titleLarge)

@@ -45,14 +45,17 @@ import com.arvqa.novelreader.backup.RestoreBackup
 import com.arvqa.novelreader.books.BooksScreen
 import com.arvqa.novelreader.books.dropRestoredBookPages
 import com.arvqa.novelreader.browser.BrowserScreen
+import com.arvqa.novelreader.home.ContinueReading
 import com.arvqa.novelreader.home.WelcomeScreen
 import com.arvqa.novelreader.incognito.IncognitoActivity
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.incognito.Mode
 import com.arvqa.novelreader.incognito.PrivateTyping
+import com.arvqa.novelreader.novels.ShelfItem
 import com.arvqa.novelreader.novels.pageAddress
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.storage.FolderAccess
+import com.arvqa.novelreader.storage.StorageScreen
 import com.arvqa.novelreader.update.WhatsNewDialog
 
 /** The whole app. [IncognitoActivity] is the same with incognito mode's library. */
@@ -62,6 +65,9 @@ open class MainActivity : FragmentActivity() {
 
     /** The address another app shared, until the Add a novel dialog shows it. */
     private var sharedAddress by mutableStateOf<String?>(null)
+
+    /** The novel picked on the welcome screen, until it opens. */
+    private var novelToResume by mutableStateOf<ShelfItem?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         dropRestoredBookPages(supportFragmentManager) { super.onCreate(savedInstanceState) }
@@ -91,6 +97,7 @@ open class MainActivity : FragmentActivity() {
                 // The camera cutout counts too, so the page stays clear of it when the status bar is hidden.
                 Scaffold(modifier = Modifier.fillMaxSize().then(if (welcome) BEHIND_WELCOME else Modifier), contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)) { padding ->
                     var link by rememberSaveable { mutableStateOf<String?>(null) }
+                    var storage by rememberSaveable { mutableStateOf(false) }
                     var about by rememberSaveable { mutableStateOf(false) }
                     // Web Novels stays underneath Books, so its tabs are as they were on return.
                     BrowserScreen(
@@ -101,11 +108,14 @@ open class MainActivity : FragmentActivity() {
                         onLinkOpened = { link = null },
                         shared = sharedAddress,
                         onSharedOpened = { sharedAddress = null },
+                        resume = novelToResume,
+                        onResumed = { novelToResume = null },
                         onAddBook = {
                             app.settings.inBooks = true
                             // The address behind a Download button often works only for a while.
                             app.books.addLink(it, keep = true)
                         },
+                        onStorage = { storage = true },
                         onAbout = { about = true },
                         modifier = Modifier.padding(padding),
                     )
@@ -118,9 +128,14 @@ open class MainActivity : FragmentActivity() {
                                 link = it
                                 app.settings.inBooks = false
                             },
+                            onStorage = { storage = true },
                             onAbout = { about = true },
                             modifier = Modifier.padding(padding),
                         )
+                    }
+                    if (storage) {
+                        BackHandler { storage = false }
+                        StorageScreen(app.folder, app.autoBackup, app.cloudBackup, app.database, app.settings, app.books, onBack = { storage = false }, modifier = Modifier.padding(padding))
                     }
                     if (about) {
                         BackHandler { about = false }
@@ -137,7 +152,20 @@ open class MainActivity : FragmentActivity() {
                         onWebNovels = { open(false) },
                         onBooks = { open(true) },
                         onLeave = { moveTaskToBack(true) },
-                    )
+                    ) {
+                        ContinueReading(
+                            app.database,
+                            app.books,
+                            onNovel = {
+                                novelToResume = it
+                                open(false)
+                            },
+                            onBook = {
+                                app.books.toOpen = it.id
+                                open(true)
+                            },
+                        )
+                    }
                 } else if (!app.incognito) {
                     WhatsNewDialog()
                 }

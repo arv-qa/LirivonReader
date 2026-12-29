@@ -89,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.about.AppMenu
+import com.arvqa.novelreader.about.StorageItem
 import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.HISTORY_DAYS
@@ -115,10 +116,10 @@ import org.readium.r2.shared.publication.Publication
 /**
  * The Books section: the books in the [library], and the book being read over it.
  * [onWebNovels] opens the Web Novels section, [onLink] opens a link from a book as a
- * web page, and [onAbout] opens About and updates.
+ * web page, [onStorage] opens Storage and backups, and [onAbout] About and updates.
  */
 @Composable
-fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier) {
+fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier) {
     // Kept when Android closes the app, so the book is open again on return.
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Where to open it, for a bookmark or a day in the history, instead of where the reader stopped.
@@ -139,6 +140,7 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
         },
         onWebNovels = onWebNovels,
         onLink = onLink,
+        onStorage = onStorage,
         onAbout = onAbout,
         modifier = modifier,
     )
@@ -147,7 +149,7 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
 
 /** An opened book and where to start in it. */
 private sealed interface Reading {
-    class Text(val book: Publication, val start: Locator?) : Reading
+    class Text(val title: String, val book: Publication, val start: Locator?) : Reading
 
     class Pages(val title: String, val book: PageBook, val start: Locator?) : Reading
 
@@ -199,6 +201,7 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
         SessionLog.log("Book: ${(opened as? OpenResult.Failed)?.reason ?: "opened"} in ${System.currentTimeMillis() - start} ms")
         when (val result = opened) {
             is OpenResult.Opened -> reading = Reading.Text(
+                book.title,
                 result.book,
                 // The file may have changed since, and lost the chapter.
                 (place ?: book.place)?.let(::placeFrom)?.takeIf { result.book.linkWithHref(it.href) != null },
@@ -237,6 +240,7 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
             onLink = onLink,
             onClose = onClose,
             modifier = modifier,
+            title = current.title,
         )
         return
     }
@@ -361,7 +365,7 @@ private enum class Section(val icon: Int) {
 }
 
 @Composable
-private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onAbout: () -> Unit, modifier: Modifier) {
+private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier) {
     var section by rememberSaveable { mutableStateOf(Section.Library) }
     // Null until the library has loaded, so it doesn't look empty for a moment.
     val all by remember { library.dao.all() }.collectAsState(null)
@@ -432,6 +436,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                                     },
                                 )
                             }
+                            StorageItem(close, onStorage)
                         }
                     }
                 }
@@ -465,7 +470,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
             // Only the buttons answer it, so a tap beside it doesn't.
             onDismissRequest = {},
             title = { Text("This may be copy-protected") },
-            text = { Text("Kindle and similar books may be protected by copyright and copy protection. You are responsible for having the right to use the ones you add. The app doesn't remove protection, so a locked book won't open.") },
+            text = { Text("A book you are adding says it is protected. You are responsible for having the right to use it. The app doesn't remove protection, so a locked book won't open.") },
             confirmButton = { TextButton(onClick = { answer.complete(true) }) { Text("Continue") } },
             dismissButton = { TextButton(onClick = { answer.complete(false) }) { Text("Cancel") } },
         )
@@ -650,11 +655,12 @@ private fun BooksList(
     onOpen: (Book) -> Unit,
 ) {
     val links by remember { library.shelf.categoryLinks() }.collectAsState(emptyList())
-    var organising by remember { mutableStateOf<Long?>(null) }
+    var organising by remember { mutableStateOf(emptySet<Long>()) }
+    var renaming by remember { mutableStateOf<Book?>(null) }
     val words = searchWords(query)
     val books = sorted(chosen(all.orEmpty(), links, status, picked).filter { matches(words, it.title, it.author) }, settings.bookSort)
     val everything = query.isBlank() && status == null && picked == null
-    val last = all.orEmpty().filter { it.lastReadAt != null }.maxByOrNull { it.lastReadAt!! }
+    val last = lastRead(all.orEmpty())
     val toggle = { book: Book -> onSelect(selected.toggled(book.id)) }
     val locate = rememberLocate(library)
     val onTap = if (selected != null) toggle else onOpen
@@ -671,7 +677,13 @@ private fun BooksList(
                 },
                 onClose = { onSelect(null) },
             ) {
-                chosen.singleOrNull()?.let { BookMenu(it, library, onOrganise = { organising = it.id }, onLocate = { locate(it) }, onDone = { onSelect(null) }) }
+                BookMenu(
+                    chosen, library,
+                    onOrganise = { organising = chosen.map { it.id }.toSet() },
+                    onRename = { renaming = it },
+                    onLocate = locate,
+                    onDone = { onSelect(null) },
+                )
             }
         }
         if (all != null && books.isEmpty()) {
@@ -706,7 +718,8 @@ private fun BooksList(
             }
         }
     }
-    all?.firstOrNull { it.id == organising }?.let { OrganiseDialog(it, categories, links, library, onDismiss = { organising = null }) }
+    all?.filter { it.id in organising }?.takeIf { it.isNotEmpty() }?.let { OrganiseDialog(it, if (comics) "comics" else "books", categories, links, library, onDismiss = { organising = emptySet() }) }
+    renaming?.let { NamesDialog(it, library, onDismiss = { renaming = null }) }
 }
 
 @Composable
@@ -885,11 +898,11 @@ private fun BookRow(
     }
 }
 
-private fun percentRead(book: Book) = if (book.lastReadAt == null) "Not started" else "${(book.percent * 100).toInt()}%"
+internal fun percentRead(book: Book) = if (book.lastReadAt == null) "Not started" else "${(book.percent * 100).toInt()}%"
 
 /** The book's cover, or its title on a plain one while there is none. */
 @Composable
-private fun Cover(book: Book, library: BookLibrary, modifier: Modifier) {
+internal fun Cover(book: Book, library: BookLibrary, modifier: Modifier) {
     val cover by produceState<ImageBitmap?>(null, book.fingerprint) {
         value = withContext(Dispatchers.IO) { decode(library.coverOf(book)) }
     }
@@ -913,14 +926,22 @@ internal const val COVER_SHAPE = 2f / 3f
 
 private fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.path)?.asImageBitmap()
 
-/** What can be done with one [book] besides removing it. Each calls [onDone] first. */
+/** What can be done with the selected [books] besides removing them, most of it only with one. Each calls [onDone] first. */
 @Composable
-private fun BookMenu(book: Book, library: BookLibrary, onOrganise: () -> Unit, onLocate: () -> Unit, onDone: () -> Unit) {
+private fun BookMenu(books: List<Book>, library: BookLibrary, onOrganise: () -> Unit, onRename: (Book) -> Unit, onLocate: (Book) -> Unit, onDone: () -> Unit) {
     DropdownMenuItem(
         text = { Text("Status and categories") },
         onClick = {
             onDone()
             onOrganise()
+        },
+    )
+    val book = books.singleOrNull() ?: return
+    DropdownMenuItem(
+        text = { Text("Edit title and author") },
+        onClick = {
+            onDone()
+            onRename(book)
         },
     )
     if (book.link != null) {
@@ -937,7 +958,7 @@ private fun BookMenu(book: Book, library: BookLibrary, onOrganise: () -> Unit, o
         text = { Text(if (book.isComicFolder) "Locate the folder" else "Locate the file") },
         onClick = {
             onDone()
-            onLocate()
+            onLocate(book)
         },
     )
 }

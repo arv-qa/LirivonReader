@@ -24,21 +24,21 @@ For anyone who wants to read or change the code. The rules for writing it are in
 | Package | What it holds |
 | --- | --- |
 | `about` | The About screen and the shared ⋮ menu |
-| `backup` | Backup files, and the automatic backups |
+| `backup` | Backup files, the automatic backups, and the cloud backup file |
 | `books` | The library, the book and page readers, comics, search and marks |
 | `books.convert` | MOBI, Kindle, KFX and FB2 to EPUB |
 | `browser` | The reading view: tabs, Clean Web, find in page and error pages |
 | `data` | The Room database and its tables |
 | `extract` | Finding the chapter text in a page |
 | `feedback` | The feedback form and the scrubbed log |
-| `home` | The welcome screen and the banners |
+| `home` | The welcome screen, with what to go on reading, and the banners |
 | `incognito` | The second process, its storage and the lock |
 | `library` | Selecting, statuses and search shared by the lists |
 | `novels` | The Web Novels shelf, a novel's page and its chapter list |
 | `offline` | Downloads, saved chapters and the check before a download |
 | `reader` | Reader Mode, highlights and read aloud |
 | `settings` | Settings, and the mode of each site |
-| `storage` | The Lirivon folder |
+| `storage` | The Lirivon folder, and the Storage and backups screen |
 | `update` | The update check and the release notes |
 
 There are no ViewModels. State lives in the screens and in the classes that `NovelReaderApp` holds.
@@ -62,4 +62,6 @@ flowchart LR
 - **Reader Mode** takes the chapter from the page as the WebView rendered it. It never fetches the page a second time.
 - **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing.
 - **Books** are opened by what the file holds, whatever its name. MOBI, Kindle and FB2 files become an EPUB in the cache. Scripts are removed from book pages, and books can't load anything from the internet.
+- **Converting a book:** `BookOpener` looks at the first bytes of the file and picks the reader in `books.convert`. That reader takes the book apart (text, pictures, contents, title), and `writeEpub` writes them as an EPUB in the cache, named by the file's fingerprint, which Readium then opens. A converted book is made again when the cache was cleared. `ConvertTest` and `KfxTest` build small books of each kind and convert them.
+- **The database** (`AppDatabase`) has the reader's places, novels, chapters, books, marks and history. A chapter's text and a book's file are not in it, only where they are. It moves up from every version with an exported schema in `app/schemas`, and `UpgradeTest` takes a database through those steps.
 - **Incognito mode** is the same app in a second process, with its own database, settings, files and WebView data, so neither mode can reach the other's library.

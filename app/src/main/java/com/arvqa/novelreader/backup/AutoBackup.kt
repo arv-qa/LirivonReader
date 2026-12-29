@@ -10,6 +10,9 @@ import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.storage.AppFolder
 import com.arvqa.novelreader.storage.BackupFolder
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
@@ -18,13 +21,19 @@ import kotlinx.coroutines.withContext
 
 private const val EVERY_MILLIS = 15 * 60 * 1000L
 private const val LOOKED = "looked_for_backup"
+private const val FAILED = "failed_at"
+private const val FULL = "failed_as_full"
+private const val BY_HAND = "by_hand_at"
+
+/** The newest automatic backup, made [at], and when one [failedAt] after it, if so, and whether that was because the phone was [full]. */
+class LastBackup(val at: LocalDateTime?, val failedAt: LocalDateTime?, val full: Boolean)
 
 /**
- * Saves a backup by itself when the reader leaves the app, and restores the newest one
- * into a new installation. An installation with anything in its library is never restored
+ * Saves a backup by itself when the reader leaves the app, on the phone and in the [cloud]
+ * file if there is one, and restores the newest one on the phone into a new installation. An installation with anything in its library is never restored
  * into, so an update keeps what is there.
  */
-class AutoBackup(private val context: Context, private val database: AppDatabase, private val settings: Settings, appFolder: AppFolder) {
+class AutoBackup(private val context: Context, private val database: AppDatabase, private val settings: Settings, appFolder: AppFolder, private val cloud: CloudBackup) {
     private val folder = BackupFolder { appFolder.backups }
     private val prefs = context.getSharedPreferences("auto_backup", Context.MODE_PRIVATE)
     private val scope = MainScope()
@@ -39,14 +48,30 @@ class AutoBackup(private val context: Context, private val database: AppDatabase
             try {
                 if (isLibraryEmpty()) return@launch
                 val text = exportBackup(database, settings)
+                // Apart from the copy on the phone, so neither waits for the other or fails with it.
+                launch { cloud.save(text) }
                 withContext(Dispatchers.IO) { folder.save(text) }
+                prefs.edit().remove(FAILED).apply()
                 SessionLog.log("Automatic backup saved, ${text.length / 1024} KB")
             } catch (e: Exception) {
                 savedAt = 0
+                val full = withContext(Dispatchers.IO) { folder.isFull() }
+                prefs.edit().putLong(FAILED, now).putBoolean(FULL, full).apply()
                 SessionLog.log("Automatic backup failed: ${e.javaClass.simpleName}", e)
             }
         }
     }
+
+    suspend fun last(): LastBackup = withContext(Dispatchers.IO) { LastBackup(folder.lastAt(), timeOf(FAILED), prefs.getBoolean(FULL, false)) }
+
+    /** When the reader last saved a backup of their own, or null. */
+    val byHandAt: LocalDateTime? get() = timeOf(BY_HAND)
+
+    /** The reader has just saved a backup of their own. */
+    fun savedByHand() = prefs.edit().putLong(BY_HAND, System.currentTimeMillis()).apply()
+
+    private fun timeOf(key: String): LocalDateTime? =
+        prefs.getLong(key, 0).takeIf { it > 0 }?.let { LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault()) }
 
     /** The first time the app opens, restores the newest backup in its folder. True when it did. */
     suspend fun restoreOnFirstRun(): Boolean {
