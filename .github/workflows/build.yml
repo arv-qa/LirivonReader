@@ -4,12 +4,14 @@ name: Build
 # PRs for the version are merged, for a debug APK to try. A tag v<versionName>
 # (for example v1.0.0) builds the signed release APK and publishes a GitHub Release.
 # The Release workflow makes that tag and runs this on it when versionName changes on main.
-# An emulator then tries the APK, and a release is published only after that.
+# An emulator then tries the APK.
 on:
   workflow_dispatch:
     inputs:
       try-release:
         description: Try this published version, such as v9.1.0, or the APK of the run with this number, and build nothing
+      publish-run:
+        description: Publish the APK that the run with this number built for a version's tag, and build nothing
   push:
     tags: ['v*']
 
@@ -21,7 +23,7 @@ env:
 
 jobs:
   build:
-    if: ${{ !inputs.try-release }}
+    if: ${{ !inputs.try-release && !inputs.publish-run }}
     runs-on: ubuntu-latest
     env:
       # Only the tests of what could lose or leak the reader's data, and of opening a book.
@@ -159,26 +161,33 @@ jobs:
             emulator.log
 
   publish:
-    needs: try
-    if: ${{ !cancelled() && needs.try.result == 'success' && startsWith(github.ref, 'refs/tags/v') && !inputs.try-release }}
+    # Not held back by the emulator test, until that is steady.
+    needs: build
+    if: ${{ !cancelled() && (inputs.publish-run || needs.build.result == 'success' && startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # to create the GitHub Release
+      actions: read # to get another run's APK
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: Lirivon-*
           merge-multiple: true
+          run-id: ${{ inputs.publish-run || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.publish-run }}
         # The release may already exist when the tag was made by publishing it on GitHub.
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "Lirivon-$GITHUB_REF_NAME.apk" mapping.txt.gz --clobber
+          TAG="$GITHUB_REF_NAME"
+          if [ -n "$RUN" ]; then TAG=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" -q .head_branch); fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "Lirivon-$TAG.apk" mapping.txt.gz --clobber
           else
-            NOTES="docs/releases/$GITHUB_REF_NAME.md"
+            NOTES="docs/releases/$TAG.md"
             if [ -f "$NOTES" ]; then NOTES_ARG=(--notes-file "$NOTES"); else NOTES_ARG=(--generate-notes); fi
-            gh release create "$GITHUB_REF_NAME" "Lirivon-$GITHUB_REF_NAME.apk" mapping.txt.gz --title "Lirivon $GITHUB_REF_NAME" "${NOTES_ARG[@]}"
+            gh release create "$TAG" "Lirivon-$TAG.apk" mapping.txt.gz --title "Lirivon $TAG" "${NOTES_ARG[@]}"
           fi

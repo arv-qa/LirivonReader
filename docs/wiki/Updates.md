@@ -321,7 +321,6 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Speed, voice and a sleep timer.** Make the voice faster or slower, pick another one, and let it stop when you fall asleep.
 - **[Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word).** Select a word or a sentence, and Google explains or translates it without leaving the app.
 - **[Highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights).** One list of everything you highlighted in novels and books, with your notes. You can save it as a file.
-- **A test before each release.** Each new version is first opened and tried on an Android phone in the build.
 
 ---
 
