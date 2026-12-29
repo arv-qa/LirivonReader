@@ -1,0 +1,4 @@
+<resources>
+    <!-- Behind the screens, and all there is before the app draws: the screens' own background colour. -->
+    <color name="window">#FEF7FF</color>
+</resources>

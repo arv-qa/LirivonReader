@@ -1,17 +1,40 @@
 package com.arvqa.novelreader.books
 
+import android.app.Application
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+/** On a simulated Android, for its JSON. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class BookStyleTest {
     @Test
     fun theBooksOwnStylingLeavesItsSpacingAndAlignmentAlone() {
         val style = BookStyle(lineSpacing = 1.8f, align = BookAlign.Justified, textSize = 2f)
-        assertNull(style.preferences().lineHeight)
-        assertNull(style.preferences().textAlign)
-        assertEquals(2.0, style.preferences().fontSize!!, 0.001)
-        assertEquals(1.8, style.copy(ownStyle = false).preferences().lineHeight!!, 0.001)
+        assertNull(style.preferences(BookTheme.Light).lineHeight)
+        assertNull(style.preferences(BookTheme.Light).textAlign)
+        assertEquals(2.0, style.preferences(BookTheme.Light).fontSize!!, 0.001)
+        assertEquals(1.8, style.copy(ownStyle = false).preferences(BookTheme.Light).lineHeight!!, 0.001)
+    }
+
+    @Test
+    fun followsThePhoneUntilAThemeIsPicked() {
+        assertEquals(BookTheme.Light, BookStyle().colors(dark = false))
+        assertEquals(BookTheme.Dark, BookStyle().colors(dark = true))
+        BookTheme.entries.forEach { assertEquals(it, BookStyle(theme = it).colors(dark = true)) }
+    }
+
+    @Test
+    fun keepsThePickedTheme() {
+        (BookTheme.entries + null).forEach { assertEquals(it, BookStyle.from(BookStyle(theme = it).toJson()).theme) }
+        // Up to 8.6.0 Light was saved with any other change, so it may not have been picked.
+        assertNull(BookStyle.from(JSONObject().put("theme", "Light")).theme)
+        assertEquals(BookTheme.Sepia, BookStyle.from(JSONObject().put("theme", "Sepia")).theme)
     }
 
     @Test

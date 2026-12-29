@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -135,6 +136,7 @@ fun BookReaderScreen(
     val scope = rememberCoroutineScope()
     val openLink by rememberUpdatedState(onLink)
     val style = settings.bookStyle
+    val colors = style.colors(isSystemInDarkTheme())
     var showBars by remember { mutableStateOf(false) }
     var showContents by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
@@ -150,7 +152,7 @@ fun BookReaderScreen(
     }
     val pages = remember(book) {
         BookPages(
-            book, start, settings, scope, activity.window,
+            book, start, settings, colors, scope, activity.window,
             onLink = { openLink(it) },
             onMiddleTap = { showBars = !showBars },
             hideControls = { showBars.also { showBars = false } },
@@ -222,14 +224,14 @@ fun BookReaderScreen(
         val at = if (mark.color == null) placeFrom(mark.place) else null
         at != null && at.href.isEquivalent(place.href) && isOnPage(at.locations.progression ?: 0.0, place.locations.progression ?: 0.0, pages.pageCount)
     }
-    LaunchedEffect(pages, style) { pages.show(style) }
+    LaunchedEffect(pages, style, colors) { pages.show(style, colors) }
     Brightness(activity.window, style.brightness)
     KeepScreenOn(settings)
     VolumeKeys(pages, settings, pages::turn)
     BackHandler(onBack = onClose)
     BackHandler(enabled = showBars) { showBars = false }
 
-    Surface(modifier.fillMaxSize(), color = style.theme.paper) {
+    Surface(modifier.fillMaxSize(), color = colors.paper) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -271,7 +273,7 @@ fun BookReaderScreen(
         ) {
             AndroidView(factory = { FragmentContainerView(it).apply { id = R.id.book_pages } }, modifier = Modifier.fillMaxSize())
             pages.curler.curl?.let {
-                if (it.slide) PageSlideOverlay(it, Modifier.fillMaxSize()) else PageCurlOverlay(it, style.theme.paper, Modifier.fillMaxSize())
+                if (it.slide) PageSlideOverlay(it, Modifier.fillMaxSize()) else PageCurlOverlay(it, colors.paper, Modifier.fillMaxSize())
             }
             DisposableEffect(pages) {
                 // The state is not needed later: a restored book is dropped, see dropRestoredBookPages.
@@ -527,6 +529,7 @@ private class BookPages(
     private val book: Publication,
     start: Locator?,
     private val settings: Settings,
+    private var colors: BookTheme,
     private val scope: CoroutineScope,
     private val window: Window,
     private val onLink: (String) -> Unit,
@@ -538,7 +541,7 @@ private class BookPages(
 ) : EpubNavigatorFragment.Listener, EpubNavigatorFragment.PaginationListener, InputListener {
     val fragment = EpubNavigatorFactory(book).createFragmentFactory(
         initialLocator = start,
-        initialPreferences = settings.bookStyle.preferences(),
+        initialPreferences = settings.bookStyle.preferences(colors),
         listener = this,
         paginationListener = this,
         // The screen already keeps the page clear of the camera cutout.
@@ -602,14 +605,15 @@ private class BookPages(
     /** The text of the first paragraph on the page shown. */
     suspend fun visibleText(): String? = fragment.firstVisibleElementLocator()?.text?.highlight
 
-    /** Shows the book in [style], at the same place. */
-    fun show(style: BookStyle) {
+    /** Shows the book in [style] and [colors], at the same place. */
+    fun show(style: BookStyle, colors: BookTheme) {
         // The brightness is the window's, so a change to it leaves the page alone.
-        val changed = style.copy(brightness = null) != shown.copy(brightness = null)
+        val changed = style.copy(brightness = null) != shown.copy(brightness = null) || colors != this.colors
         shown = style
+        this.colors = colors
         if (!changed) return
         keepPlace()
-        fragment.submitPreferences(style.preferences())
+        fragment.submitPreferences(style.preferences(colors))
     }
 
     /** The page has a new [size], as after turning the phone. */

@@ -33,11 +33,11 @@
         android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.NovelReader">
-        <!-- Handles rotation itself, so turning the phone doesn't reload the open tabs.
+        <!-- Handles rotation and dark mode itself, so neither reloads the open tabs.
              There is only one, so a book opened from another app opens beside those tabs. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>
@@ -82,7 +82,7 @@
              It has its own task, left out of the recent apps, so the app's icon opens normal mode. -->
         <activity
             android:name=".incognito.IncognitoActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
@@ -91,7 +91,7 @@
             android:theme="@style/Theme.NovelReader.Incognito" />
         <activity
             android:name=".incognito.UnlockActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop"

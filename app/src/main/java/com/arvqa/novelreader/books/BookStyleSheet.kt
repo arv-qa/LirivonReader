@@ -44,7 +44,7 @@ fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean =
                 Level("Text size", "${percent(style.textSize)}%", style.textSize, BOOK_TEXT_SIZES, step = 0.1f) { change(style.copy(textSize = it)) }
                 Level("Margins", "${percent(style.margins)}%", style.margins, BOOK_MARGINS, step = 0.25f) { change(style.copy(margins = it)) }
             }
-            if (hasTheme) Choices("Theme", BookTheme.entries, style.theme, { change(style.copy(theme = it)) }) { it.name }
+            if (hasTheme) Options("Theme", listOf(null) + BookTheme.entries, style.theme, { change(style.copy(theme = it)) }) { it?.name ?: "Auto" }
             if (hasText) {
                 Choices("Font", BookFont.entries, style.font, { change(style.copy(font = it)) }) { it.label }
                 Toggle("Keep the book's own styling", style.ownStyle) { change(style.copy(ownStyle = it)) }

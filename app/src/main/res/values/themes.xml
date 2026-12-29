@@ -1,8 +1,10 @@
 <resources>
-    <!-- Light, like the Compose UI. A dark parent made WebView ask pages for their dark
-         style, and forceDarkAllowed stops the system darkening the light screens. -->
+    <!-- Always a light parent, though the screens follow the phone's dark mode: a dark parent makes
+         WebView ask pages for their dark style. The screens bring their own dark colours, so
+         forceDarkAllowed stops the system darkening them, and the web pages, a second time. -->
     <style name="Theme.NovelReader" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:forceDarkAllowed">false</item>
+        <item name="android:windowBackground">@color/window</item>
     </style>
     <!-- Only the colour before the app draws. The parent stays light, for the web pages. -->
     <style name="Theme.NovelReader.Incognito">
