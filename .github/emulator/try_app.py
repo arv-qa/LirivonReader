@@ -73,6 +73,8 @@ def tap(words, wait=30):
 
 def back():
     adb("shell", "input", "keyevent", "BACK")
+    # What it closes still takes the next tap or Back until it is gone, which is slow on an emulator.
+    time.sleep(3)
 
 
 def send(*extras):
@@ -132,7 +134,7 @@ def try_app(apk):
     # A book, from another app.
     make_book("try.epub")
     adb("push", "try.epub", "/sdcard/Download/try.epub")
-    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file", "--arg", "/storage/emulated/0/Download/try.epub")
     row = re.search(r"_id=(\d+)", adb("shell", "content query --uri content://media/external/file --projection _id --where \"_display_name='try.epub'\""))
     if not row:
         raise SystemExit("Android's media list doesn't have the book")
@@ -202,6 +204,5 @@ if __name__ == "__main__":
         picture("last")
         (SCREENS / "log.txt").write_text(adb("logcat", "-d", "-t", "3000", check=False))
         # Why Android closed the app, if it did, and what crashed.
-        ended = re.compile(r"(?i)" + re.escape(APP) + r".*\b(kill|died|dead|exit|gone|finish)|renderer process|page's process|lowmemorykiller|Fatal signal")
-        print("\n".join([line[:300] for line in adb("logcat", "-d", check=False).splitlines() if ended.search(line)][-60:]))
+        print(adb("shell", "dumpsys", "activity", "exit-info", APP, check=False)[-6000:])
         print(adb("logcat", "-b", "crash", "-d", check=False)[-8000:])
