@@ -58,6 +58,7 @@ import com.arvqa.novelreader.stats.StatsScreen
 import com.arvqa.novelreader.stats.TodayLine
 import com.arvqa.novelreader.storage.FolderAccess
 import com.arvqa.novelreader.storage.StorageScreen
+import com.arvqa.novelreader.update.UpdateJob
 import com.arvqa.novelreader.update.WhatsNewDialog
 
 /** The whole app. [IncognitoActivity] is the same with incognito mode's library. */
@@ -85,7 +86,10 @@ open class MainActivity : FragmentActivity() {
         // Here, not when the app's process starts, because only an app on screen may start a download.
         app.downloads.resumeOnOpen()
         // Not when Android brings a closed app back as it was, or when it opens for a book or a novel.
-        if (savedInstanceState == null && !app.incognito) welcome = !openFrom(intent)
+        if (savedInstanceState == null && !app.incognito) {
+            welcome = !openFrom(intent)
+            UpdateJob.checkInBackground(app)
+        }
         setContent {
             // Full screen hides the phone's bars; a swipe from the edge shows them for a moment.
             LaunchedEffect(app.settings.fullScreen) {
