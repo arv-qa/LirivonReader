@@ -13,7 +13,7 @@ The app runs on 64-bit ARM only, so it doesn't start on x86_64 emulators.
 ./gradlew assembleRelease lint testDebugUnitTest
 ```
 
-This builds the APK, signed with the debug key, and runs the checks. The build downloads EasyList and EasyPrivacy into the APK. The **Build** workflow on GitHub does the same when run by hand. `cargo test` in `adblock/rust` runs the filter library's own tests.
+This builds the APK, signed with the debug key, and runs the checks. The build downloads EasyList and EasyPrivacy into the APK. The **Build** workflow on GitHub does the same when run by hand, but runs only the tests of what could lose or leak a reader's data and of opening books. `cargo test` in `adblock/rust` runs the filter library's own tests.
 
 ## Release a version
 
