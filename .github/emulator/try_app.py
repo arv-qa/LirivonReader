@@ -88,7 +88,7 @@ def make_book(path):
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">try</dc:identifier><dc:title>The Lyre</dc:title><dc:language>en</dc:language></metadata>
 <manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest>
 <spine><itemref idref="a"/><itemref idref="b"/></spine></package>""")
-        book.writestr("a.xhtml", chapter.format("Morning", "The lake was still."))
+        book.writestr("a.xhtml", chapter.format("Morning", "The lake was still.</p><p>A heron stood where the reeds end, and the first light lay on the water like a sheet of paper nobody had written on yet.</p><p>Mira put down the oars and listened."))
         book.writestr("b.xhtml", chapter.format("Evening", "The wind had come."))
 
 
@@ -143,9 +143,10 @@ def try_app(apk):
     tap("Go to incognito mode")
     # It unlocks by itself on a phone without a screen lock.
     tap("Menu", wait=90)
-    see("Leave incognito mode")
-    picture("5-incognito")
     tap("Leave incognito mode")
+    # The menu is still open there.
+    see("Go to incognito mode")
+    back()
 
     # What can be done with a book's text.
     tap("The Lyre")
@@ -153,25 +154,26 @@ def try_app(apk):
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
     tap("Yellow")
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
-    picture("6-selected")
+    picture("5-selected")
     # The rest of the menu.
     tap("More options")
     tap("Define")
     see("Define with Google")
     time.sleep(10)
-    picture("7-look-up")
+    picture("6-look-up")
     back()
     width, height = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
     adb("shell", "input", "tap", str(width // 2), str(height // 2))
     tap("Read aloud")
-    picture("8-aloud")
+    see("Read aloud · ")
+    picture("7-aloud")
     see("The wind had come.", wait=60)
     back()
     back()
     tap("Menu")
     tap("Highlights")
     see("The Lyre")
-    picture("9-highlights")
+    picture("8-highlights")
     tap("Morning")
     see("The lake was still.")
     print("Everything opened")
