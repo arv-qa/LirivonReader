@@ -150,7 +150,10 @@ def try_app(apk):
 
     # What can be done with a book's text.
     tap("The Lyre")
-    x, y = see("The lake was still.")
+    width, height = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
+    _, y = see("The lake was still.")
+    # Its second word, as the paragraph is as wide as the page.
+    x = width // 5
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
     tap("Yellow")
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
@@ -162,7 +165,6 @@ def try_app(apk):
     time.sleep(10)
     picture("6-look-up")
     back()
-    width, height = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
     adb("shell", "input", "tap", str(width // 2), str(height // 2))
     tap("Read aloud")
     see("Read aloud · ")
