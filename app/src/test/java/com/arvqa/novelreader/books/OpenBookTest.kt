@@ -9,6 +9,9 @@ import androidx.fragment.app.FragmentActivity
 import androidx.room.Room
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.ReadItem
+import com.arvqa.novelreader.stats.ReadingKind
+import com.arvqa.novelreader.stats.ReadingStats
 import com.arvqa.novelreader.storage.AppFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -45,7 +48,7 @@ class OpenBookTest {
         val book = (result as OpenResult.Opened).book
         val settings = Settings(app)
         val activity = activity(app)
-        activity.setContent { BookReaderScreen(1, book, null, library(app, settings), settings, onLink = {}, onClose = {}) }
+        activity.setContent { BookReaderScreen(1, ReadItem(ReadingKind.Book, "abc", "A book"), book, null, library(app, settings), settings, onLink = {}, onClose = {}) }
         settle()
         assertNotNull(activity.supportFragmentManager.fragments.single().view)
 
@@ -66,7 +69,7 @@ class OpenBookTest {
 
         val settings = Settings(app)
         val activity = activity(app)
-        activity.setContent { PagesReaderScreen(1, "A comic", book, pagePlace(1, 2), library(app, settings), settings, onClose = {}, direction = ComicDirection.RightToLeft) }
+        activity.setContent { PagesReaderScreen(1, ReadItem(ReadingKind.Comic, "abc", "A comic"), book, pagePlace(1, 2), library(app, settings), settings, onClose = {}, direction = ComicDirection.RightToLeft) }
         settle()
         activity.setContent {}
         settle()
@@ -135,7 +138,7 @@ class OpenBookTest {
 
     private fun library(app: Application, settings: Settings): BookLibrary {
         val database = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java).build()
-        return BookLibrary(app, database.books(), database.bookShelf(), settings, AppFolder(app))
+        return BookLibrary(app, database.books(), database.bookShelf(), settings, AppFolder(app), ReadingStats(database.stats(), settings))
     }
 
     private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))

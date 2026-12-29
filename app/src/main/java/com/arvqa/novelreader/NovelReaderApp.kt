@@ -22,6 +22,7 @@ import com.arvqa.novelreader.incognito.otherDatabase
 import com.arvqa.novelreader.novels.Shelf
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.ReadingStats
 import com.arvqa.novelreader.storage.AppFolder
 import com.arvqa.novelreader.update.UpdateJob
 import java.io.File
@@ -50,7 +51,9 @@ class NovelReaderApp : Application() {
 
     val shelf by lazy { Shelf(database.offline(), downloads.load) { work -> database.runInTransaction(work) } }
 
-    val books by lazy { BookLibrary(this, database.books(), database.bookShelf(), settings, folder, ::usedInOtherMode) }
+    val stats by lazy { ReadingStats(database.stats(), settings) }
+
+    val books by lazy { BookLibrary(this, database.books(), database.bookShelf(), settings, folder, stats, ::usedInOtherMode) }
 
     /** The context from before incognito mode's storage took its place. */
     private lateinit var plain: Context

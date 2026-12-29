@@ -32,6 +32,7 @@ import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.BookCategoryLink
 import com.arvqa.novelreader.library.ReadingStatus
+import com.arvqa.novelreader.stats.readItem
 
 /** The [books] with [status] that are in the category with id [category]. Null means any. */
 internal fun chosen(books: List<Book>, links: List<BookCategoryLink>, status: ReadingStatus?, category: Long?): List<Book> {
@@ -73,7 +74,10 @@ fun OrganiseDialog(books: List<Book>, noun: String, categories: List<BookCategor
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 // None is ticked while the books differ.
                 val status = books.map { ReadingStatus.from(it.status) }.distinct().singleOrNull()
-                Options<ReadingStatus?>("Status", ReadingStatus.entries, status, { picked -> library.edit { books.forEach { dao.setStatus(it.id, picked!!.name) } } }) { it!!.label }
+                Options<ReadingStatus?>("Status", ReadingStatus.entries, status, { picked ->
+                    library.edit { books.forEach { dao.setStatus(it.id, picked!!.name) } }
+                    if (picked == ReadingStatus.Completed) books.forEach { library.stats.finish(it.readItem(), it.fingerprint, whole = true) }
+                }) { it!!.label }
                 Text("Categories", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
                 categories.forEach { category ->
                     val state = inCategory(books, links, category.id)

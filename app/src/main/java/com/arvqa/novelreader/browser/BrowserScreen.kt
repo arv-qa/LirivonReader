@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,9 +84,17 @@ import com.arvqa.novelreader.reader.SCROLLED_SCRIPT
 import com.arvqa.novelreader.reader.TEXT_AT_TOP_SCRIPT
 import com.arvqa.novelreader.reader.blockAt
 import com.arvqa.novelreader.reader.pickScript
+import com.arvqa.novelreader.reader.reachedTextScript
 import com.arvqa.novelreader.reader.scrollToTextScript
 import com.arvqa.novelreader.reader.textOf
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.ChapterText
+import com.arvqa.novelreader.stats.ReadingNow
+import com.arvqa.novelreader.stats.readItem
+import com.arvqa.novelreader.stats.readPart
+import com.arvqa.novelreader.stats.ReadingStats
+import com.arvqa.novelreader.stats.rememberPace
+import com.arvqa.novelreader.stats.timeFor
 import java.io.File
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -117,6 +127,7 @@ fun BrowserScreen(
     settings: Settings,
     downloads: Downloads,
     shelf: Shelf,
+    stats: ReadingStats,
     shown: Boolean,
     onBooks: () -> Unit,
     link: String?,
@@ -126,6 +137,7 @@ fun BrowserScreen(
     resume: ShelfItem?,
     onResumed: () -> Unit,
     onAddBook: (url: String) -> Unit,
+    onStats: () -> Unit,
     onStorage: () -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
@@ -172,6 +184,7 @@ fun BrowserScreen(
     // The novel of the page itself, which may be another one than the novel being read.
     val pageNovel = selectedTab.other.let { other -> if (other == null) novel else novels.find { it.novel.id == other.shelfId } }
     val pageKey = normalizeUrl(pageUrl)
+    val isShown by rememberUpdatedState(shown)
     val bookmarked by remember(pageKey) { database.bookmarks().isSaved(pageKey) }.collectAsState(false)
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -340,6 +353,23 @@ fun BrowserScreen(
         if (tab.url != url) return
         tab.percent = percent
         withContext(Dispatchers.IO) { shelf.savePlace(url, tab.title, tab.mode, text?.ifEmpty { null }, percent) }
+    }
+
+    /** Tells the reading stats how far down its chapter [tab]'s page is, once its text is known. */
+    suspend fun follow(tab: Tab) {
+        val view = tab.webView ?: return
+        val text = tab.text ?: return
+        val item = tab.listed?.novel?.readItem() ?: return
+        val url = tab.url
+        val ended = text.end?.let { view.run(reachedTextScript(it)) } == true
+        val top = view.run(TEXT_AT_TOP_SCRIPT) as? String ?: return
+        // Only the selected tab's page is read, and not while something covers it.
+        if (tab.url != url || tab !== tabs.selected || chapter != null || onShelf || !isShown) return
+        // Comments under the chapter, or a title above it, hold no paragraph of it.
+        val first = if (top.isEmpty()) 0 else text.blockAt(top)
+        if (first != null) tab.left = text.left(first) else if (ended) tab.left = null
+        if (first != null || ended) stats.read(text.read(first ?: text.last, if (ended) text.last else first!! - 1, SystemClock.elapsedRealtime()))
+        if (ended) stats.finish(item, normalizeUrl(url))
     }
 
     /** Scrolls [tab]'s page, once loaded, to where the reader stopped in it, unless they have scrolled it already. */
@@ -662,6 +692,8 @@ fun BrowserScreen(
                     tab.beforeList = null
                     tab.afterList = null
                     tab.linksFound = false
+                    tab.text = null
+                    tab.left = null
                 }
                 scope.launch {
                     locate(tab, url)
@@ -726,6 +758,7 @@ fun BrowserScreen(
                 tab.saving = scope.launch {
                     delay(SAVE_DELAY_MS) // save once scrolling settles
                     savePlace(tab)
+                    follow(tab)
                 }
             }
             setDownloadListener { url, _, disposition, type, _ ->
@@ -777,6 +810,33 @@ fun BrowserScreen(
     DisposableEffect(Unit) {
         onDispose { tabs.all.forEach { tab -> tab.webView?.let(::destroyWebView) } }
     }
+
+    // Reading stats: a chapter of a shelved novel counts as read while its page shows.
+    val pageItem = selectedTab.listed?.novel?.readItem()
+        ?.takeIf { shown && !onShelf && novelPage == null && download == null && chapter == null && !showTabs && selectedTab.pageError == null }
+    ReadingNow(stats, pageItem)
+    LaunchedEffect(selectedTab, pageKey, pageItem) {
+        if (pageItem == null) return@LaunchedEffect
+        val tab = selectedTab
+        var tries = 0
+        while (tab.text == null && tries < TEXT_TRIES) {
+            delay(INSPECT_DELAY_MS)
+            // The place in the page is known once it has loaded.
+            if (tab.resume) continue
+            tries++
+            val html = tab.webView?.run(HTML_SCRIPT) as? String ?: continue
+            val url = tab.url
+            tab.text = withContext(Dispatchers.Default) {
+                when (val read = ChapterExtractor.extract(html, url, settings.readerSelectorFor(url))) {
+                    is ExtractionResult.Success -> read.chapter
+                    is ExtractionResult.LowConfidence -> read.chapter
+                    is ExtractionResult.Failed -> null
+                }?.let { ChapterText(it.blocks.map(::textOf)) }
+            }
+        }
+        follow(tab)
+    }
+    val pagePace = rememberPace(stats, pageItem)
 
     BackHandler(enabled = !onShelf) {
         val tab = tabs.selected
@@ -893,7 +953,7 @@ fun BrowserScreen(
                         listed.number > 0 -> "Chapter ${listed.number} of $total"
                         else -> "Your current chapter"
                     },
-                    line = if (listed != null) "${(selectedTab.percent * 100).toInt()}%" else listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", "),
+                    line = if (listed != null) listOfNotNull("${(selectedTab.percent * 100).toInt()}%", pagePace?.let { pace -> selectedTab.left?.let { "about ${timeFor(it, pace)} left" } }).joinToString(" · ") else listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", "),
                     percent = if (listed != null) selectedTab.percent else null,
                     onPrevious = { step(forward = false) }.takeIf { listed != null && (listed.number > 1 && !novel.followed || selectedTab.beforeList != null) },
                     onNext = { step(forward = true) }.takeIf { listed != null && (listed.number in 1 until novel.total && !novel.followed || selectedTab.afterList != null) },
@@ -927,6 +987,7 @@ fun BrowserScreen(
                     onRemoveOffline = { urls -> scope.launch(Dispatchers.IO) { offline.remove(urls) } },
                     onTabs = { showTabs = true },
                     onBooks = onBooks,
+                    onStats = onStats,
                     onStorage = onStorage,
                     onAbout = onAbout,
                 ),
@@ -989,8 +1050,12 @@ fun BrowserScreen(
                 value = withContext(Dispatchers.IO) { dao.chapter(normalizeUrl(current.url))?.novelId }
             }
             val chapterNovel = novels.find { it.novel.id == listedIn } ?: pageNovel.takeIf { overPage }
+            val item = chapterNovel?.novel?.readItem() ?: current.readItem()
+            ReadingNow(stats, item.takeIf { shown && !showTabs })
             ReaderScreen(
                 chapter = current,
+                item = item,
+                stats = stats,
                 loading = loadingChapter,
                 settings = settings,
                 startParagraph = startParagraph,
@@ -1139,6 +1204,9 @@ private const val MAX_LIVE_TABS = 3
 private const val LOAD_RETRIES = 8
 private const val RETRY_DELAY_MS = 500L
 private const val SAVE_DELAY_MS = 500L
+
+/** How often a page is read for the reading stats until its chapter is found. */
+private const val TEXT_TRIES = 6
 
 /** How long after a page opens it is looked at again, for sites that draw their pages with script. */
 private const val INSPECT_DELAY_MS = 2_500L

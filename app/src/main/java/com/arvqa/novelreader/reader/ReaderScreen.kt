@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.reader
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,6 +86,12 @@ import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.ChapterText
+import com.arvqa.novelreader.stats.ReadItem
+import com.arvqa.novelreader.stats.readPart
+import com.arvqa.novelreader.stats.ReadingStats
+import com.arvqa.novelreader.stats.rememberPace
+import com.arvqa.novelreader.stats.timeFor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -98,11 +105,13 @@ import kotlinx.coroutines.launch
  * text of the paragraph at the top, so the web page can scroll to it. [onReport] reports
  * text that came out wrong, [downloadButton] is the download arrow at the top, [onPickText] lets the reader show where the chapter text is
  * on the page, and [onForgetPick] forgets that place for the site; each is null when it
- * can't be used.
+ * can't be used. What is read counts for [item] in the [stats].
  */
 @Composable
 fun ReaderScreen(
     chapter: Chapter,
+    item: ReadItem,
+    stats: ReadingStats,
     loading: Boolean,
     settings: Settings,
     startParagraph: Int,
@@ -171,6 +180,22 @@ fun ReaderScreen(
     val placed = remember(texts, highlights) {
         highlights.mapNotNull { h -> locateHighlight(h.block, h.start, h.end, h.text, texts)?.let { h to it } }
     }
+
+    // Reading stats: how much of the chapter was read, and how long the rest takes.
+    val chapterText = remember(chapter) { ChapterText(texts) }
+    val reading by rememberUpdatedState(item)
+    LaunchedEffect(chapterText, listState) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }.collectLatest { last ->
+            if (last == null) return@collectLatest
+            delay(500)
+            val end = last - titleItems
+            stats.read(chapterText.read(listState.firstVisibleItemIndex - titleItems, end, SystemClock.elapsedRealtime()))
+            if (end >= texts.lastIndex) stats.finish(reading, chapter.readPart)
+        }
+    }
+    val pace = rememberPace(stats, item)
+    val left by remember(chapterText, listState, titleItems) { derivedStateOf { chapterText.left(listState.firstVisibleItemIndex - titleItems) } }
+
     var selection by remember(chapter.url) { mutableStateOf<Pair<Int, TextRange>?>(null) }
     val selecting by rememberUpdatedState(selection != null)
     /** The saved highlights the selection touches. */
@@ -318,8 +343,8 @@ fun ReaderScreen(
                     IconButton(onClick = {
                         when {
                             speaking -> ReadAloud.pause(context)
-                            readingThis -> ReadAloud.play(context, chapter, ReadAloud.paragraph, saveProgress = true)
-                            else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, saveProgress = true)
+                            readingThis -> ReadAloud.play(context, chapter, ReadAloud.paragraph, saveProgress = true, item)
+                            else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, saveProgress = true, item)
                         }
                     }) {
                         Icon(
@@ -490,7 +515,7 @@ DropdownMenuItem(
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(chapter.chapterTitle.orEmpty(), fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text("${(progress * 100).toInt()}%", fontSize = 14.sp)
+                    Text(listOfNotNull(pace?.let { "About ${timeFor(left, it)} left" }, "${(progress * 100).toInt()}%").joinToString(" · "), fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ChapterButton(chapter.prevUrl, loading, onOpen, theme.muted, theme.ink, Modifier.weight(1f)) {

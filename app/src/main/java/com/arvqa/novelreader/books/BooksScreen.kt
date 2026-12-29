@@ -89,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.about.AppMenu
+import com.arvqa.novelreader.about.StatsItem
 import com.arvqa.novelreader.about.StorageItem
 import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
@@ -102,6 +103,9 @@ import com.arvqa.novelreader.library.matches
 import com.arvqa.novelreader.library.searchWords
 import com.arvqa.novelreader.library.toggled
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.ReadItem
+import com.arvqa.novelreader.stats.ReadingNow
+import com.arvqa.novelreader.stats.readItem
 import java.io.File
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -116,10 +120,10 @@ import org.readium.r2.shared.publication.Publication
 /**
  * The Books section: the books in the [library], and the book being read over it.
  * [onWebNovels] opens the Web Novels section, [onLink] opens a link from a book as a
- * web page, [onStorage] opens Storage and backups, and [onAbout] About and updates.
+ * web page, [onStats] opens Reading stats, [onStorage] Storage and backups, and [onAbout] About and updates.
  */
 @Composable
-fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier) {
+fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStats: () -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier) {
     // Kept when Android closes the app, so the book is open again on return.
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Where to open it, for a bookmark or a day in the history, instead of where the reader stopped.
@@ -140,6 +144,7 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
         },
         onWebNovels = onWebNovels,
         onLink = onLink,
+        onStats = onStats,
         onStorage = onStorage,
         onAbout = onAbout,
         modifier = modifier,
@@ -149,11 +154,11 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
 
 /** An opened book and where to start in it. */
 private sealed interface Reading {
-    class Text(val title: String, val book: Publication, val start: Locator?) : Reading
+    class Text(val item: ReadItem, val book: Publication, val start: Locator?) : Reading
 
-    class Pages(val title: String, val book: PageBook, val start: Locator?) : Reading
+    class Pages(val item: ReadItem, val book: PageBook, val start: Locator?) : Reading
 
-    class Chapters(val title: String, val comic: ComicFolder, val start: Locator?) : Reading
+    class Chapters(val item: ReadItem, val comic: ComicFolder, val start: Locator?) : Reading
 }
 
 /** Opens the book [id] over the library, at [place] or where the reader stopped, and shows its pages, or says why it can't. */
@@ -201,18 +206,18 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
         SessionLog.log("Book: ${(opened as? OpenResult.Failed)?.reason ?: "opened"} in ${System.currentTimeMillis() - start} ms")
         when (val result = opened) {
             is OpenResult.Opened -> reading = Reading.Text(
-                book.title,
+                book.readItem(),
                 result.book,
                 // The file may have changed since, and lost the chapter.
                 (place ?: book.place)?.let(::placeFrom)?.takeIf { result.book.linkWithHref(it.href) != null },
             )
             is OpenResult.Pages -> {
                 if (result.book is ComicBook) direction = ComicDirection.from(book.direction)
-                reading = Reading.Pages(book.title, result.book, (place ?: book.place)?.let(::placeFrom))
+                reading = Reading.Pages(book.readItem(), result.book, (place ?: book.place)?.let(::placeFrom))
             }
             is OpenResult.Chapters -> {
                 direction = ComicDirection.from(book.direction)
-                reading = Reading.Chapters(book.title, result.comic, (place ?: book.place)?.let(::placeFrom))
+                reading = Reading.Chapters(book.readItem(), result.comic, (place ?: book.place)?.let(::placeFrom))
             }
             is OpenResult.NeedsPassword -> Unit
             is OpenResult.Failed -> failure = result.reason
@@ -220,11 +225,18 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
     }
 
     val current = reading
+    val item = when (current) {
+        null -> null
+        is Reading.Text -> current.item
+        is Reading.Pages -> current.item
+        is Reading.Chapters -> current.item
+    }
+    ReadingNow(library.stats, item)
     if (current is Reading.Pages) {
         DisposableEffect(current) {
             onDispose { current.book.close() }
         }
-        PagesReaderScreen(id, current.title, current.book, current.start, library, settings, onClose = onClose, modifier = modifier, direction = direction, onDirection = ::changeDirection)
+        PagesReaderScreen(id, current.item, current.book, current.start, library, settings, onClose = onClose, modifier = modifier, direction = direction, onDirection = ::changeDirection)
         return
     }
     if (current is Reading.Chapters) {
@@ -236,11 +248,10 @@ private fun OpenBook(id: Long, place: String?, library: BookLibrary, settings: S
             onDispose { current.book.close() }
         }
         BookReaderScreen(
-            id, current.book, current.start, library, settings,
+            id, current.item, current.book, current.start, library, settings,
             onLink = onLink,
             onClose = onClose,
             modifier = modifier,
-            title = current.title,
         )
         return
     }
@@ -309,7 +320,7 @@ private fun ChaptersScreen(
     val part = OpenChapter(chapters[index], chapters, open = { start = it })
     // Another chapter is another book to the screen.
     key(pages) {
-        PagesReaderScreen(id, reading.title, pages, start, library, settings, onClose, modifier, direction, onDirection, part)
+        PagesReaderScreen(id, reading.item, pages, start, library, settings, onClose, modifier, direction, onDirection, part)
     }
 }
 
@@ -365,7 +376,7 @@ private enum class Section(val icon: Int) {
 }
 
 @Composable
-private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier) {
+private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStats: () -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier) {
     var section by rememberSaveable { mutableStateOf(Section.Library) }
     // Null until the library has loaded, so it doesn't look empty for a moment.
     val all by remember { library.dao.all() }.collectAsState(null)
@@ -436,6 +447,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                                     },
                                 )
                             }
+                            StatsItem(close, onStats)
                             StorageItem(close, onStorage)
                         }
                     }

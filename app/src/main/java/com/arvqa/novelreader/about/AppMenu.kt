@@ -56,6 +56,18 @@ fun AppMenu(onAbout: () -> Unit, more: @Composable (close: () -> Unit) -> Unit =
     }
 }
 
+/** The line of both sections' menus that opens Reading stats. */
+@Composable
+fun StatsItem(close: () -> Unit, onStats: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text("Reading stats") },
+        onClick = {
+            close()
+            onStats()
+        },
+    )
+}
+
 /** The line of both sections' menus that opens Storage and backups. */
 @Composable
 fun StorageItem(close: () -> Unit, onStorage: () -> Unit) {
@@ -68,11 +80,12 @@ fun StorageItem(close: () -> Unit, onStorage: () -> Unit) {
     )
 }
 
-/** [AppMenu] with Storage and backups and Full screen, after what [first] adds. */
+/** [AppMenu] with Reading stats, Storage and backups and Full screen, after what [first] adds. */
 @Composable
-fun ShelfMenu(settings: Settings, onStorage: () -> Unit, onAbout: () -> Unit, first: @Composable (close: () -> Unit) -> Unit) {
+fun ShelfMenu(settings: Settings, onStats: () -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, first: @Composable (close: () -> Unit) -> Unit) {
     AppMenu(onAbout) { close ->
         first(close)
+        StatsItem(close, onStats)
         StorageItem(close, onStorage)
         DropdownMenuItem(
             text = { Text(if (settings.fullScreen) "Exit full screen" else "Full screen") },

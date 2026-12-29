@@ -54,6 +54,8 @@ import com.arvqa.novelreader.incognito.PrivateTyping
 import com.arvqa.novelreader.novels.ShelfItem
 import com.arvqa.novelreader.novels.pageAddress
 import com.arvqa.novelreader.reader.ReadAloud
+import com.arvqa.novelreader.stats.StatsScreen
+import com.arvqa.novelreader.stats.TodayLine
 import com.arvqa.novelreader.storage.FolderAccess
 import com.arvqa.novelreader.storage.StorageScreen
 import com.arvqa.novelreader.update.WhatsNewDialog
@@ -92,6 +94,7 @@ open class MainActivity : FragmentActivity() {
                 if (app.settings.fullScreen) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
             }
             AppTheme(Mode(app.incognito, ::switchMode)) {
+                var stats by rememberSaveable { mutableStateOf(false) }
                 // Under all others: Back from incognito mode goes to normal mode, not out of the app.
                 if (app.incognito) BackHandler { switchMode() }
                 // The camera cutout counts too, so the page stays clear of it when the status bar is hidden.
@@ -101,7 +104,7 @@ open class MainActivity : FragmentActivity() {
                     var about by rememberSaveable { mutableStateOf(false) }
                     // Web Novels stays underneath Books, so its tabs are as they were on return.
                     BrowserScreen(
-                        app.filterEngine, app::loadFilters, app.database, app.settings, app.downloads, app.shelf,
+                        app.filterEngine, app::loadFilters, app.database, app.settings, app.downloads, app.shelf, app.stats,
                         shown = !app.settings.inBooks,
                         onBooks = { app.settings.inBooks = true },
                         link = link,
@@ -115,6 +118,7 @@ open class MainActivity : FragmentActivity() {
                             // The address behind a Download button often works only for a while.
                             app.books.addLink(it, keep = true)
                         },
+                        onStats = { stats = true },
                         onStorage = { storage = true },
                         onAbout = { about = true },
                         modifier = Modifier.padding(padding),
@@ -128,10 +132,15 @@ open class MainActivity : FragmentActivity() {
                                 link = it
                                 app.settings.inBooks = false
                             },
+                            onStats = { stats = true },
                             onStorage = { storage = true },
                             onAbout = { about = true },
                             modifier = Modifier.padding(padding),
                         )
+                    }
+                    if (stats) {
+                        BackHandler { stats = false }
+                        StatsScreen(app.stats, app.settings, app.books, onBack = { stats = false }, modifier = Modifier.padding(padding))
                     }
                     if (storage) {
                         BackHandler { storage = false }
@@ -153,6 +162,10 @@ open class MainActivity : FragmentActivity() {
                         onBooks = { open(true) },
                         onLeave = { moveTaskToBack(true) },
                     ) {
+                        TodayLine(app.stats, app.settings) {
+                            stats = true
+                            welcome = false
+                        }
                         ContinueReading(
                             app.database,
                             app.books,
@@ -179,7 +192,20 @@ open class MainActivity : FragmentActivity() {
     /** Incognito mode closes once normal mode is on screen, so Back and the recent apps can't return to it. */
     override fun onResume() {
         super.onResume()
-        if (!(application as NovelReaderApp).incognito) IncognitoActivity.close(this)
+        val app = application as NovelReaderApp
+        app.stats.onScreen = true
+        if (!app.incognito) IncognitoActivity.close(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        (application as NovelReaderApp).stats.onScreen = false
+    }
+
+    /** Every touch and key press comes by here, so the reading stats know the reader is there. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        (application as NovelReaderApp).stats.touched()
     }
 
     /** Leaving the app saves a backup, so a recent one is there when it is needed. The backups' folder is open to other apps, so not in incognito mode. */

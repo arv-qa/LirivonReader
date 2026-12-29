@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.webkit.ScriptHandler
 import com.arvqa.novelreader.novels.Listed
+import com.arvqa.novelreader.stats.ChapterText
 import kotlinx.coroutines.Job
 
 /**
@@ -43,6 +44,10 @@ class Tab(url: String = "", val plain: Boolean = false) {
     /** The chapter the tab shows, when a shelved novel lists its page, and how far down it is. */
     var listed by mutableStateOf<Listed?>(null)
     var percent by mutableFloatStateOf(0f)
+
+    /** The chapter's text, read from the page for the reading stats, and how much of it is left in characters. */
+    var text: ChapterText? = null
+    var left by mutableStateOf<Int?>(null)
 
     /** Where Previous and Next lead, when the novel's list alone doesn't say. */
     var beforeList by mutableStateOf<String?>(null)
