@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.7.0. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.0.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -12,6 +12,7 @@ Each version installs over the one before and keeps your data. The downloads are
 | [Version 6](#version-6) | Books, the welcome screen and automatic backups |
 | [Version 7](#version-7) | The Web Novels shelf, more book formats, and Comics |
 | [Version 8](#version-8) | The name Lirivon, incognito mode, chapter lists that follow your reading, reading stats, covers for web novels, and dark mode |
+| [Version 9](#version-9) | Themes, one Settings screen, Refresh all, and what each web novel is about |
 
 > Up to version 7.6.0 the app was called NovelReader. Some things named below, such as the address bar and incognito tabs, were removed or replaced in a later version. [All features](https://github.com/arv-qa/LirivonReader/wiki/All-Features) lists what the app has now.
 
@@ -278,7 +279,7 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Today's reading** is on the welcome screen.
 - **It stays with you.** The numbers are only on your phone and in your backups, and you can turn them off.
 
-### [8.7.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.7.0) · 29 December 2026 · latest
+### [8.7.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.7.0) · 29 December 2026
 
 **Covers on your shelf, and an app that turns dark with your phone.**
 
@@ -287,6 +288,19 @@ Each version installs over the one before and keeps your data. The downloads are
 - **[Dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode).** The app turns dark when your phone does. Websites keep their own colours.
 - **Auto theme.** Pages in Reader Mode and in books can follow your phone too.
 - **Quicker news.** The app also looks for a new version each time you open it.
+
+## Version 9
+
+### [9.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.0.0) · 29 December 2026 · latest
+
+**Make the app look the way you like, and refresh all your web novels at once.**
+
+- **[Themes](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#themes).** Pick one of five light and five dark themes, or your wallpaper's colours on Android 12 and newer. The app can follow your phone, or stay light or dark.
+- **[Settings](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance).** Appearance, reading stats, backups, feedback and updates are now on one screen, in the ⋮ menu.
+- **Dates and times** can be written the way you are used to.
+- **[Refresh all](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#refresh-all).** One tap gets the newest cover, status and description of every web novel, and marks the ones with a new chapter.
+- **What a novel is about.** Its page shows the description from its site. Tap More to read all of it.
+- **Shorter menus.** Select is gone from the ⋮ menus. Press and hold a novel, book or comic instead.
 
 ---
 

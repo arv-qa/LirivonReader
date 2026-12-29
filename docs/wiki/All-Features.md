@@ -6,7 +6,8 @@ Everything Lirivon does, on one page.
 - Add a novel from any chapter, by Chrome's Share menu, by its address, or while reading another
 - Chapter lists made of the chapters you open and download, with five ways to sort them
 - [Covers, and whether a novel is finished](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#covers-and-the-novels-status), taken from its site
-- A check for new chapters
+- What a novel is about, from its site, on its page
+- A check for new chapters, and [Refresh all](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#refresh-all) for the whole shelf
 - Your place kept in every mode, to the paragraph
 - Statuses: Reading, Completed, On Hold, Dropped, Plan to Read
 - Seasonal and festive banners
@@ -80,7 +81,10 @@ Everything Lirivon does, on one page.
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/refresh.png" width="20" height="20" align="top" alt="Refresh"> The app
 
-- [Dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) that follows your phone
+- [Ten themes](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#themes), five light and five dark, and your wallpaper's colours
+- Always light, always dark, or as your phone is
+- [Date and time formats](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#date-and-time)
+- One Settings screen for all of the app
 - [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app, and release notes after an update
 - Feedback and Reader reports by a GitHub form
 - The novel, book and comic you read last on the [welcome screen](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#the-welcome-screen)

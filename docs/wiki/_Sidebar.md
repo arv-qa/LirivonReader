@@ -17,6 +17,7 @@
 - [Comics](https://github.com/arv-qa/LirivonReader/wiki/Comics)
 
 **The app**
+- [Settings and appearance](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance)
 - [Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats)
 - [Incognito mode](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode)
 - [Backups and storage](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage)

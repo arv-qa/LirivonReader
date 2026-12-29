@@ -39,7 +39,7 @@ The largest file it takes is 500 MB.
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> | Searches by title or author. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> | Switches between a grid of covers and a list, sorts by last read, title, author or date added, and filters by status or category. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/add.png" width="20" height="20" align="top" alt="Plus button"> | Adds books. |
-| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, [reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats), [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), send feedback, and About and updates. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | [Settings](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance): appearance, [reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats), [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), feedback, and About and updates. |
 
 - **Categories:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button">, then **Edit categories**, to make your own. A book can be in several.
 - **Status:** Reading, Completed, On Hold, Dropped or Plan to Read.
@@ -67,7 +67,7 @@ Tap **Aa**. Your choices apply to all your books.
 | Setting | Choices |
 | --- | --- |
 | Text size and margins | Sliders |
-| Theme | Auto, Light, Sepia, Dark or Black. Auto is Light, or Dark when your phone is in [dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) |
+| Theme | Auto, Light, Sepia, Dark or Black. Auto is Light, or Dark when the app is in [dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) |
 | Font | Original, Serif, Sans or Mono |
 | Keep the book's own styling | Turn it off to set the line spacing and alignment |
 | Brightness | The phone's, or your own |

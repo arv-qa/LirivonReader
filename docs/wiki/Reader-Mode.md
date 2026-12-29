@@ -13,7 +13,7 @@ Tap **Aa** at the top.
 | Text size | 14 to 28, starting at 18 |
 | Line spacing | Compact, Normal or Relaxed |
 | Font | Serif, Sans serif or Monospace |
-| Theme | Auto, Sepia, Dark or Black. Auto is Sepia, or Dark when your phone is in [dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) |
+| Theme | Auto, Sepia, Dark or Black. Auto is Sepia, or Dark when the app is in [dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) |
 | Tap the sides or press a volume key to turn the page | On or off |
 | Go on to the next chapter at the end | On or off |
 | Keep the screen on while reading | On or off |

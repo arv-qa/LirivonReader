@@ -53,7 +53,7 @@ Allow your browser or file manager to install unknown apps. The phone has to be 
 The access to all files was turned off. Tap **Allow access**. Your files are still there.
 
 **The last automatic backup failed**
-**⋮ > Storage and backups** says why. If the phone is out of storage, make some room. The app tries again the next time you leave it.
+**⋮ > Settings > Storage and backups** says why. If the phone is out of storage, make some room. The app tries again the next time you leave it.
 
 **My library is gone after installing the app again**
 Allow access to all files, so the app can find its folder and restore the newest backup. If you had tapped **Not now** before, Android deleted the folder with the app. Books need their files, and downloaded novels need downloading again.

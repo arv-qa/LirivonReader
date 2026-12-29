@@ -29,7 +29,7 @@ You can change section at any time from the side menu <img src="https://raw.gith
 | :-: | :-: |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/dark-novels.png" width="250" alt="Drawn preview: Your shelf in dark mode"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/dark-reader.png" width="250" alt="Drawn preview: Reader Mode in dark mode"> |
 
-Lirivon turns dark when your phone does, and light again with it. There is nothing to set in the app: turn on dark mode in your phone's settings.
+Lirivon turns dark when your phone does, and light again with it. To keep it always light or always dark, or to pick other colours, tap **⋮ > Settings > Appearance**. See [Settings and appearance](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance).
 
 - **Pages in Reader Mode and in books** follow the phone too while their theme is **Auto**. Pick another theme under **Aa** to keep it whatever the phone does.
 - **Websites** keep their own colours in Clean Web and Normal Web, so that their text stays readable. Use Reader Mode for a dark page.

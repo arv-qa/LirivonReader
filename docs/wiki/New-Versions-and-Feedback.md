@@ -2,13 +2,13 @@
 
 - **Notices:** Lirivon checks for a new version each time you open it, and once a day when the phone is online and its battery isn't low. A notification then says that it is available, once for each version. The app needs permission to show notifications for this. Tap the notification to download the new .apk, and open it to install.
 - **What's new:** the first time you open the app after an update, it shows that version's release notes once.
-- **Check now:** tap **⋮ > About and updates**, on the shelf or in Books, then **Check for updates**. This screen also shows your version, when it was last updated and the licence, and links to the release notes and the source code.
+- **Check now:** tap **⋮ > Settings > About and updates**, on the shelf or in Books, then **Check for updates**. This screen also shows your version, when it was last updated and the licence, and links to the release notes and the source code.
 
 Updating installs over the app you have and keeps everything.
 
 ## Send feedback
 
-Tap **⋮ > Send feedback**, on the shelf or in Books, to report a problem or suggest an idea. It opens a GitHub form with your app version, Android version and phone model filled in, plus a short log of what the app did since you opened it. You need a GitHub account to send it, and you can attach screenshots.
+Tap **⋮ > Settings > Send feedback**, on the shelf or in Books, to report a problem or suggest an idea. It opens a GitHub form with your app version, Android version and phone model filled in, plus a short log of what the app did since you opened it. You need a GitHub account to send it, and you can attach screenshots.
 
 **The form is public.** The log never holds web addresses, page titles, passwords or anything you typed, and you can delete it before you submit.
 
