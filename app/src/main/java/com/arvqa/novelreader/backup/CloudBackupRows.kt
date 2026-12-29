@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -59,10 +60,14 @@ fun CloudBackupRows(cloud: CloudBackup, modifier: Modifier = Modifier) {
                     OutlinedButton(onClick = pick, Modifier.weight(1f), enabled = !cloud.busy) { Text("Existing file") }
                 } else {
                     Button(onClick = cloud::update, Modifier.weight(1f), enabled = !cloud.busy) { Text(if (file.failed) "Try again" else "Update now") }
-                    if (file.failed) OutlinedButton(onClick = pick, Modifier.weight(1f), enabled = !cloud.busy) { Text("Choose file") }
-                    OutlinedButton(onClick = cloud::turnOff, Modifier.weight(1f), enabled = !cloud.busy) { Text("Turn off") }
+                    if (file.failed) {
+                        OutlinedButton(onClick = pick, Modifier.weight(1f), enabled = !cloud.busy) { Text("Choose file") }
+                    } else {
+                        OutlinedButton(onClick = cloud::turnOff, Modifier.weight(1f), enabled = !cloud.busy) { Text("Turn off") }
+                    }
                 }
             }
+            if (file?.failed == true) TextButton(onClick = cloud::turnOff, enabled = !cloud.busy) { Text("Turn off") }
         }
     }
 }

@@ -40,7 +40,6 @@ import com.arvqa.novelreader.backup.CloudBackupRows
 import com.arvqa.novelreader.backup.LastBackup
 import com.arvqa.novelreader.backup.exportBackup
 import com.arvqa.novelreader.backup.importBackup
-import com.arvqa.novelreader.backup.writeBackup
 import com.arvqa.novelreader.books.BookLibrary
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.feedback.SessionLog
@@ -177,7 +176,7 @@ private fun BackupButtons(database: AppDatabase, settings: Settings, onSaved: ()
             try {
                 val text = exportBackup(database, settings, incognito)
                 withContext(Dispatchers.IO) {
-                    writeBackup(context.contentResolver, uri, text)
+                    context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(text) }
                 }
                 onSaved()
                 toast("Backup saved")

@@ -69,6 +69,8 @@ android {
         unitTests.isReturnDefaultValues = true
         // OpenBookTest shows a screen.
         unitTests.isIncludeAndroidResources = true
+        // CloudBackupTest closes files through Android's own classes, which reach into Java's.
+        unitTests.all { it.jvmArgs("--add-opens=java.base/java.io=ALL-UNNAMED") }
     }
 }
 

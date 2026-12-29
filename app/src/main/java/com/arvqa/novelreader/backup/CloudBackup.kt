@@ -140,15 +140,12 @@ class CloudBackup(private val context: Context, private val database: AppDatabas
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Backup file"
 }
 
-/**
- * Replaces what is in the file at [uri], which the reader picked, with [text]. Google Drive is
- * reported to take only "rwt", and a place that sends the text through a pipe takes only "wt".
- */
-fun writeBackup(resolver: ContentResolver, uri: Uri, text: String) {
+/** Replaces what is in the file at [uri] with [text]. A first save to Google Drive takes "wt"; it is reported to refuse that for a file with something in it, and to take "rwt". */
+private fun writeBackup(resolver: ContentResolver, uri: Uri, text: String) {
     val stream = try {
-        resolver.openOutputStream(uri, "rwt")
-    } catch (e: Exception) {
         resolver.openOutputStream(uri, "wt")
+    } catch (e: Exception) {
+        resolver.openOutputStream(uri, "rwt")
     }
     stream!!.bufferedWriter().use { it.write(text) }
 }
