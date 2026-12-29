@@ -29,11 +29,11 @@ private const val BY_HAND = "by_hand_at"
 class LastBackup(val at: LocalDateTime?, val failedAt: LocalDateTime?, val full: Boolean)
 
 /**
- * Saves a backup by itself when the reader leaves the app, and restores the newest one
- * into a new installation. An installation with anything in its library is never restored
+ * Saves a backup by itself when the reader leaves the app, on the phone and in the [cloud]
+ * file if there is one, and restores the newest one on the phone into a new installation. An installation with anything in its library is never restored
  * into, so an update keeps what is there.
  */
-class AutoBackup(private val context: Context, private val database: AppDatabase, private val settings: Settings, appFolder: AppFolder) {
+class AutoBackup(private val context: Context, private val database: AppDatabase, private val settings: Settings, appFolder: AppFolder, private val cloud: CloudBackup) {
     private val folder = BackupFolder { appFolder.backups }
     private val prefs = context.getSharedPreferences("auto_backup", Context.MODE_PRIVATE)
     private val scope = MainScope()
@@ -48,6 +48,8 @@ class AutoBackup(private val context: Context, private val database: AppDatabase
             try {
                 if (isLibraryEmpty()) return@launch
                 val text = exportBackup(database, settings)
+                // Apart from the copy on the phone, so neither waits for the other or fails with it.
+                launch { cloud.save(text) }
                 withContext(Dispatchers.IO) { folder.save(text) }
                 prefs.edit().remove(FAILED).apply()
                 SessionLog.log("Automatic backup saved, ${text.length / 1024} KB")

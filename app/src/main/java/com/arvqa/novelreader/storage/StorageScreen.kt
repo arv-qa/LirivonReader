@@ -35,9 +35,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.backup.AutoBackup
+import com.arvqa.novelreader.backup.CloudBackup
+import com.arvqa.novelreader.backup.CloudBackupRows
 import com.arvqa.novelreader.backup.LastBackup
 import com.arvqa.novelreader.backup.exportBackup
 import com.arvqa.novelreader.backup.importBackup
+import com.arvqa.novelreader.backup.writeBackup
 import com.arvqa.novelreader.books.BookLibrary
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.feedback.SessionLog
@@ -59,7 +62,7 @@ private class Used(val chapters: Long, val books: Long, val temporary: Long, val
 
 /** Where the app's files are, how much room they take, and the backups: when the last was made, and making and restoring one. */
 @Composable
-fun StorageScreen(folder: AppFolder, backups: AutoBackup, database: AppDatabase, settings: Settings, library: BookLibrary, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun StorageScreen(folder: AppFolder, backups: AutoBackup, cloud: CloudBackup, database: AppDatabase, settings: Settings, library: BookLibrary, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val incognito = LocalMode.current.incognito
     val place by produceState<Place?>(null) { value = withContext(Dispatchers.IO) { folder.place } }
     val last by produceState<LastBackup?>(null) { if (!incognito) value = backups.last() }
@@ -112,6 +115,7 @@ fun StorageScreen(folder: AppFolder, backups: AutoBackup, database: AppDatabase,
                         BackupButtons(database, settings, onSaved = {})
                     }
                 }
+                if (!incognito) CloudBackupRows(cloud, Modifier.padding(top = 12.dp))
 
                 Heading("Where your files are")
                 when (place) {
@@ -173,7 +177,7 @@ private fun BackupButtons(database: AppDatabase, settings: Settings, onSaved: ()
             try {
                 val text = exportBackup(database, settings, incognito)
                 withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(text) }
+                    writeBackup(context.contentResolver, uri, text)
                 }
                 onSaved()
                 toast("Backup saved")

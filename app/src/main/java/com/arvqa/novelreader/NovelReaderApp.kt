@@ -10,6 +10,7 @@ import androidx.room.Room
 import com.arvqa.novelreader.adblock.AdblockRustEngine
 import com.arvqa.novelreader.adblock.FilterEngine
 import com.arvqa.novelreader.backup.AutoBackup
+import com.arvqa.novelreader.backup.CloudBackup
 import com.arvqa.novelreader.books.BookLibrary
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.feedback.SessionLog
@@ -41,7 +42,9 @@ class NovelReaderApp : Application() {
 
     val folder = AppFolder(this, inPrivate = incognito)
 
-    val autoBackup by lazy { AutoBackup(this, database, settings, folder) }
+    val cloudBackup by lazy { CloudBackup(this, database, settings) }
+
+    val autoBackup by lazy { AutoBackup(this, database, settings, folder, cloudBackup) }
 
     val downloads by lazy { Downloads(this) }
 

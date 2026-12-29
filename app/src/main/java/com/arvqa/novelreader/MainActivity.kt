@@ -135,7 +135,7 @@ open class MainActivity : FragmentActivity() {
                     }
                     if (storage) {
                         BackHandler { storage = false }
-                        StorageScreen(app.folder, app.autoBackup, app.database, app.settings, app.books, onBack = { storage = false }, modifier = Modifier.padding(padding))
+                        StorageScreen(app.folder, app.autoBackup, app.cloudBackup, app.database, app.settings, app.books, onBack = { storage = false }, modifier = Modifier.padding(padding))
                     }
                     if (about) {
                         BackHandler { about = false }
