@@ -388,4 +388,30 @@ class ShelfTest {
         assertEquals("$SITE/novel/lantern", dao.novels.getValue(1).pageUrl)
         assertEquals(chapters(1, 2, 5), urls())
     }
+
+    @Test
+    fun aNovelOnWebNovelIsAddedFromItsOwnPage() {
+        val novel = "https://m.webnovel.com/book/2236"
+        fun chapter(n: Int) = "<html><head><title>Lantern Chapter $n - Name - WebNovel</title></head><body><h1>Name</h1><div id='content-6$n'>" +
+            (1..6).joinToString("") { "<p>Line $it. ${"The lanterns thinned. ".repeat(6)}</p>" } + "</div><a href='/book/2236/6${n + 1}'>Next chapter</a></body></html>"
+        val reviews = (1..6).joinToString("") { "<p>Review $it. ${"I like this novel. ".repeat(9)}</p>" }
+        site.put(novel, """<html><head><title>Lantern - Eli - WebNovel</title><script type="application/ld+json">{"urlTemplate":"$novel/61"}</script></head><body>$reviews</body></html>""")
+        site.put("$novel/61", chapter(1))
+        site.put("$novel/62", chapter(2))
+        assertEquals(Added.Novel(1, already = false), shelf.add(novel))
+        val added = dao.novels.getValue(1)
+        assertEquals("Lantern", added.title)
+        assertEquals("$novel/61", added.placeUrl)
+        assertEquals("Chapter 1: Name", dao.chapter("$novel/61")!!.title)
+        assertEquals(novel, added.pageUrl)
+
+        // The next chapter, at its address with names, joins it, and adding the novel again leaves the place alone.
+        val next = "https://m.webnovel.com/book/lantern_2236/name_62"
+        val kind = pageKind(chapter(2), next) as PageKind.Chapter
+        assertEquals(1L, shelf.novelOf(next, kind, 1)?.id)
+        shelf.grow(next, kind, 1)
+        shelf.savePlace(next, null, BrowseMode.Normal, null, 0.5f)
+        assertEquals(Added.Novel(1, already = true), shelf.add(novel))
+        assertEquals("$novel/62", dao.novels.getValue(1).placeUrl)
+    }
 }

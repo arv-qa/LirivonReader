@@ -5,9 +5,10 @@ import java.net.URI
 /**
  * The key a page's URL is stored under, so one chapter is one row however it was reached:
  * https, lower-case host, no default port, fragment, tracking parameters or Blogger's
- * mobile flag (m=1), and the other query parameters sorted.
+ * mobile flag (m=1), and the other query parameters sorted. On WebNovel, without names.
  */
 fun normalizeUrl(url: String): String {
+    webNovelAddress(url)?.let { return it }
     val uri = runCatching { URI(url) }.getOrNull() ?: return url
     val host = uri.host?.lowercase() ?: return url
     val port = if (uri.port in listOf(-1, 80, 443)) "" else ":${uri.port}"

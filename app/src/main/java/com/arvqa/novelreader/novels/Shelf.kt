@@ -12,6 +12,7 @@ import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.data.isFollowed
 import com.arvqa.novelreader.data.normalizeUrl
+import com.arvqa.novelreader.data.webNovelStart
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.offline.ChapterError
 import com.arvqa.novelreader.offline.Page
@@ -76,6 +77,7 @@ class Shelf(
     /**
      * Adds the novel of the chapter at [address], which becomes the reader's place. Its list is
      * that chapter and the ones of the novel opened before; [grow] and downloads add to it.
+     * On WebNovel [address] can be the novel's own page too, which adds its first chapter.
      * [page] is the page at [address] when it is open already. A novel on the shelf already is not added twice.
      */
     fun add(address: String, page: Page? = null, now: Long = System.currentTimeMillis()): Added {
@@ -84,6 +86,11 @@ class Shelf(
 
         val first = page ?: load(address)
         problemOf(first, first.url)?.let { return Added.Failed(problemText(it)) }
+        webNovelStart(first.html, first.url)?.let { start ->
+            // The novel's own page says nothing of where the reader is, so it doesn't change their place.
+            novelOf(start, PageKind.Chapter("", "", null, null), null)?.let { return Added.Novel(it.id, already = true) }
+            return add(start, now = now)
+        }
         val kind = pageKind(first.html, first.url) as? PageKind.Chapter ?: return Added.NotAChapter
         val url = normalizeUrl(first.url)
         novelOf(url, kind, null)?.let {

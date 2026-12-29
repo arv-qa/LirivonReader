@@ -87,4 +87,13 @@ class NovelPageTest {
         assertNull(page("<div class='summary'>4.5</div>", "<meta name='description' content='Read The Lantern Road online free from your mobile, tablet or PC.'>").summary)
         assertEquals(start, page("", "<meta property='og:description' content='$start'>").summary)
     }
+
+    /** WebNovel's phone site has no link from a chapter to its novel, and names a cover that is gone. */
+    @Test
+    fun webNovelsPhoneSiteGivesThePageAndTheCover() {
+        val chapter = "https://m.webnovel.com/book/22/60"
+        assertEquals("https://m.webnovel.com/book/22", novelLink(Jsoup.parse("<a href='/book/22/61'>Next chapter</a>", chapter), chapter))
+        val page = novelPage("<html><head><meta property='og:image' content='https://book-pic.webnovel.com/bookcover/22/300/300.jpg'></head><body></body></html>", "https://m.webnovel.com/book/lantern_22")
+        assertEquals("https://book-pic.webnovel.com/bookcover/22?imageMogr2/thumbnail/600x", page.covers.first())
+    }
 }

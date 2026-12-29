@@ -1,6 +1,9 @@
 package com.arvqa.novelreader.extract
 
 import com.arvqa.novelreader.data.isWebUrl
+import com.arvqa.novelreader.data.webNovelAddress
+import com.arvqa.novelreader.data.webNovelChapter
+import com.arvqa.novelreader.data.webNovelNames
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
@@ -47,9 +50,11 @@ object ChapterExtractor {
         val nextUrl = block?.nextUrl ?: next?.absUrl("href")?.takeIf(::isWebUrl)
         // Chapter links inside the text become the Reader's own buttons.
         listOfNotNull(prev, next).filter { it.parents().contains(content) }.forEach { it.remove() }
-        val novelTitle = text(doc, if (blogger) ".header-widget h1, #header h1" else null)
+        val novelTitle = webNovelNames(doc.title())?.first
+            ?: text(doc, if (blogger) ".header-widget h1, #header h1" else null)
             ?: doc.selectFirst("meta[property=og:site_name]")?.attr("content")?.ifBlank { null }
-        val chapterTitle = text(doc, if (blogger) ".post-title, h1.entry-title" else "h1")
+        val chapterTitle = block?.title
+            ?: text(doc, if (blogger) ".post-title, h1.entry-title" else "h1")
             ?: doc.title().ifBlank { null }
         val blocks = withoutRepeats(blocks(content), chapterTitle)
         val chapter = Chapter(
@@ -116,7 +121,7 @@ object ChapterExtractor {
         url.substringAfter("://").substringBefore('/').endsWith(".blogspot.com") ||
             doc.selectFirst("meta[name=generator]")?.attr("content").equals("blogger", ignoreCase = true)
 
-    private class ChapterBlock(val element: Element, val prevUrl: String?, val nextUrl: String?)
+    private class ChapterBlock(val element: Element, val prevUrl: String?, val nextUrl: String?, val title: String? = null)
 
     /**
      * The `#chapter-N` element of a page whose address ends in `chapter-N`. Infinite readers
@@ -125,7 +130,7 @@ object ChapterExtractor {
      * offered only when the page already holds chapter N + 1, so the last chapter has none.
      */
     private fun chapterBlock(doc: Document, url: String): ChapterBlock? {
-        val match = CHAPTER_URL.find(url) ?: return null
+        val match = CHAPTER_URL.find(url) ?: return webNovelBlock(doc, url)
         val number = match.groupValues[1].toIntOrNull() ?: return null
         val element = doc.getElementById("chapter-$number") ?: return null
         fun urlFor(n: Int) = url.replaceRange(match.groups[1]!!.range, n.toString())
@@ -133,6 +138,24 @@ object ChapterExtractor {
             element = element,
             prevUrl = if (number > 1) urlFor(number - 1) else null,
             nextUrl = if (doc.getElementById("chapter-${number + 1}") != null) urlFor(number + 1) else null,
+        )
+    }
+
+    /**
+     * The chapter at [url] on WebNovel, whose pages take in the next chapters as the reader scrolls and change
+     * their address to the one on the screen. A chapter's title is above its text, in the same element.
+     */
+    private fun webNovelBlock(doc: Document, url: String): ChapterBlock? {
+        val number = webNovelChapter(url) ?: return null
+        val element = doc.getElementById("content-$number") ?: return null
+        val chapters = doc.select("[id^=content-]").map { it.id().removePrefix("content-") }
+        val at = chapters.indexOf(number)
+        fun urlFor(n: String) = "${webNovelAddress(url)!!.substringBeforeLast('/')}/$n"
+        return ChapterBlock(
+            element = element,
+            prevUrl = chapters.getOrNull(at - 1)?.let(::urlFor),
+            nextUrl = chapters.getOrNull(at + 1)?.let(::urlFor),
+            title = element.parents().firstNotNullOfOrNull { it.selectFirst("h1") }?.text()?.ifBlank { null },
         )
     }
 

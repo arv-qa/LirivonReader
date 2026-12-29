@@ -49,11 +49,17 @@ import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Bookmark
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.ChapterState
+import com.arvqa.novelreader.data.Discovery
 import com.arvqa.novelreader.data.Highlight
 import com.arvqa.novelreader.data.HistoryEntry
 import com.arvqa.novelreader.data.OfflineChapter
+import com.arvqa.novelreader.data.WEB_NOVEL_CHAPTER_SCRIPT
 import com.arvqa.novelreader.data.isWebUrl
 import com.arvqa.novelreader.data.normalizeUrl
+import com.arvqa.novelreader.data.webNovelAddress
+import com.arvqa.novelreader.data.webNovelBook
+import com.arvqa.novelreader.data.webNovelChapter
+import com.arvqa.novelreader.data.webNovelStart
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ChapterExtractor
 import com.arvqa.novelreader.extract.ExtractionResult
@@ -338,7 +344,14 @@ fun BrowserScreen(
     /** Goes on with a novel where the reader stopped, in the mode they read it in. */
     fun continueNovel(item: ShelfItem) {
         val mode = item.counts?.readingMode ?: BrowseMode.Reader
-        openChapter(item.counts?.novel?.id, item.chapterUrl ?: return, mode)
+        val url = item.chapterUrl ?: return
+        val id = item.counts?.novel?.id
+        if (id == null || webNovelBook(url) == null) return openChapter(id, url, mode)
+        // The place was kept on the novel's own page, so the last chapter listed is the nearest to it.
+        scope.launch {
+            val last = withContext(Dispatchers.IO) { dao.chaptersOf(id) }.filter { it.discovery == Discovery.Discovered && webNovelChapter(it.url) != null }.maxByOrNull { it.listOrder }
+            openChapter(id, last?.url ?: url, mode)
+        }
     }
 
     /** Opens a chapter from a novel's list: a saved one from the phone, any other in the mode the novel is read in. */
@@ -395,11 +408,29 @@ fun BrowserScreen(
         if (ended) stats.finish(item, normalizeUrl(url))
     }
 
+    /**
+     * The chapter to open in place of the page in [view] when that is a novel's own page on WebNovel, which shows
+     * the chapters below the reviews: the one on the screen, or else the first. Null for any other page.
+     */
+    suspend fun chapterInNovelPage(view: WebView): String? {
+        val url = view.url.orEmpty()
+        val page = if (webNovelBook(url) != null) webNovelAddress(url) else return null
+        val number = (view.run(WEB_NOVEL_CHAPTER_SCRIPT) as? String).orEmpty()
+        if (number.isNotEmpty()) return "$page/$number"
+        return (view.run(HTML_SCRIPT) as? String)?.let { webNovelStart(it, url) }
+    }
+
     /** Scrolls [tab]'s page, once loaded, to where the reader stopped in it, unless they have scrolled it already. */
     suspend fun resumePlace(tab: Tab) {
         val view = tab.webView ?: return
         val url = tab.url
-        val place = withContext(Dispatchers.IO) { shelf.find(url) }?.novel?.takeIf { it.placeUrl == normalizeUrl(url) }?.placeText
+        val novel = withContext(Dispatchers.IO) { shelf.find(url) }?.novel?.takeIf { it.placeUrl == normalizeUrl(url) }
+        // A place kept on a novel's own page would show its reviews each time.
+        if (novel != null && webNovelBook(url) != null) {
+            val at = chapterInNovelPage(view)
+            if (at != null && tab.url == url && tab === tabs.selected) return load(at, novel.id, tab.mode)
+        }
+        val place = novel?.placeText
         var tries = 0
         // Some pages draw their text with script after loading.
         while (place != null && tab.url == url && view.scrollY == 0 && tries++ < LOAD_RETRIES) {
@@ -504,6 +535,7 @@ fun BrowserScreen(
         val view = tab.webView ?: return
         val url = view.url ?: return
         scope.launch {
+            chapterInNovelPage(view)?.let { return@launch addNovel(it, from = tab) }
             val html = view.run(HTML_SCRIPT) as? String ?: return@launch
             addNovel(url, page = Page(url, html), from = tab)
         }
@@ -515,6 +547,8 @@ fun BrowserScreen(
         val id = tab.novelId ?: return
         val url = tab.url
         scope.launch {
+            // The chapter becomes the reader's place once its own page is open.
+            tab.webView?.let { chapterInNovelPage(it) }?.let { return@launch load(it, id, tab.mode) }
             withContext(Dispatchers.IO) { dao.setPlace(id, normalizeUrl(url), tab.title, tab.mode.name, null, 0f, System.currentTimeMillis()) }
             locate(tab, url)
             savePlace(tab)
@@ -542,6 +576,14 @@ fun BrowserScreen(
     fun openReader(retries: Int = 0) {
         val tab = tabs.selected
         val view = tab.webView ?: return
+        if (webNovelBook(view.url.orEmpty()) != null) {
+            scope.launch {
+                val at = chapterInNovelPage(view)
+                loadingChapter = false
+                if (at != null) read(at) else toast("Open one of the novel's chapters first")
+            }
+            return
+        }
         val start = System.currentTimeMillis()
         loadingChapter = true
         view.evaluateJavascript(TEXT_AT_TOP_SCRIPT) { topJson ->

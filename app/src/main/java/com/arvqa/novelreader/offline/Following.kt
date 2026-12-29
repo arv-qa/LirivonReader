@@ -5,6 +5,7 @@ import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.isFollowed
 import com.arvqa.novelreader.data.normalizeUrl
+import com.arvqa.novelreader.data.webNovelAddress
 import com.arvqa.novelreader.novels.CHAPTER
 import java.net.URI
 import kotlin.math.abs
@@ -19,7 +20,7 @@ internal fun mayFollow(from: String, to: String): Boolean =
 
 /** The site and folder of [url] with numbers blanked, so chapter 1 and chapter 250 look alike. */
 private fun shapeOf(url: String): String {
-    val uri = URI(url)
+    val uri = URI(webNovelAddress(url) ?: url)
     val folder = uri.rawPath.orEmpty().removeSuffix("/").substringBeforeLast('/', "")
     return uri.host + folder.replace(DIGITS, "#")
 }
@@ -41,7 +42,7 @@ internal fun sameNovel(url: String, title: String?, beside: String?): Boolean {
  */
 internal fun novelPart(url: String): String? {
     if ('?' in url) return null
-    val address = url.substringAfter("://").removeSuffix("/")
+    val address = (webNovelAddress(url) ?: url).substringAfter("://").removeSuffix("/")
     val path = address.indexOf('/')
     if (path < 0) return null
     val part = address.substring(0, CHAPTER_PART.find(address, path)?.range?.first ?: (address.lastIndexOf('/') + 1))

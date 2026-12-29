@@ -1,6 +1,8 @@
 package com.arvqa.novelreader.novels
 
 import com.arvqa.novelreader.data.normalizeUrl
+import com.arvqa.novelreader.data.webNovelBook
+import com.arvqa.novelreader.data.webNovelChapter
 import com.arvqa.novelreader.extract.MAX_PAGE_CHARS
 import com.arvqa.novelreader.offline.DATED
 import com.arvqa.novelreader.offline.NO_NAME
@@ -42,7 +44,9 @@ fun novelPage(html: String, url: String): NovelPage {
     val doc = Jsoup.parse(html, url)
     val books = booksIn(doc)
     // Some sites draw a banner for the first, so the picture's shape decides once it is loaded.
-    val covers = listOfNotNull(doc.selectFirst("meta[property=og:image]")?.absUrl("content")) + bookImages(books, url) +
+    // The picture that WebNovel's phone site names there is gone.
+    val covers = listOfNotNull(webNovelBook(url)?.let { "https://book-pic.webnovel.com/bookcover/$it?imageMogr2/thumbnail/600x" }) +
+        listOfNotNull(doc.selectFirst("meta[property=og:image]")?.absUrl("content")) + bookImages(books, url) +
         listOfNotNull(doc.selectFirst("meta[name=image]")?.absUrl("content"))
     return NovelPage(covers.filter { it.isNotEmpty() }.distinct(), labelledStatus(doc) ?: statusBadge(doc), summaryIn(doc, books))
 }
@@ -126,6 +130,8 @@ private fun statusBadge(doc: Document): SiteStatus? = doc.body().select(":matche
 internal fun novelLink(doc: Document, url: String): String? {
     val here = normalizeUrl(url)
     if (DATED.containsMatchIn(here)) return null
+    // Its phone site has no such link.
+    if (webNovelChapter(here) != null) return here.substringBeforeLast('/')
     val links = doc.select("a[href]").map { it.absUrl("href") }.filter { hostOf(it) == hostOf(here) }
         .map { normalizeUrl(it).substringBefore('?').removeSuffix("/") }.distinct()
         .filter { link -> nameIn(link).let { it.length > 2 && it !in NO_NAME && !CHAPTER.containsMatchIn(it) } }

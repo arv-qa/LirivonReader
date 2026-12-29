@@ -216,4 +216,21 @@ class ChapterExtractorTest {
         assertEquals("https://n.example/c/0", chapter.prevUrl)
         assertEquals("https://n.example/c/2", chapter.nextUrl)
     }
+
+    /** WebNovel's phone site, which adds the next chapters to the page as the reader scrolls. */
+    @Test
+    fun webNovelGivesTheAddressedChapterOfSeveral() {
+        fun chapter(n: Int) = "<div><h1>Name $n</h1><div id='content-$n'>" + (1..6).joinToString("") { "<p>Chapter $n, line $it. ${"The lanterns thinned. ".repeat(5 * n)}</p>" } + "</div></div>"
+        val html = "<html><head><title>Lantern Chapter 2 - Name 2 - WebNovel</title></head><body><div>" + (1..3).joinToString("", transform = ::chapter) +
+            "<a href='/book/22/4'><small>Next chapter</small></a></div></body></html>"
+        fun read(n: Int) = (ChapterExtractor.extract(html, "https://m.webnovel.com/book/22/$n") as ExtractionResult.Success).chapter
+        val second = read(2)
+        assertEquals("Lantern", second.novelTitle)
+        assertEquals("Name 2", second.chapterTitle)
+        assertEquals(6, second.blocks.size)
+        assertTrue(second.blocks.all { it.text.startsWith("Chapter 2,") })
+        assertEquals("https://m.webnovel.com/book/22/1", second.prevUrl)
+        assertEquals("https://m.webnovel.com/book/22/3", second.nextUrl)
+        assertEquals("https://m.webnovel.com/book/22/4", read(3).nextUrl)
+    }
 }
