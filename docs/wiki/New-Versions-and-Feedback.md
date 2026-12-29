@@ -1,6 +1,6 @@
 ## Getting new versions
 
-- **Notices:** once a day, when the phone is online and its battery isn't low, Lirivon checks for a new version. A notification then says that it is available. Tap it to download the new .apk, and open it to install.
+- **Notices:** Lirivon checks for a new version each time you open it, and once a day when the phone is online and its battery isn't low. A notification then says that it is available, once for each version. The app needs permission to show notifications for this. Tap the notification to download the new .apk, and open it to install.
 - **What's new:** the first time you open the app after an update, it shows that version's release notes once.
 - **Check now:** tap **⋮ > About and updates**, on the shelf or in Books, then **Check for updates**. This screen also shows your version, when it was last updated and the licence, and links to the release notes and the source code.
 
