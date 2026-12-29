@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.2.0. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.5.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -313,7 +313,7 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Less uploading.** The [cloud backup](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage#cloud-backup) is updated every few hours, not every time. Update now still updates it at once.
 - **[New versions on the welcome screen](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).** A card offers to download a new version, or to ignore it.
 
-### [9.2.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.2.0) · 29 December 2026 · latest
+### [9.5.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.5.0) · 29 December 2026 · latest
 
 **Listen for as long as you like, look up a word where you read, and see all your highlights together.**
 

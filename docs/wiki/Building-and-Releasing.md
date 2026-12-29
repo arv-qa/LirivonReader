@@ -17,7 +17,7 @@ This builds the APK, signed with the debug key, and runs the checks. The build d
 
 After each build the **Build** workflow opens the APK on an emulator with Android 14. `.github/emulator/try_app.py` goes through the app by what is on the screen: the welcome screen, a web page, Settings, a book, incognito mode, look up, read aloud and highlights. It fails when something isn't there or the app crashed, and keeps pictures and the log as **screens** on the run's page. A release is published only when it passes.
 
-To try a published version without building, run the workflow by hand with its version, such as `v9.2.0`. With a phone or an emulator connected, `python3 .github/emulator/try_app.py <apk>` does the same on your computer. It installs the app there, so don't use a phone whose library you want to keep.
+To try a published version without building, run the workflow by hand with its version, such as `v9.5.0`. With a phone or an emulator connected, `python3 .github/emulator/try_app.py <apk>` does the same on your computer. It installs the app there, so don't use a phone whose library you want to keep.
 
 `cargo test` in `adblock/rust` runs the filter library's own tests.
 

@@ -113,7 +113,7 @@ def try_app(apk):
     tap("Add", wait=5)
     see("Example Domain", wait=90)
     picture("2-page")
-    tap("Clean Web")
+    tap("Clean")
     see("Example Domain", wait=60)
     back()
 
@@ -187,5 +187,7 @@ if __name__ == "__main__":
     finally:
         picture("last")
         (SCREENS / "log.txt").write_text(adb("logcat", "-d", "-t", "3000", check=False))
-        # Empty unless something crashed.
+        # Why Android closed the app, if it did, and what crashed.
+        ended = re.compile(r"(?i)" + re.escape(APP) + r".*\b(kill|died|dead|exit|gone|finish)|renderer process|page's process|lowmemorykiller|Fatal signal")
+        print("\n".join([line[:300] for line in adb("logcat", "-d", check=False).splitlines() if ended.search(line)][-60:]))
         print(adb("logcat", "-b", "crash", "-d", check=False)[-8000:])

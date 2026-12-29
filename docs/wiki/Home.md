@@ -6,12 +6,12 @@
 Free, open source, no account, and about 5 MB to download.</p>
 
 <p align="center">
-<a href="https://github.com/arv-qa/LirivonReader/releases/tag/v9.2.0"><img src="https://img.shields.io/badge/latest%20version-9.2.0-6750A4" alt="Latest version: 9.2.0"></a>
+<a href="https://github.com/arv-qa/LirivonReader/releases/tag/v9.5.0"><img src="https://img.shields.io/badge/latest%20version-9.5.0-6750A4" alt="Latest version: 9.5.0"></a>
 <img src="https://img.shields.io/badge/Android-10%20or%20newer-6750A4" alt="Android 10 or newer">
 <a href="https://github.com/arv-qa/LirivonReader/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-6750A4" alt="Licence: Apache 2.0"></a>
 </p>
 
-<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download version 9.2.0</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
+<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download version 9.5.0</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
 
 | Welcome screen | Web Novels | Books | Comics |
 | :-: | :-: | :-: | :-: |
@@ -19,7 +19,7 @@ Free, open source, no account, and about 5 MB to download.</p>
 
 > The pictures in this wiki are drawn previews of the app's design, not photos of a phone. The app on your phone may look a little different.
 
-**Latest version: [9.2.0](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-9), 29 December 2026.** Read aloud that goes on to the next chapter, with speed, voice and a sleep timer, [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) with Google, and [all your highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights) in one list.
+**Latest version: [9.5.0](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-9), 29 December 2026.** Read aloud that goes on to the next chapter, with speed, voice and a sleep timer, [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) with Google, and [all your highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights) in one list.
 
 ## What it does
 
