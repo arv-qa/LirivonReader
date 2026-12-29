@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       try-release:
-        description: Try this published version on the emulator, such as v9.1.0, and build nothing
+        description: Try this published version, such as v9.1.0, or the APK of the run with this number, and build nothing
   push:
     tags: ['v*']
 
@@ -113,6 +113,9 @@ jobs:
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.try-release) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read # to get another run's APK
     env:
       PHONE: system-images;android-34;google_apis;x86_64
     steps:
@@ -122,12 +125,16 @@ jobs:
         with:
           pattern: Lirivon-*
           merge-multiple: true
-      - name: Get the published version
+      - name: Get the version to try
         if: ${{ inputs.try-release }}
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.try-release }}
-        run: gh release download "$TAG" --pattern '*.apk'
+        run: |
+          case "$TAG" in
+            v*) gh release download "$TAG" --pattern '*.apk' ;;
+            *) gh run download "$TAG" --pattern 'Lirivon-*' && mv Lirivon-*/*.apk . && rm -r Lirivon-*/ ;;
+          esac
       - name: Start a phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -150,6 +157,9 @@ jobs:
           path: |
             screens
             emulator.log
+      # TEMPORARY
+      - if: always()
+        run: for f in screens/*.png; do echo "PICTURE $f"; base64 -w 3000 "$f"; done
 
   publish:
     needs: try

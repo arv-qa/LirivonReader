@@ -153,28 +153,33 @@ def try_app(apk):
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
     tap("Yellow")
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
-    see("Define")
     picture("6-selected")
+    # The rest of the menu.
+    tap("More options")
+    tap("Define")
+    see("Define with Google")
+    time.sleep(10)
+    picture("7-look-up")
     back()
     width, height = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
     adb("shell", "input", "tap", str(width // 2), str(height // 2))
     tap("Read aloud")
-    picture("7-aloud")
+    picture("8-aloud")
     see("The wind had come.", wait=60)
     back()
     back()
     tap("Menu")
     tap("Highlights")
-    see("Morning")
-    picture("8-highlights")
-    tap("lake")
+    see("The Lyre")
+    picture("9-highlights")
+    tap("Morning")
     see("The lake was still.")
     print("Everything opened")
 
 
 SETTINGS = {
     "Appearance": "Dark theme",
-    "Reading stats": "This week",
+    "Reading stats": "In the last 7 days",
     "Storage and backups": "Where your files are",
     "About and updates": "Source code on GitHub",
 }
