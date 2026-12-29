@@ -86,8 +86,9 @@ def make_book(path):
         book.writestr("META-INF/container.xml", '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
         book.writestr("book.opf", """<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">try</dc:identifier><dc:title>The Lyre</dc:title><dc:language>en</dc:language></metadata>
-<manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest>
+<manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/></manifest>
 <spine><itemref idref="a"/><itemref idref="b"/></spine></package>""")
+        book.writestr("nav.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><ol><li><a href="a.xhtml">Morning</a></li><li><a href="b.xhtml">Evening</a></li></ol></nav></body></html>')
         book.writestr("a.xhtml", chapter.format("Morning", "The lake was still.</p><p>A heron stood where the reeds end, and the first light lay on the water like a sheet of paper nobody had written on yet.</p><p>Mira put down the oars and listened."))
         book.writestr("b.xhtml", chapter.format("Evening", "The wind had come."))
 
@@ -167,10 +168,16 @@ def try_app(apk):
     tap("Read aloud")
     see("Read aloud · ")
     picture("7-aloud")
+    tap("Speed, voice and sleep timer")
+    see("Sleep timer")
+    picture("7-aloud-options")
+    back()
     see("The wind had come.", wait=60)
     back()
     back()
     tap("Menu")
+    see("Highlights")
+    picture("8-menu")
     tap("Highlights")
     see("The Lyre")
     picture("8-highlights")
