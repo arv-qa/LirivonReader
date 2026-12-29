@@ -1,0 +1,189 @@
+"""Tries the app on a running emulator the way a reader would, by what is on the screen.
+
+Usage: try_app.py <apk>. It fails at the first thing that isn't there, or when the app
+crashed, and leaves a picture of the screen and the log in ./screens.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+import zipfile
+from pathlib import Path
+
+APP = "com.arvqa.novelreader"
+SCREENS = Path("screens")
+
+
+def adb(*args, check=True):
+    done = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+    if check and done.returncode:
+        raise SystemExit(f"adb {' '.join(args)} failed: {done.stdout.decode()} {done.stderr.decode()}")
+    return done.stdout.decode(errors="replace")
+
+
+def nodes():
+    """The texts and descriptions on the screen, with the middle of each."""
+    # In all windows, as the menu over selected text is one of its own. It fails while something moves on the screen.
+    dump = adb("exec-out", "uiautomator dump --windows /dev/tty", check=False)
+    end = dump.find("</displays>")
+    if end < 0:
+        return []
+    found = []
+    for node in ET.fromstring(dump[dump.find("<displays"):end + len("</displays>")]).iter("node"):
+        left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+        for words in (node.get("text"), node.get("content-desc")):
+            if words:
+                found.append((words, (left + right) // 2, (top + bottom) // 2))
+    return found
+
+
+def picture(name):
+    SCREENS.mkdir(exist_ok=True)
+    (SCREENS / f"{name}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+
+def crashes():
+    return [line for line in adb("logcat", "-b", "crash", "-d").splitlines() if "Process: " + APP in line or ">>> " + APP in line]
+
+
+def see(words, wait=30, whole=False):
+    """Waits until [words] are on the screen, as the [whole] of a text or a part, and says where."""
+    end = time.time() + wait
+    while True:
+        on_screen = nodes()
+        for text, x, y in on_screen:
+            if words == text or not whole and words in text:
+                print("saw", words, flush=True)
+                return x, y
+        # The emulator's own apps may stop answering while it is slow.
+        for text, x, y in on_screen:
+            if text == "Wait":
+                adb("shell", "input", "tap", str(x), str(y))
+        if crashes():
+            raise SystemExit("The app crashed while waiting for: " + words)
+        if time.time() > end:
+            raise SystemExit(f"Not on the screen: {words}. There is: {[text for text, _, _ in on_screen]}")
+
+
+def tap(words, wait=30):
+    x, y = see(words, wait, whole=True)
+    adb("shell", "input", "tap", str(x), str(y))
+
+
+def back():
+    adb("shell", "input", "keyevent", "BACK")
+
+
+def send(*extras):
+    adb("shell", "am", "start", "-n", f"{APP}/.MainActivity", *extras)
+
+
+def make_book(path):
+    chapter = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>{0}</title></head><body><h1>{0}</h1><p>{1}</p></body></html>'
+    with zipfile.ZipFile(path, "w") as book:
+        book.writestr("mimetype", "application/epub+zip")
+        book.writestr("META-INF/container.xml", '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+        book.writestr("book.opf", """<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">try</dc:identifier><dc:title>The Lyre</dc:title><dc:language>en</dc:language></metadata>
+<manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/></manifest>
+<spine><itemref idref="a"/><itemref idref="b"/></spine></package>""")
+        book.writestr("a.xhtml", chapter.format("Morning", "The lake was still."))
+        book.writestr("b.xhtml", chapter.format("Evening", "The wind had come."))
+
+
+def try_app(apk):
+    abis = adb("shell", "getprop", "ro.product.cpu.abilist").strip()
+    print("The phone runs", abis)
+    adb("install", "-r", apk)
+    adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
+    adb("logcat", "-b", "crash", "-c")
+
+    adb("shell", "am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", f"{APP}/.MainActivity")
+    # The first start is slow on an emulator.
+    tap("Not now", wait=120)
+    see("What would you like to open?")
+    picture("1-welcome")
+    tap("Web Novels")
+
+    # A page that isn't a chapter opens in the browser, which starts the filters and the web view.
+    send("-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", "https://example.com/")
+    see("Add a novel")
+    tap("Add", wait=5)
+    see("Example Domain", wait=90)
+    picture("2-page")
+    tap("Clean Web")
+    see("Example Domain", wait=60)
+    back()
+
+    # Every screen that opens from Settings.
+    tap("More options")
+    tap("Settings")
+    for screen, words in SETTINGS.items():
+        tap(screen)
+        see(words)
+        picture(f"3-{screen}")
+        back()
+    see("Settings")
+    back()
+
+    # A book, from another app.
+    make_book("try.epub")
+    adb("push", "try.epub", "/sdcard/Download/try.epub")
+    adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_volume", "--arg", "external_primary")
+    row = re.search(r"_id=(\d+)", adb("shell", "content query --uri content://media/external/file --projection _id --where \"_display_name='try.epub'\""))
+    if not row:
+        raise SystemExit("Android's media list doesn't have the book")
+    send("-a", "android.intent.action.VIEW", "-t", "application/epub+zip", "-d", f"content://media/external/file/{row[1]}", "--grant-read-uri-permission")
+    see("The lake was still.", wait=60)
+    picture("4-book")
+    back()
+    tap("Menu")
+    tap("Go to incognito mode")
+    # It unlocks by itself on a phone without a screen lock.
+    tap("Menu", wait=90)
+    see("Leave incognito mode")
+    picture("5-incognito")
+    tap("Leave incognito mode")
+
+    # What can be done with a book's text.
+    tap("The Lyre")
+    x, y = see("The lake was still.")
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
+    tap("Yellow")
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
+    see("Define")
+    picture("6-selected")
+    back()
+    width, height = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
+    adb("shell", "input", "tap", str(width // 2), str(height // 2))
+    tap("Read aloud")
+    picture("7-aloud")
+    see("The wind had come.", wait=60)
+    back()
+    back()
+    tap("Menu")
+    tap("Highlights")
+    see("Morning")
+    picture("8-highlights")
+    tap("lake")
+    see("The lake was still.")
+    print("Everything opened")
+
+
+SETTINGS = {
+    "Appearance": "Dark theme",
+    "Reading stats": "This week",
+    "Storage and backups": "Where your files are",
+    "About and updates": "Source code on GitHub",
+}
+
+if __name__ == "__main__":
+    try:
+        try_app(sys.argv[1])
+        if crashes():
+            raise SystemExit("The app crashed")
+    finally:
+        picture("last")
+        (SCREENS / "log.txt").write_text(adb("logcat", "-d", "-t", "3000", check=False))
+        (SCREENS / "crashes.txt").write_text(adb("logcat", "-b", "crash", "-d", check=False))
