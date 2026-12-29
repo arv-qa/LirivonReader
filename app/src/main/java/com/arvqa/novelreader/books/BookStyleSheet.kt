@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.arvqa.novelreader.library.Options
 import com.arvqa.novelreader.reader.Choices
 import com.arvqa.novelreader.reader.Toggle
 import com.arvqa.novelreader.settings.PageTurn

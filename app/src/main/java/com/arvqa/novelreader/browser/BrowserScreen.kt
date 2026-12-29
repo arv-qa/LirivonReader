@@ -1,7 +1,6 @@
 package com.arvqa.novelreader.browser
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -13,7 +12,6 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,12 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.webkit.ProfileStore
-import androidx.webkit.WebViewFeature
 import com.arvqa.novelreader.NovelReaderApp
 import com.arvqa.novelreader.adblock.FilterEngine
 import com.arvqa.novelreader.books.isBookDownload
@@ -91,15 +85,13 @@ import com.arvqa.novelreader.reader.textOf
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
 import com.arvqa.novelreader.stats.ReadingNow
+import com.arvqa.novelreader.stats.ReadingStats
 import com.arvqa.novelreader.stats.readItem
 import com.arvqa.novelreader.stats.readPart
-import com.arvqa.novelreader.stats.ReadingStats
 import com.arvqa.novelreader.stats.rememberPace
 import com.arvqa.novelreader.stats.timeFor
-import java.io.File
 import java.util.Locale
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1183,26 +1175,6 @@ fun BrowserScreen(
     }
 }
 
-/** Runs [script] in the page and gives what it returns, as text, a number, true or false, or null. */
-private suspend fun WebView.run(script: String): Any? = suspendCoroutine { next ->
-    evaluateJavascript(script) { json -> next.resume(JSONTokener(json.orEmpty().ifEmpty { "null" }).nextValue().takeIf { it != org.json.JSONObject.NULL }) }
-}
-
-private const val HTML_SCRIPT = "document.documentElement.outerHTML"
-
-/** Deletes what the web browser of version 6 and earlier kept: the recent sites with their icons, and incognito tabs' cookies. */
-private fun removeOldBrowsing(context: Context) {
-    context.deleteSharedPreferences("recent_sites")
-    File(context.filesDir, "site-icons").deleteRecursively()
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) runCatching { ProfileStore.getInstance().deleteProfile("incognito") }
-}
-
-/** Removes [view] from the screen and frees it. */
-private fun destroyWebView(view: WebView) {
-    (view.parent as? ViewGroup)?.removeView(view)
-    view.destroy()
-}
-
 /**
  * Tabs whose pages stay loaded: the one shown and the two shown before it. The rest are
  * unloaded and reload when shown, so many tabs don't use up memory on the reference phones.
@@ -1211,6 +1183,7 @@ private const val MAX_LIVE_TABS = 3
 
 /** Up to 4 seconds of retries after a page load, for chapter text rendered by script. */
 private const val LOAD_RETRIES = 8
+
 private const val RETRY_DELAY_MS = 500L
 private const val SAVE_DELAY_MS = 500L
 
@@ -1219,26 +1192,3 @@ private const val TEXT_TRIES = 6
 
 /** How long after a page opens it is looked at again, for sites that draw their pages with script. */
 private const val INSPECT_DELAY_MS = 2_500L
-
-/** WebView's user agent without the "; wv" and "Version/4.0" marks that tell sites it is an in-app browser. */
-internal fun chromeUserAgent(webViewAgent: String): String =
-    webViewAgent.replace("; wv)", ")").replace(" Version/4.0", "")
-
-/** Over the page while picking: a note on what to do, and the next tap goes to [onPick] as fractions of the page's size. */
-@Composable
-private fun PickOverlay(onPick: (x: Float, y: Float) -> Unit, onCancel: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) {
-                detectTapGestures { onPick(it.x / size.width, it.y / size.height) }
-            },
-    ) {
-        Surface(tonalElevation = 3.dp, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Tap a paragraph of the chapter text.", Modifier.weight(1f))
-                TextButton(onClick = onCancel) { Text("Cancel") }
-            }
-        }
-    }
-}
