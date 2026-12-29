@@ -36,6 +36,10 @@ Select a word or more, as for a highlight. The bar at the top also has:
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> **Define** searches Google for what it means.
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/translate.png" width="20" height="20" align="top" alt="Translate"> **Translate** translates it with Google Translate. If you have the Google Translate app, its own small window opens. In incognito mode the app isn't used.
 
+| The menu over text in a book |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/look-up.png" width="250" alt="Define in the menu over selected text"> |
+
 The answer shows over the lower part of the page. The first time, the page translates to your phone's language. If you pick another one there, it is used from then on. Both need a connection, and the text goes to Google only when you tap one of them.
 
 ## Read aloud
@@ -48,6 +52,10 @@ While it reads, a bar at the top shows the speed and a cross that stops it. Tap 
 - **Voice:** any voice on your phone that works without a connection. Your phone's language comes first.
 - **Go on to the next chapter**, to turn that off.
 - **Sleep timer:** stop after 15, 30, 45 or 60 minutes, or at the end of the chapter. Your place is kept.
+
+| Speed, voice and sleep timer |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/read-aloud.png" width="250" alt="The read aloud options over a book"> |
 
 The speed, the voice and going on are remembered, and are the same in books.
 

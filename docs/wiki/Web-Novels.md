@@ -141,6 +141,10 @@ These are in the side menu <img src="https://raw.githubusercontent.com/wiki/arv-
 
 <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/highlight.png" width="20" height="20" align="top" alt="Highlights"> **Highlights**, in the side menu of Web Novels and of Books, lists everything you highlighted in [Reader Mode](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#highlights) and in [books](https://github.com/arv-qa/LirivonReader/wiki/Books#read-a-book), by title, with your notes.
 
+| Highlights |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/highlights.png" width="250" alt="A highlight of a book in the list"> |
+
 - Tap one to open its chapter or book where it is.
 - Show **All**, only **Web Novels** or only **Books**.
 - Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/close.png" width="20" height="20" align="top" alt="Cross"> beside one to remove it.

@@ -30,6 +30,8 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 - **Your library** is a grid of covers or a list, with search, sorting, reading status and your own categories. **Continue** opens the last book at your place.
 - **Reading:** pages that slide or curl, or scrolling; text size, font, margins, themes and brightness; a slider through the book and its contents.
 - **Highlights and notes, look up, search and read aloud** in the whole book, and one list of the highlights in all your novels and books.
+
+  ![Define in the menu over selected text, the read aloud options, the side menu with Highlights, and the list of highlights](docs/design/look-up-aloud-highlights.png)
 - **Bookmarks and history** cover all your books and comics.
 
 | File | How it opens |

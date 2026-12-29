@@ -157,9 +157,6 @@ jobs:
           path: |
             screens
             emulator.log
-      # TEMPORARY
-      - if: always()
-        run: for f in screens/*.png; do echo "PICTURE $f"; base64 -w 3000 "$f"; done
 
   publish:
     needs: try

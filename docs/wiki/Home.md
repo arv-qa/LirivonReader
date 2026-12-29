@@ -17,7 +17,7 @@ Free, open source, no account, and about 5 MB to download.</p>
 | :-: | :-: | :-: | :-: |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/welcome.png" width="230" alt="Drawn preview: Welcome screen"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/novels-grid.png" width="230" alt="Drawn preview: Web Novels"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/books.png" width="230" alt="Drawn preview: Books"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/comics.png" width="230" alt="Drawn preview: Comics"> |
 
-> The pictures in this wiki are drawn previews of the app's design, not photos of a phone. The app on your phone may look a little different.
+> Most pictures in this wiki are drawn previews of the app's design, not photos of a phone. The app on your phone may look a little different.
 
 **Latest version: [9.5.0](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-9), 29 December 2026.** Read aloud that goes on to the next chapter, with speed, voice and a sleep timer, [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) with Google, and [all your highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights) in one list.
 
