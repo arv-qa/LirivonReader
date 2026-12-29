@@ -48,7 +48,7 @@ import org.readium.r2.shared.publication.services.positions
  * size, and are empty until counted. After a jump, [returnTo] is the place it left. A book of
  * pictures has no [onSearch] or [onReadAloud], and [contents] names what its first button shows.
  * The slider of a comic goes the way its [direction] does: for a webtoon, down the side.
- * [left] says how long the rest takes from a page, once that is known.
+ * [left] says how long the rest takes from a page, once that is known. [aloud] shows under the buttons.
  */
 @Composable
 internal fun Bars(
@@ -67,6 +67,7 @@ internal fun Bars(
     onStyle: () -> Unit,
     onGo: (Locator) -> Unit,
     onReturn: () -> Unit,
+    aloud: @Composable () -> Unit,
     contents: String = "Contents",
     direction: ComicDirection? = null,
     left: (at: Int) -> String? = { null },
@@ -123,6 +124,7 @@ internal fun Bars(
                     }
                     TextButton(onClick = onStyle) { Text("Aa") }
                 }
+                aloud()
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(8.dp), contentAlignment = Alignment.CenterEnd) {

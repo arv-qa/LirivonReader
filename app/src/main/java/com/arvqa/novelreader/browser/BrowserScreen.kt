@@ -80,6 +80,7 @@ import com.arvqa.novelreader.offline.DownloadScreen
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.offline.OfflineChapters
 import com.arvqa.novelreader.offline.Page
+import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.reader.ReaderScreen
 import com.arvqa.novelreader.reader.SCROLLED_SCRIPT
 import com.arvqa.novelreader.reader.TEXT_AT_TOP_SCRIPT
@@ -88,6 +89,7 @@ import com.arvqa.novelreader.reader.pickScript
 import com.arvqa.novelreader.reader.reachedTextScript
 import com.arvqa.novelreader.reader.scrollToTextScript
 import com.arvqa.novelreader.reader.textOf
+import com.arvqa.novelreader.reader.webAloud
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
 import com.arvqa.novelreader.stats.ReadingNow
@@ -111,7 +113,8 @@ import org.json.JSONTokener
  * [link], as a page with a Close button, and [onLinkOpened] is called once it has. [shared] is
  * a novel's page that another app shared, for the Add a novel dialog, and [onSharedOpened] is
  * called once that shows. [resume] is a novel to go on reading, picked on the welcome screen,
- * and [onResumed] is called once it opens. A book the reader downloads here goes to Books with [onAddBook].
+ * and [onResumed] is called once it opens. [highlight] is one to open Reader Mode at, picked in the list that
+ * [onHighlights] opens, and [onHighlightOpened] is called once that starts. A book the reader downloads here goes to Books with [onAddBook].
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -131,6 +134,9 @@ fun BrowserScreen(
     onSharedOpened: () -> Unit,
     resume: ShelfItem?,
     onResumed: () -> Unit,
+    highlight: Highlight?,
+    onHighlightOpened: () -> Unit,
+    onHighlights: () -> Unit,
     onAddBook: (url: String) -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -166,10 +172,15 @@ fun BrowserScreen(
     var chapter by remember { mutableStateOf<Chapter?>(null) }
     var startParagraph by remember { mutableIntStateOf(0) }
     var loadingChapter by remember { mutableStateOf(false) }
+    // The chapter read aloud last, and the one Reader Mode followed it to, whose page isn't the one underneath.
+    var spoken by remember { mutableStateOf(ReadAloud.last) }
+    var followed by remember { mutableStateOf<Chapter?>(null) }
+    var toHighlight by remember { mutableStateOf<Highlight?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val incognito = LocalMode.current.incognito
-    val offline = remember { OfflineChapters { (context.applicationContext as NovelReaderApp).folder.savedChapters } }
+    val app = context.applicationContext as NovelReaderApp
+    val offline = remember { OfflineChapters { app.folder.savedChapters } }
     LaunchedEffect(offline) { withContext(Dispatchers.IO) { offline.load() } }
     val savedChapters by offline.saved.collectAsState()
     val novels by remember { dao.novels() }.collectAsState(emptyList())
@@ -182,14 +193,16 @@ fun BrowserScreen(
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 
+    /** The paragraph of the highlight being opened, once, when it is in the chapter at [url]. */
+    fun highlightedParagraph(url: String): Int? = toHighlight?.takeIf { it.chapterUrl == normalizeUrl(url) }?.block.also { toHighlight = null }
+
     /** The paragraph where the reader stopped in the chapter at [url] in Reader Mode, or the first. */
-    suspend fun savedParagraph(url: String): Int = progress.get(normalizeUrl(url))?.paragraphIndex ?: 0
+    suspend fun savedParagraph(url: String): Int = highlightedParagraph(url) ?: progress.get(normalizeUrl(url))?.paragraphIndex ?: 0
 
     fun refreshAll() {
         if (shelf.refreshingAll != null) return shelf.stopRefreshing()
         if (context.getSystemService(ConnectivityManager::class.java).activeNetwork == null) return toast("There is no internet connection")
         // It goes on when this screen is gone, so only the app itself is kept for the message.
-        val app = context.applicationContext
         shelf.refreshAll { result -> app.mainExecutor.execute { Toast.makeText(app, result, Toast.LENGTH_LONG).show() } }
     }
 
@@ -224,6 +237,13 @@ fun BrowserScreen(
         // A tab not shown yet loads its address when its page is made.
         if (tab.webView == null) tab.url = url
         tab.webView?.loadUrl(url)
+    }
+
+    /** Closes Reader Mode, and opens the page of a chapter that read aloud went on to. */
+    fun closeReader() {
+        val read = chapter
+        chapter = null
+        if (read != null && read === followed && !onShelf && novelPage == null && download == null) load(read.url)
     }
 
     /** Shows the selected tab's page, or the shelf for a new tab. */
@@ -551,7 +571,7 @@ fun BrowserScreen(
                     val reason = (result as? ExtractionResult.LowConfidence)?.reason ?: (result as? ExtractionResult.Failed)?.reason
                     SessionLog.log("Reader: ${result::class.simpleName}, ${extracted?.blocks?.size ?: 0} blocks, next ${extracted?.nextUrl != null}${reason?.let { ", $it" }.orEmpty()}, in ${System.currentTimeMillis() - start} ms")
                     // A page scrolled down opens Reader Mode at the same text, otherwise at the saved place.
-                    startParagraph = extracted?.let { blockAt(it.blocks.map(::textOf), textAtTop) }
+                    startParagraph = extracted?.let { highlightedParagraph(it.url) ?: blockAt(it.blocks.map(::textOf), textAtTop) }
                         ?: extracted?.let { savedParagraph(it.url) } ?: 0
                     val listed = extracted?.let { withContext(Dispatchers.IO) { downloads.alongList(it) } }
                     loadingChapter = false
@@ -777,9 +797,25 @@ fun BrowserScreen(
         newTab(link ?: return@LaunchedEffect, plain = true)
         onLinkOpened()
     }
+    LaunchedEffect(ReadAloud.last) {
+        val last = ReadAloud.last ?: return@LaunchedEffect
+        // Another chapter the reader opened meanwhile stays on screen, and Books has its own chapters.
+        if (chapter != null && chapter?.url == spoken?.url && chapter?.url != last.url && isWebUrl(last.url)) {
+            startParagraph = ReadAloud.paragraph
+            followed = last
+            chapter = last
+        }
+        spoken = last
+    }
     LaunchedEffect(resume) {
         continueNovel(resume ?: return@LaunchedEffect)
         onResumed()
+    }
+    LaunchedEffect(highlight) {
+        val picked = highlight ?: return@LaunchedEffect
+        toHighlight = picked
+        openChapter(withContext(Dispatchers.IO) { dao.chapter(picked.chapterUrl)?.novelId }, picked.chapterUrl, BrowseMode.Reader)
+        onHighlightOpened()
     }
     LaunchedEffect(shared) {
         val address = shared ?: return@LaunchedEffect
@@ -827,7 +863,6 @@ fun BrowserScreen(
             @Deprecated("Android calls onTrimMemory instead")
             override fun onLowMemory() = Unit
         }
-        val app = context.applicationContext
         app.registerComponentCallbacks(callbacks)
         onDispose {
             app.unregisterComponentCallbacks(callbacks)
@@ -991,6 +1026,7 @@ fun BrowserScreen(
                     },
                     onRemoveOffline = { urls -> scope.launch(Dispatchers.IO) { offline.remove(urls) } },
                     onTabs = { showTabs = true },
+                    onHighlights = onHighlights,
                     onBooks = onBooks,
                     onRefresh = ::refreshAll,
                     onSettings = onSettings,
@@ -1044,11 +1080,11 @@ fun BrowserScreen(
             )
         }
         chapter?.let { current ->
-            BackHandler { chapter = null }
+            BackHandler(onBack = ::closeReader)
             val highlights by remember(current.url) { database.highlights().forChapter(normalizeUrl(current.url)) }
                 .collectAsState(emptyList())
             // Whether the page underneath is this chapter's, rather than the shelf or a novel's page with a downloaded copy over it.
-            val overPage = !onShelf && novelPage == null && download == null
+            val overPage = !onShelf && novelPage == null && download == null && current !== followed
             val saved = savedChapters.any { normalizeUrl(it.url) == normalizeUrl(current.url) }
             // The novel that lists the chapter, or the page's when it is a chapter its list doesn't have.
             val listedIn by produceState<Long?>(null, current.url, novels) {
@@ -1060,6 +1096,7 @@ fun BrowserScreen(
             ReaderScreen(
                 chapter = current,
                 item = item,
+                aloud = remember(item, downloadedOnly) { webAloud(app, offline, item, downloadedOnly) },
                 stats = stats,
                 loading = loadingChapter,
                 settings = settings,
@@ -1081,8 +1118,8 @@ fun BrowserScreen(
                         withContext(Dispatchers.IO) { shelf.savePlace(current.url, current.chapterTitle, BrowseMode.Reader, text, percent) }
                     }
                 },
-                onBack = { chapter = null },
-                onReport = ::reportExtraction.takeUnless { incognito },
+                onBack = ::closeReader,
+                onReport = ::reportExtraction.takeUnless { incognito || current === followed },
                 onPickText = if (overPage) ::startPicking else null,
                 downloadButton = {
                     DownloadButton(

@@ -70,19 +70,20 @@ import kotlinx.coroutines.launch
 /**
  * The Books section: the books in the [library], and the book being read over it.
  * [onWebNovels] opens the Web Novels section, [onLink] opens a link from a book as a
- * web page, and [onSettings] opens Settings.
+ * web page, [onHighlights] opens the list of highlights, and [onSettings] opens Settings.
  */
 @Composable
-fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onHighlights: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     // Kept when Android closes the app, so the book is open again on return.
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
-    // Where to open it, for a bookmark or a day in the history, instead of where the reader stopped.
+    // Where to open it, for a bookmark, a highlight or a day in the history, instead of where the reader stopped.
     var openAt by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(library.toOpen) {
         val id = library.toOpen ?: return@LaunchedEffect
-        openAt = null
+        openAt = library.toOpenAt
         openId = id
         library.toOpen = null
+        library.toOpenAt = null
     }
 
     BackHandler(onBack = onWebNovels)
@@ -94,6 +95,7 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
         },
         onWebNovels = onWebNovels,
         onLink = onLink,
+        onHighlights = onHighlights,
         onSettings = onSettings,
         modifier = modifier,
     )
@@ -109,7 +111,7 @@ private enum class Section(val icon: Int) {
 }
 
 @Composable
-private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onSettings: () -> Unit, modifier: Modifier) {
+private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onHighlights: () -> Unit, onSettings: () -> Unit, modifier: Modifier) {
     var section by rememberSaveable { mutableStateOf(Section.Library) }
     // Null until the library has loaded, so it doesn't look empty for a moment.
     val all by remember { library.dao.all() }.collectAsState(null)
@@ -138,6 +140,10 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                         query = null
                         scope.launch { menu.close() }
                     }
+                }
+                MenuItem("Highlights", R.drawable.ic_highlight, selected = false) {
+                    scope.launch { menu.close() }
+                    onHighlights()
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
                 MenuItem("Go to Web Novels", R.drawable.ic_reader_mode, selected = false, onClick = onWebNovels)

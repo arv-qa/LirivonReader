@@ -82,6 +82,9 @@ class BookLibrary(
     /** The id of a book to open now, because it was opened from another app or chosen again. */
     var toOpen by mutableStateOf<Long?>(null)
 
+    /** Where to open [toOpen], for a highlight, instead of where the reader stopped. */
+    var toOpenAt: String? = null
+
     init {
         // First, so no copy is tidied away because its book still names the old folder.
         scope.launch {

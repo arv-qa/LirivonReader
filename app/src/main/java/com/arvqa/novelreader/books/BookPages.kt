@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.IntSize
+import com.arvqa.novelreader.lookup.LookUp
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
 import kotlin.math.abs
@@ -46,6 +47,7 @@ internal class BookPages(
     private val onHighlight: (Locator, color: Int) -> Unit,
     private val onEditHighlight: (id: Long) -> Unit,
     private val onPicture: (Link) -> Unit,
+    private val onLookUp: (LookUp, String) -> Unit,
 ) : EpubNavigatorFragment.Listener, EpubNavigatorFragment.PaginationListener, InputListener {
     val fragment = EpubNavigatorFactory(book).createFragmentFactory(
         initialLocator = start,
@@ -55,7 +57,7 @@ internal class BookPages(
         // The screen already keeps the page clear of the camera cutout.
         configuration = EpubNavigatorFragment.Configuration {
             shouldApplyInsetsPadding = false
-            selectionActionModeCallback = SelectionMenu(window.context, onHighlight = ::highlight, onCopy = ::copy)
+            selectionActionModeCallback = SelectionMenu(window.context, onHighlight = ::highlight, onCopy = ::copy, onLookUp = ::lookUp)
         },
     ).instantiate(EpubNavigatorFragment::class.java.classLoader!!, EpubNavigatorFragment::class.java.name) as EpubNavigatorFragment
 
@@ -99,6 +101,8 @@ internal class BookPages(
     private fun highlight(color: Int) = withSelection { onHighlight(it, color) }
 
     private fun copy() = withSelection { copyText(window.context, it.text.highlight.orEmpty()) }
+
+    private fun lookUp(kind: LookUp) = withSelection { onLookUp(kind, it.text.highlight.orEmpty()) }
 
     private fun withSelection(use: (Locator) -> Unit) {
         scope.launch {

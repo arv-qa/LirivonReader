@@ -51,6 +51,8 @@ import com.arvqa.novelreader.backup.RestoreBackup
 import com.arvqa.novelreader.books.BooksScreen
 import com.arvqa.novelreader.books.dropRestoredBookPages
 import com.arvqa.novelreader.browser.BrowserScreen
+import com.arvqa.novelreader.data.Highlight
+import com.arvqa.novelreader.highlights.HighlightsScreen
 import com.arvqa.novelreader.home.ContinueReading
 import com.arvqa.novelreader.home.WelcomeScreen
 import com.arvqa.novelreader.incognito.IncognitoActivity
@@ -127,6 +129,8 @@ open class MainActivity : FragmentActivity() {
                     var appearance by rememberSaveable { mutableStateOf(false) }
                     var storage by rememberSaveable { mutableStateOf(false) }
                     var about by rememberSaveable { mutableStateOf(false) }
+                    var highlights by rememberSaveable { mutableStateOf(false) }
+                    var highlight by remember { mutableStateOf<Highlight?>(null) }
                     // Web Novels stays underneath Books, so its tabs are as they were on return.
                     BrowserScreen(
                         app.filterEngine, app::loadFilters, app.database, app.settings, app.downloads, app.shelf, app.stats,
@@ -138,6 +142,9 @@ open class MainActivity : FragmentActivity() {
                         onSharedOpened = { sharedAddress = null },
                         resume = novelToResume,
                         onResumed = { novelToResume = null },
+                        highlight = highlight,
+                        onHighlightOpened = { highlight = null },
+                        onHighlights = { highlights = true },
                         onAddBook = {
                             app.settings.inBooks = true
                             // The address behind a Download button often works only for a while.
@@ -155,7 +162,25 @@ open class MainActivity : FragmentActivity() {
                                 link = it
                                 app.settings.inBooks = false
                             },
+                            onHighlights = { highlights = true },
                             onSettings = { settings = true },
+                            modifier = Modifier.padding(padding),
+                        )
+                    }
+                    if (highlights) {
+                        BackHandler { highlights = false }
+                        HighlightsScreen(
+                            app.database,
+                            onOpen = { passage ->
+                                highlight = passage.web
+                                passage.mark?.let {
+                                    app.books.toOpenAt = it.place
+                                    app.books.toOpen = it.bookId
+                                }
+                                app.settings.inBooks = passage.mark != null
+                                highlights = false
+                            },
+                            onBack = { highlights = false },
                             modifier = Modifier.padding(padding),
                         )
                     }

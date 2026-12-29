@@ -27,11 +27,37 @@ Tap **Aa** at the top.
 
 ## Highlights
 
-Press and hold a word to select it, and drag the handles to select more of the paragraph. Then pick **yellow, green or pink** in the bar at the top. To take a highlight off, select some of it and tap **Remove**. Highlights are saved with the chapter.
+Press and hold a word to select it, and drag the handles to select more of the paragraph. Then pick **yellow, green or pink** in the bar at the top. To take a highlight off, select some of it and tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/delete.png" width="20" height="20" align="top" alt="Bin">. Highlights are saved with the chapter, and [listed together](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights) in the side menu.
+
+## Look up a word
+
+Select a word or more, as for a highlight. The bar at the top also has:
+
+- <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> **Define** searches Google for what it means.
+- <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/translate.png" width="20" height="20" align="top" alt="Translate"> **Translate** translates it with Google Translate. If you have the Google Translate app, its own small window opens. In incognito mode the app isn't used.
+
+| The menu over text in a book |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/look-up.png" width="250" alt="Define in the menu over selected text"> |
+
+The answer shows over the lower part of the page. The first time, the page translates to your phone's language. If you pick another one there, it is used from then on. Both need a connection, and the text goes to Google only when you tap one of them.
 
 ## Read aloud
 
-Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/play_arrow.png" width="20" height="20" align="top" alt="Play button"> and your phone reads the chapter from the top of the screen, shading the paragraph it is reading. It keeps going with the screen off. Pause, play or stop it from the notification. Chapters in Chinese, Japanese or Korean need a voice for that language on your phone.
+Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/play_arrow.png" width="20" height="20" align="top" alt="Play button"> and your phone reads the chapter from the top of the screen, shading the paragraph it is reading. It keeps going with the screen off, and **goes on to the next chapter** by itself. A chapter that isn't on your phone is fetched from its site first. When you read from **Downloads**, it stays with the downloaded chapters. Pause, play or stop it from the notification. Chapters in Chinese, Japanese or Korean need a voice for that language on your phone.
+
+While it reads, a bar at the top shows the speed and a cross that stops it. Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="Sliders"> there for:
+
+- **Speed**, from 0.5× to 3×.
+- **Voice:** any voice on your phone that works without a connection. Your phone's language comes first.
+- **Go on to the next chapter**, to turn that off.
+- **Sleep timer:** stop after 15, 30, 45 or 60 minutes, or at the end of the chapter. Your place is kept.
+
+| Speed, voice and sleep timer |
+| :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/read-aloud.png" width="250" alt="The read aloud options over a book"> |
+
+The speed, the voice and going on are remembered, and are the same in books.
 
 ## Save the chapter
 

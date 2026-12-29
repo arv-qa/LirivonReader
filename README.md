@@ -20,7 +20,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 - **Your shelf** is a list or a grid of covers, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at. A novel's page says what it is about and whether it is ongoing or completed, when its site does. **Refresh all** updates every novel and marks those with a new chapter. **Edit address** keeps your place when a novel's site moves.
 - **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
 - **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.
-- **Reader** has themes, text settings, highlights, search and read aloud. Bookmarks, history and tabs cover all your novels.
+- **Reader** has themes, text settings, highlights, search, look up and translation with Google, and read aloud that goes on from chapter to chapter. Bookmarks, history and tabs cover all your novels.
 
 ## Books
 
@@ -29,7 +29,9 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 - **Add books** from files, a whole folder, or a link, including share links from Google Drive, Dropbox and OneDrive. Files on the phone are read from where they are.
 - **Your library** is a grid of covers or a list, with search, sorting, reading status and your own categories. **Continue** opens the last book at your place.
 - **Reading:** pages that slide or curl, or scrolling; text size, font, margins, themes and brightness; a slider through the book and its contents.
-- **Highlights and notes, search and read aloud** in the whole book.
+- **Highlights and notes, look up, search and read aloud** in the whole book, and one list of the highlights in all your novels and books.
+
+  ![Define in the menu over selected text, the read aloud options, the side menu with Highlights, and the list of highlights](docs/design/look-up-aloud-highlights.png)
 - **Bookmarks and history** cover all your books and comics.
 
 | File | How it opens |
@@ -115,9 +117,9 @@ Download the APK from the [latest release](https://github.com/arv-qa/LirivonRead
 
 ## Build and release
 
-`./gradlew assembleRelease lint testDebugUnitTest` builds the APK, signed with the debug key, and runs the checks. The Build workflow does the same when run by hand, with only the tests of what could lose or leak a reader's data and of opening books.
+`./gradlew assembleRelease lint testDebugUnitTest` builds the APK, signed with the debug key, and runs the checks. The Build workflow does the same when run by hand, with only the tests of what could lose or leak a reader's data and of opening books, and then tries the APK on an emulator.
 
-To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md` (make it the latest version there and in `docs/wiki/Home.md`). Once that is on `main`, the Release workflow tags it, and the tag's build publishes the signed APK as a GitHub release. The [wiki](https://github.com/arv-qa/LirivonReader/wiki/Building-and-Releasing#signing) says how releases are signed and how to check an APK.
+To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md` (make it the latest version there and in `docs/wiki/Home.md`). Once that is on `main`, the Release workflow tags it, and the tag's build tries the signed APK on an emulator and publishes it as a GitHub release. The [wiki](https://github.com/arv-qa/LirivonReader/wiki/Building-and-Releasing#signing) says how releases are signed and how to check an APK.
 
 The wiki's pages are in `docs/wiki`. Change them there: once that is on `main`, the Wiki workflow publishes them, over any edit made on the wiki itself.
 

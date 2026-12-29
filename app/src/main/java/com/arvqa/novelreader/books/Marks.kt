@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.BookMark
+import com.arvqa.novelreader.lookup.LookUp
 import com.arvqa.novelreader.reader.HIGHLIGHT_COLORS
 import com.arvqa.novelreader.reader.HIGHLIGHT_NAMES
 import org.json.JSONObject
@@ -66,18 +67,28 @@ fun decorations(marks: List<BookMark>): List<Decoration> = marks.mapNotNull { ma
     placeFrom(mark.place)?.let { Decoration("${mark.id}", it, Decoration.Style.Highlight(color.copy(alpha = 1f).toArgb())) }
 }
 
-/** The menu over selected text: a highlight in each colour, or Copy. */
-class SelectionMenu(private val context: Context, private val onHighlight: (color: Int) -> Unit, private val onCopy: () -> Unit) : ActionMode.Callback {
+/** The menu over selected text: a highlight in each colour, Copy, or Google to look it up. */
+class SelectionMenu(
+    private val context: Context,
+    private val onHighlight: (color: Int) -> Unit,
+    private val onCopy: () -> Unit,
+    private val onLookUp: (LookUp) -> Unit,
+) : ActionMode.Callback {
     override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
         HIGHLIGHT_NAMES.forEachIndexed { i, name -> menu.add(Menu.NONE, i, i, name.replaceFirstChar { it.uppercase() }) }
         menu.add(Menu.NONE, COPY, COPY, context.getString(android.R.string.copy))
+        LookUp.entries.forEach { menu.add(Menu.NONE, COPY + 1 + it.ordinal, COPY + 1 + it.ordinal, it.title) }
         return true
     }
 
     override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
 
     override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-        if (item.itemId == COPY) onCopy() else onHighlight(item.itemId)
+        when {
+            item.itemId < COPY -> onHighlight(item.itemId)
+            item.itemId == COPY -> onCopy()
+            else -> onLookUp(LookUp.entries[item.itemId - COPY - 1])
+        }
         mode.finish()
         return true
     }

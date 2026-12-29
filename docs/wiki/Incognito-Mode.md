@@ -2,7 +2,7 @@
 
 | The way in | The lock | Its own shelf | Its own library |
 | :-: | :-: | :-: | :-: |
-| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/go-to-incognito.png" width="230" alt="Drawn preview: The way in"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/incognito-unlock.png" width="230" alt="Drawn preview: The lock"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/incognito-novels.png" width="230" alt="Drawn preview: Its own shelf"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/incognito-books.png" width="230" alt="Drawn preview: Its own library"> |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/go-to-incognito.png" width="230" alt="The side menu, with Go to incognito mode"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/incognito-unlock.png" width="230" alt="Drawn preview: The lock"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/incognito-novels.png" width="230" alt="Drawn preview: Its own shelf"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/incognito-books.png" width="230" alt="Drawn preview: Its own library"> |
 
 ## Open it
 

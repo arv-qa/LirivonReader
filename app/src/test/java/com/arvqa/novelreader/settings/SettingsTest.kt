@@ -37,6 +37,9 @@ class SettingsTest {
         "page_turning" to false,
         "auto_continue" to false,
         "keep_screen_on" to true,
+        "aloud_speed" to 1.5f,
+        "aloud_voice" to "en-in-x-ena-local",
+        "aloud_continue" to false,
         "page_turn" to "Curl",
         "book_style" to style.toJson().toString(),
         "book_sort" to BookSort.entries.last().name,
@@ -69,6 +72,9 @@ class SettingsTest {
         pageTurning = false
         autoContinue = false
         keepScreenOn = true
+        aloudSpeed = 1.5f
+        aloudVoice = "en-in-x-ena-local"
+        aloudContinue = false
         pageTurn = PageTurn.Curl
         bookStyle = style
         bookSort = BookSort.entries.last()
@@ -121,6 +127,8 @@ class SettingsTest {
         assertEquals(18, settings.fontSizeSp)
         assertEquals(1.6f, settings.lineSpacing)
         assertNull(settings.theme)
+        assertEquals(1f, settings.aloudSpeed)
+        assertNull(settings.aloudVoice)
         assertEquals(PageTurn.Slide, settings.pageTurn)
         assertEquals(BookStyle(), settings.bookStyle)
         assertEquals(LightOrDark.System, settings.lightOrDark)
@@ -132,7 +140,7 @@ class SettingsTest {
         assertEquals(DateStyle.Phone, settings.dateStyle)
         assertEquals(TimeStyle.Phone, settings.timeStyle)
         assertEquals(listOf(0, 0), listOf(settings.minutesGoal, settings.booksGoal))
-        val on = with(settings) { listOf(pageTurning, autoContinue, bookHistoryEnabled, recordStats, downloadOnWifiOnly, historyEnabled) }
+        val on = with(settings) { listOf(pageTurning, autoContinue, aloudContinue, bookHistoryEnabled, recordStats, downloadOnWifiOnly, historyEnabled) }
         val off = with(settings) { listOf(keepScreenOn, booksAsList, inBooks, fullScreen, novelsAsGrid, browsingRemoved) }
         assertEquals(listOf(true), on.distinct())
         assertEquals(listOf(false), off.distinct())

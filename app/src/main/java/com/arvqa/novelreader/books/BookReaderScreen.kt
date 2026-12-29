@@ -33,6 +33,8 @@ import androidx.fragment.app.FragmentManager
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.BookMark
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.lookup.rememberLookUp
+import com.arvqa.novelreader.reader.AloudBar
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
@@ -109,6 +111,7 @@ fun BookReaderScreen(
     fun mark(at: Locator, text: String, color: Int?) = library.edit {
         shelf.addMark(BookMark(bookId = bookId, place = at.toJSON().toString(), chapter = chapterOf(at), text = text, color = color, createdAt = System.currentTimeMillis()))
     }
+    val lookUp = rememberLookUp()
     val pages = remember(book) {
         BookPages(
             book, start, settings, colors, scope, activity.window,
@@ -123,6 +126,7 @@ fun BookReaderScreen(
                     if (picture == null) Toast.makeText(activity, "This picture can't be shown on its own", Toast.LENGTH_SHORT).show()
                 }
             },
+            onLookUp = lookUp,
         )
     }
     val place by pages.fragment.currentLocator.collectAsState()
@@ -150,23 +154,31 @@ fun BookReaderScreen(
         pages.fragment.applyDecorations(listOfNotNull(found?.let { Decoration("found", it, Decoration.Style.Underline(FOUND_COLOR)) }), "search")
     }
     // Read aloud, which goes on when the book closes: the paragraph being read is shaded and kept on screen.
-    val spokenFile = book.readingOrder.indices.firstOrNull { ReadAloud.chapter?.url == spokenUrl(bookId, it) }
-    val speaking = spokenFile != null && ReadAloud.playing
+    // Where it was stays known after it stops, for a screen that was off to catch up.
+    val spokenFile = book.readingOrder.indices.firstOrNull { ReadAloud.last?.url == spokenUrl(bookId, it) }
+    val readingThis = spokenFile != null && ReadAloud.chapter != null
+    val speaking = readingThis && ReadAloud.playing
     var spoken by remember(book) { mutableStateOf<Spoken?>(null) }
     LaunchedEffect(book, spokenFile) {
         if (spokenFile != null && spoken?.chapter?.url != spokenUrl(bookId, spokenFile)) spoken = spokenText(book, bookId, spokenFile, null)
     }
-    val spokenPlace = if (spokenFile == null) null else spoken?.places?.getOrNull(ReadAloud.paragraph)
+    val spokenPlace = spoken?.takeIf { spokenFile != null && it.chapter.url == spokenUrl(bookId, spokenFile) }?.places?.getOrNull(ReadAloud.paragraph)
+    LaunchedEffect(pages, spokenPlace, readingThis) {
+        pages.fragment.applyDecorations(listOfNotNull(spokenPlace?.takeIf { readingThis }?.let { Decoration("spoken", it, Decoration.Style.Highlight(SPOKEN_COLOR)) }), "aloud")
+    }
+    // The paragraph the screen went to last.
+    var followed by remember(book) { mutableStateOf<Locator?>(null) }
     LaunchedEffect(pages, spokenPlace) {
-        pages.fragment.applyDecorations(listOfNotNull(spokenPlace?.let { Decoration("spoken", it, Decoration.Style.Highlight(SPOKEN_COLOR)) }), "aloud")
-        // Another chapter the reader went to meanwhile stays on screen.
-        if (speaking && spokenPlace != null && fileOf(book, place.href) == spokenFile) pages.fragment.go(spokenPlace)
+        if (spokenPlace == null || spokenPlace == followed) return@LaunchedEffect
+        val file = fileOf(book, place.href)
+        // Another chapter the reader went to meanwhile stays on screen, and so does the place a book opens at.
+        if ((speaking || followed != null) && (file == spokenFile || file == followed?.let { fileOf(book, it.href) })) pages.fragment.go(spokenPlace)
+        followed = spokenPlace
     }
     fun readAloud() {
         val file = fileOf(book, place.href)
-        val chapter = ReadAloud.chapter
         if (speaking) return ReadAloud.pause(activity)
-        if (spokenFile == file && chapter != null) return ReadAloud.play(activity, chapter, ReadAloud.paragraph, saveProgress = false, item)
+        if (readingThis && spokenFile == file) return ReadAloud.resume(activity)
         scope.launch {
             val text = spokenText(book, bookId, file, chapterOf(place))
             if (text == null) {
@@ -175,7 +187,7 @@ fun BookReaderScreen(
             }
             val from = startOf(text.chapter.blocks.map { it.text }, pages.visibleText(), place.locations.progression ?: 0.0)
             spoken = text
-            ReadAloud.play(activity, text.chapter, from, saveProgress = false, item)
+            ReadAloud.play(activity, text.chapter, from, bookAloud(library, bookId, item, text, chapters = true))
         }
     }
     // The bookmark on this page, which the button removes.
@@ -262,6 +274,7 @@ fun BookReaderScreen(
                 onSearch = { showSearch = true },
                 speaking = speaking,
                 onReadAloud = ::readAloud,
+                aloud = { if (readingThis) AloudBar(settings) },
                 onStyle = { showStyle = true },
                 onGo = {
                     returnTo = returnTo ?: place
