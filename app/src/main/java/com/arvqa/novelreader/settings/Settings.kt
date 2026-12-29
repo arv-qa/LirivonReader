@@ -84,6 +84,15 @@ class Settings(context: Context) {
     /** The screen stays on while Reader Mode is showing. */
     var keepScreenOn by flag(KEEP_SCREEN_ON, false)
 
+    /** How fast read aloud speaks, as a part of the phone's own speech rate. */
+    var aloudSpeed by Stored(prefs.getFloat(ALOUD_SPEED, 1f)) { putFloat(ALOUD_SPEED, it) }
+
+    /** The voice read aloud speaks with, by the speech engine's name for it, or null for the phone's own. */
+    var aloudVoice: String? by Stored(prefs.getString(ALOUD_VOICE, null)) { putString(ALOUD_VOICE, it) }
+
+    /** Read aloud goes on to the next chapter. */
+    var aloudContinue by flag(ALOUD_CONTINUE, true)
+
     var pageTurn by choice(PAGE_TURN, PageTurn.Slide)
 
     var bookStyle by Stored(
@@ -184,6 +193,9 @@ class Settings(context: Context) {
         .put(PAGE_TURNING, pageTurning)
         .put(AUTO_CONTINUE, autoContinue)
         .put(KEEP_SCREEN_ON, keepScreenOn)
+        .put(ALOUD_SPEED, aloudSpeed.toDouble())
+        .put(ALOUD_VOICE, aloudVoice)
+        .put(ALOUD_CONTINUE, aloudContinue)
         .put(PAGE_TURN, pageTurn.name)
         .put(BOOK_STYLE, bookStyle.toJson())
         .put(BOOK_SORT, bookSort.name)
@@ -215,6 +227,9 @@ class Settings(context: Context) {
         pageTurning = json.optBoolean(PAGE_TURNING, pageTurning)
         autoContinue = json.optBoolean(AUTO_CONTINUE, autoContinue)
         keepScreenOn = json.optBoolean(KEEP_SCREEN_ON, keepScreenOn)
+        aloudSpeed = json.optDouble(ALOUD_SPEED, aloudSpeed.toDouble()).toFloat()
+        aloudVoice = json.optString(ALOUD_VOICE).ifEmpty { aloudVoice }
+        aloudContinue = json.optBoolean(ALOUD_CONTINUE, aloudContinue)
         pageTurn = enumOr(json.optString(PAGE_TURN), pageTurn)
         json.optJSONObject(BOOK_STYLE)?.let { bookStyle = BookStyle.from(it) }
         bookSort = enumOr(json.optString(BOOK_SORT), bookSort)
@@ -248,6 +263,9 @@ class Settings(context: Context) {
         const val PAGE_TURNING = "page_turning"
         const val AUTO_CONTINUE = "auto_continue"
         const val KEEP_SCREEN_ON = "keep_screen_on"
+        const val ALOUD_SPEED = "aloud_speed"
+        const val ALOUD_VOICE = "aloud_voice"
+        const val ALOUD_CONTINUE = "aloud_continue"
         const val PAGE_TURN = "page_turn"
         const val BOOK_STYLE = "book_style"
         const val BOOK_SORT = "book_sort"

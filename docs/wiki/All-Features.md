@@ -25,7 +25,9 @@ Everything Lirivon does, on one page.
 
 - [Text size, line spacing, three fonts, and Auto, Sepia, Dark and Black themes](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode)
 - Page turns by tapping or with the volume keys, and going on to the next chapter by scrolling
-- Highlights in three colours, search in the chapter, and read aloud with the screen off
+- Highlights in three colours, and search in the chapter
+- [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) for selected text, with Google
+- [Read aloud](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#read-aloud) from chapter to chapter with the screen off, with speed, voice and a sleep timer
 - Show it the right text on a site where it goes wrong, and report the problem
 - Keep the screen on
 
@@ -44,8 +46,8 @@ Everything Lirivon does, on one page.
 - A library as a grid or a list, with search, sorting, statuses and your own categories
 - Pages that slide or curl, or scrolling
 - Text size, margins, font, line spacing, alignment, five themes and brightness
-- Highlights with notes, bookmarks, contents and a slider through the book
-- Search in the whole book, and read aloud
+- Highlights with notes, Define and Translate, bookmarks, contents and a slider through the book
+- Search in the whole book, and read aloud from chapter to chapter
 - Pictures on the whole screen
 - PDFs with zoom, themes and passwords
 - Reading history
@@ -86,6 +88,7 @@ Everything Lirivon does, on one page.
 - Always light, always dark, or as your phone is
 - [Date and time formats](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#date-and-time)
 - One Settings screen for all of the app
+- [All your highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights) from novels and books in one list, which you can save as a file
 - [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app, offered on the welcome screen, and release notes after an update
 - Feedback and Reader reports by a GitHub form
 - The novel, book and comic you read last on the [welcome screen](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#the-welcome-screen)

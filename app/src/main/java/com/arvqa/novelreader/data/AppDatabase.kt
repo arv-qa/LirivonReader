@@ -4,6 +4,7 @@ import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Embedded
 import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Index
@@ -174,6 +175,13 @@ data class Highlight(
     @ColumnInfo(name = "created_at") val createdAt: Long,
 )
 
+/** A highlight with the names of the novel and the chapter it is in, as far as they are known. */
+data class WebHighlight(
+    @Embedded val highlight: Highlight,
+    @ColumnInfo(name = "novel_title") val novel: String?,
+    @ColumnInfo(name = "chapter_title") val chapter: String?,
+)
+
 @Dao
 interface HighlightDao {
     @Query("SELECT * FROM highlight WHERE chapter_url = :chapterUrl")
@@ -181,6 +189,15 @@ interface HighlightDao {
 
     @Query("SELECT * FROM highlight")
     suspend fun all(): List<Highlight>
+
+    /** Every highlight in reading order, as far as a novel's list knows it. */
+    @Query(
+        """SELECT h.*, COALESCE(n.title, p.novel_title) AS novel_title, COALESCE(c.title, p.chapter_title) AS chapter_title
+           FROM highlight h LEFT JOIN offline_chapter c ON c.url = h.chapter_url LEFT JOIN offline_novel n ON n.id = c.novel_id
+           LEFT JOIN chapter_progress p ON p.chapter_url = h.chapter_url
+           ORDER BY c.list_order, h.chapter_url, h.block, h.start""",
+    )
+    fun titled(): Flow<List<WebHighlight>>
 
     @Insert
     suspend fun insert(highlight: Highlight)

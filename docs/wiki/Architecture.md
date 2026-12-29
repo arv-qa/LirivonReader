@@ -26,7 +26,7 @@ flowchart TD
         Shelf["Shelf, a novel's page, its chapters<br>(novels)"]
         Shelf --> Reading["Clean Web, Normal Web, tabs<br>(browser, :adblock)"]
         Shelf --> Down["Downloads, saved chapters<br>(offline)"]
-        Reading --> Reader["Reader Mode, read aloud<br>(extract, reader)"]
+        Reading --> Reader["Reader Mode, read aloud, highlights<br>(extract, reader, highlights)"]
         Down --> Reader
     end
     subgraph BK["Books"]
@@ -61,9 +61,11 @@ flowchart TD
 | `data` | The Room database and its tables |
 | `extract` | Finding the chapter text in a page |
 | `feedback` | The feedback form and the scrubbed log |
+| `highlights` | The list of all highlights, and saving it as a file |
 | `home` | The welcome screen, with what to go on reading, and the banners |
 | `incognito` | The second process, its storage and the lock |
 | `library` | Selecting, statuses, search, menus and other screen parts shared by the lists and screens |
+| `lookup` | Define and Translate, with Google |
 | `novels` | The Web Novels shelf, a novel's page and its chapter list |
 | `offline` | Downloads, saved chapters and the check before a download |
 | `reader` | Reader Mode, highlights and read aloud |
@@ -89,6 +91,11 @@ flowchart LR
     Extract --> Reader[Reader Mode]
     Extract --> Files[Saved chapters]
     Files --> Reader
+    Reader --> Aloud[Read aloud]
+    Aloud -->|next chapter| Files
+    Aloud -->|next chapter| Hidden[A page out of sight]
+    Hidden --> Extract
+    Reader -->|selected text| Google[Define or Translate with Google]
 ```
 
 - **Clean Web** checks each request a page makes against the filter lists before it goes out, and adds CSS that hides leftover ad boxes. The lists are compiled once after an install or update, and the engine loads when the first page opens.
@@ -96,6 +103,8 @@ flowchart LR
 - **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing.
 - **Covers, status and descriptions:** a chapter's page links to the novel's own page (`novelLink`). `Shelf.fetchDetails` renders that page out of sight, `novelPage` reads the status, the description and the addresses of possible covers from it, and `NovelCovers` keeps the first picture that is higher than wide in the app's private files. `Shelf.refreshAll` does this for every novel, one at a time, and looks for a next chapter. A chapter counts as new only when an earlier check found none after the same last chapter.
 
+- **Read aloud:** `ReadAloudService` speaks with Android's text-to-speech, and `ReadAloud` tells the screens what it reads. It gets each next chapter from an `AloudTitle`, which outlives the screen: `webAloud` takes it from the saved chapters or renders its page out of sight as a download does, and `bookAloud` opens the book's file again. The next chapter is fetched five paragraphs before the end. `ReadAloudTest` covers it.
+- **Define and Translate:** `rememberLookUp` shows a Google page in a WebView of its own over the screen. Translate hands the text to the Google Translate app instead when that is installed, but not in incognito mode.
 - **Pausing pages:** `BrowserScreen` pauses the selected tab's WebView a few seconds after something covers it, once its page has loaded and given its chapter, as Reader Mode's Next loads the next page underneath. Only the last three tabs keep a WebView, and when Android asks for memory only the selected one does.
 
 ### Books and comics
@@ -108,7 +117,7 @@ flowchart LR
     Convert --> Cache["EPUB in the cache"]
     Cache --> Readium
     Opener -->|"PDF, CBZ"| Pages["Pictures of pages"]
-    Readium --> Screen["Book screen: contents, search, marks, read aloud"]
+    Readium --> Screen["Book screen: contents, search, marks, look up, read aloud"]
     Pages --> PageScreen["Page screen: zoom, reading direction, bookmarks"]
 ```
 

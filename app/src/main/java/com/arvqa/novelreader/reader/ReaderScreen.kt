@@ -33,7 +33,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +86,8 @@ import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.library.MenuOption
 import com.arvqa.novelreader.library.OptionsMenu
 import com.arvqa.novelreader.library.percentText
+import com.arvqa.novelreader.lookup.LookUp
+import com.arvqa.novelreader.lookup.rememberLookUp
 import com.arvqa.novelreader.settings.ReaderTheme
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
@@ -103,17 +104,18 @@ import kotlinx.coroutines.launch
  * A chapter as plain text, with Previous and Next at the bottom, like the mockup's
  * Reader Mode, in the font, size and colours from [settings]. Opens at [startParagraph]
  * and reports the paragraph at the top as the reader scrolls. Text selected in a
- * paragraph can be highlighted: [highlights] are this chapter's, and [onHighlight] and
+ * paragraph can be looked up or highlighted: [highlights] are this chapter's, and [onHighlight] and
  * [onRemoveHighlights] save and delete them. When Reader Mode closes, [onClose] gets the
  * text of the paragraph at the top, so the web page can scroll to it. [onReport] reports
  * text that came out wrong, [downloadButton] is the download arrow at the top, [onPickText] lets the reader show where the chapter text is
  * on the page, and [onForgetPick] forgets that place for the site; each is null when it
- * can't be used. What is read counts for [item] in the [stats].
+ * can't be used. What is read counts for [item] in the [stats], and [aloud] is the novel for read aloud.
  */
 @Composable
 fun ReaderScreen(
     chapter: Chapter,
     item: ReadItem,
+    aloud: AloudTitle,
     stats: ReadingStats,
     loading: Boolean,
     settings: Settings,
@@ -201,6 +203,7 @@ fun ReaderScreen(
 
     var selection by remember(chapter.url) { mutableStateOf<Pair<Int, TextRange>?>(null) }
     val selecting by rememberUpdatedState(selection != null)
+    val lookUp = rememberLookUp()
     /** The saved highlights the selection touches. */
     fun touched(): List<Highlight> {
         val (block, range) = selection ?: return emptyList()
@@ -318,6 +321,11 @@ fun ReaderScreen(
                         onRemoveHighlights(touched())
                         selection = null
                     },
+                    onLookUp = { kind ->
+                        val (block, range) = selected
+                        lookUp(kind, texts[block].substring(range.min, range.max))
+                        selection = null
+                    },
                     onClose = { selection = null },
                 )
             } else if (finding) {
@@ -346,8 +354,8 @@ fun ReaderScreen(
                     IconButton(onClick = {
                         when {
                             speaking -> ReadAloud.pause(context)
-                            readingThis -> ReadAloud.play(context, chapter, ReadAloud.paragraph, saveProgress = true, item)
-                            else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, saveProgress = true, item)
+                            readingThis -> ReadAloud.resume(context)
+                            else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, aloud)
                         }
                     }) {
                         Icon(
@@ -368,6 +376,7 @@ fun ReaderScreen(
                     )
                 }
             }
+            if (readingThis) AloudBar(settings)
             HorizontalDivider(color = theme.muted)
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = theme.accent, trackColor = theme.muted)
             LazyColumn(
@@ -504,14 +513,13 @@ fun ReaderScreen(
     }
 }
 
-/** Shown while text is selected: a colour to highlight it in, or Remove for the highlights it touches. */
+/** Shown while text is selected: a colour to highlight it in, Google to look it up, or Remove for the highlights it touches. */
 @Composable
-private fun HighlightBar(canRemove: Boolean, onColor: (Int) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
+private fun HighlightBar(canRemove: Boolean, onColor: (Int) -> Unit, onRemove: () -> Unit, onLookUp: (LookUp) -> Unit, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onClose) {
             Icon(painterResource(R.drawable.ic_close), contentDescription = "Cancel")
         }
-        Text("Highlight", fontSize = 16.sp, modifier = Modifier.padding(end = 8.dp))
         HIGHLIGHT_COLORS.forEachIndexed { i, color ->
             Box(
                 Modifier
@@ -523,7 +531,15 @@ private fun HighlightBar(canRemove: Boolean, onColor: (Int) -> Unit, onRemove: (
             )
         }
         Spacer(Modifier.weight(1f))
-        if (canRemove) TextButton(onClick = onRemove) { Text("Remove") }
+        if (canRemove) IconButton(onClick = onRemove) {
+            Icon(painterResource(R.drawable.ic_delete), contentDescription = "Remove highlight")
+        }
+        IconButton(onClick = { onLookUp(LookUp.Define) }) {
+            Icon(painterResource(R.drawable.ic_search), contentDescription = "Define with Google")
+        }
+        IconButton(onClick = { onLookUp(LookUp.Translate) }) {
+            Icon(painterResource(R.drawable.ic_translate), contentDescription = "Translate with Google")
+        }
     }
 }
 

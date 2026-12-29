@@ -94,6 +94,7 @@ private class FakeShelfDao : BookShelfDao {
     override suspend fun deleteCategory(id: Long) = error("Not used")
     override suspend fun unlink(bookId: Long, categoryId: Long) = error("Not used")
     override fun bookmarks() = error("Not used")
+    override fun highlights() = error("Not used")
     override suspend fun updateMark(mark: BookMark) = error("Not used")
     override suspend fun deleteMark(id: Long) = error("Not used")
     override suspend fun deleteVisit(bookId: Long, day: Long) = error("Not used")

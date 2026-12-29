@@ -136,3 +136,12 @@ These are in the side menu <img src="https://raw.githubusercontent.com/wiki/arv-
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/history.png" width="20" height="20" align="top" alt="History"> **History** lists the pages of the last 90 days. Turn off **Record history** to stop recording, or tap **Clear history**.
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/offline_pin.png" width="20" height="20" align="top" alt="Tick"> **Downloads** lists downloaded novels first, then the chapters you saved one at a time.
 - Press and hold a bookmark or history entry to open it in a new tab.
+
+## Highlights
+
+<img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/highlight.png" width="20" height="20" align="top" alt="Highlights"> **Highlights**, in the side menu of Web Novels and of Books, lists everything you highlighted in [Reader Mode](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#highlights) and in [books](https://github.com/arv-qa/LirivonReader/wiki/Books#read-a-book), by title, with your notes.
+
+- Tap one to open its chapter or book where it is.
+- Show **All**, only **Web Novels** or only **Books**.
+- Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/close.png" width="20" height="20" align="top" alt="Cross"> beside one to remove it.
+- Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/download.png" width="20" height="20" align="top" alt="Download arrow"> at the top to save the ones shown as a text file, wherever you choose.

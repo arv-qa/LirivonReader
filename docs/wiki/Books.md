@@ -55,9 +55,10 @@ Tap the middle of the page to show or hide the controls.
 - **Move around:** drag the slider at the bottom to go anywhere, then tap **Back to** to return. **Contents** lists the chapters, and your bookmarks and highlights.
 - **Time left:** above the slider, how long the chapter and the book still take at [your pace](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#time-left).
 - **Bookmark:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/bookmark_border.png" width="20" height="20" align="top" alt="Bookmark button"> at the top.
-- **Highlights and notes:** press and hold text, then pick a colour: yellow, green or pink. Tap a highlight to change its colour, write a note or remove it.
+- **Highlights and notes:** press and hold text, then pick a colour: yellow, green or pink. Tap a highlight to change its colour, write a note or remove it. **Highlights** in the side menu [lists them all](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights).
+- **Define and Translate** are in the same menu over the text. They [look it up with Google](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word).
 - **Search:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> to find words in the whole book.
-- **Read aloud:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/play_arrow.png" width="20" height="20" align="top" alt="Play button"> to hear the chapter from the page you are on. It goes on with the screen off and stops at the end of the chapter.
+- **Read aloud:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/play_arrow.png" width="20" height="20" align="top" alt="Play button"> to hear the chapter from the page you are on. It goes on with the screen off and from chapter to chapter, and your place moves along. The controls then show a bar for the [speed, voice and sleep timer](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#read-aloud).
 - **Pictures:** tap one to see it on the whole screen, and pinch to zoom.
 
 ### How a book looks

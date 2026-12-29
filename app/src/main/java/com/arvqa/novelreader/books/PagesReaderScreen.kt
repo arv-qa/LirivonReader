@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.arvqa.novelreader.data.BookMark
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.reader.AloudBar
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.PAGE_MS
@@ -145,23 +146,25 @@ fun PagesReaderScreen(
     var found by remember(showBars) { mutableStateOf<String?>(null) }
 
     // Read aloud, which goes on when the book closes. The screen follows it to the next page.
-    val spokenFrom = ReadAloud.chapter?.url?.takeIf { it.startsWith(spokenUrl(bookId, 0).dropLast(1)) }?.substringAfterLast('/')?.toIntOrNull()
-    val speaking = spokenFrom != null && ReadAloud.playing
+    // Where it was stays known after it stops, for a screen that was off to catch up.
+    val spokenFrom = ReadAloud.last?.url?.takeIf { it.startsWith(spokenUrl(bookId, 0).dropLast(1)) }?.substringAfterLast('/')?.toIntOrNull()
+    val readingThis = spokenFrom != null && ReadAloud.chapter != null
+    val speaking = readingThis && ReadAloud.playing
     var spoken by remember(book) { mutableStateOf<Spoken?>(null) }
     LaunchedEffect(book, spokenFrom) {
         if (spokenFrom != null && spoken?.chapter?.url != spokenUrl(bookId, spokenFrom)) spoken = spokenPages(book, bookId, spokenFrom, item.title)
     }
-    val spokenPage = if (spokenFrom == null) null else spoken?.places?.getOrNull(ReadAloud.paragraph)?.let(::pageAt)
+    val spokenPage = spoken?.takeIf { spokenFrom != null && it.chapter.url == spokenUrl(bookId, spokenFrom) }?.places?.getOrNull(ReadAloud.paragraph)?.let(::pageAt)
     var followed by remember(book) { mutableStateOf<Int?>(null) }
     LaunchedEffect(spokenPage) {
-        // Another page the reader went to meanwhile stays on screen.
-        if (speaking && spokenPage != null && (followed ?: pages.page) == pages.page) pages.show(spokenPage)
+        if (spokenPage == null) return@LaunchedEffect
+        // Another page the reader went to meanwhile stays on screen, and so does the place a book opens at.
+        if ((speaking || followed != null) && (followed ?: pages.page) == pages.page) pages.show(spokenPage)
         followed = spokenPage
     }
     fun readAloud() {
-        val chapter = ReadAloud.chapter
         if (speaking) return ReadAloud.pause(activity)
-        if (spokenPage == page && chapter != null) return ReadAloud.play(activity, chapter, ReadAloud.paragraph, saveProgress = false, item)
+        if (readingThis && spokenPage == page) return ReadAloud.resume(activity)
         scope.launch {
             val text = spokenPages(book, bookId, page, item.title)
             if (text == null) {
@@ -170,7 +173,7 @@ fun PagesReaderScreen(
             }
             spoken = text
             followed = page
-            ReadAloud.play(activity, text.chapter, 0, saveProgress = false, item)
+            ReadAloud.play(activity, text.chapter, 0, bookAloud(library, bookId, item, text, chapters = false))
         }
     }
 
@@ -222,6 +225,7 @@ fun PagesReaderScreen(
                 onSearch = if (book.hasText) ({ showSearch = true }) else null,
                 speaking = speaking,
                 onReadAloud = if (book.hasText) ::readAloud else null,
+                aloud = { if (readingThis) AloudBar(settings) },
                 onStyle = { showStyle = true },
                 onGo = ::jump,
                 onReturn = {

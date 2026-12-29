@@ -104,6 +104,10 @@ interface BookShelfDao {
     @Query("SELECT * FROM book_mark WHERE color IS NULL ORDER BY created_at DESC")
     fun bookmarks(): Flow<List<BookMark>>
 
+    /** The highlights of every book, oldest first. */
+    @Query("SELECT * FROM book_mark WHERE color IS NOT NULL ORDER BY created_at")
+    fun highlights(): Flow<List<BookMark>>
+
     @Insert
     suspend fun addMark(mark: BookMark)
 

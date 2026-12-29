@@ -85,6 +85,8 @@ class ShelfActions(
     /** Deletes the single chapters saved in Reader Mode at these addresses. */
     val onRemoveOffline: (urls: List<String>) -> Unit,
     val onTabs: () -> Unit,
+    /** Opens the list of highlights. */
+    val onHighlights: () -> Unit,
     val onBooks: () -> Unit,
     /** Refreshes every added novel from its site, or stops that. */
     val onRefresh: () -> Unit,
@@ -146,6 +148,10 @@ fun ShelfScreen(
                 MenuItem("Open tabs", R.drawable.ic_grid_view, selected = false, count = openTabs) {
                     scope.launch { menu.close() }
                     actions.onTabs()
+                }
+                MenuItem("Highlights", R.drawable.ic_highlight, selected = false) {
+                    scope.launch { menu.close() }
+                    actions.onHighlights()
                 }
                 HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 12.dp))
                 MenuItem("Go to Books", R.drawable.ic_book, selected = false, onClick = actions.onBooks)

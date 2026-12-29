@@ -22,7 +22,10 @@ Sign in on the site's page, as in any phone browser, then read as usual.
 The download screen says why. See [When it pauses by itself](https://github.com/arv-qa/LirivonReader/wiki/Offline-Downloads#when-it-pauses-by-itself).
 
 **There is no sound, or the wrong voice, with read aloud**
-Install a voice for the chapter's language in your phone's text-to-speech settings.
+Install a voice for the chapter's language in your phone's text-to-speech settings. To pick between the ones you have, tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="Sliders"> in the bar that shows while it reads.
+
+**Read aloud stops at the end of a chapter**
+Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="Sliders"> while it reads, and check that **Go on to the next chapter** is on and the sleep timer is off. It also stops, and says why, when the site doesn't answer, asks you to sign in or checks that you are human. Open the next chapter's page once and start again from there. When you read from Downloads, it stops where the downloaded chapters end.
 
 ## Books and comics
 

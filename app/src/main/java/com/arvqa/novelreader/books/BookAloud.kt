@@ -2,6 +2,8 @@ package com.arvqa.novelreader.books
 
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
+import com.arvqa.novelreader.reader.AloudTitle
+import com.arvqa.novelreader.stats.ReadItem
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,6 +59,50 @@ suspend fun spokenPages(book: PageBook, bookId: Long, from: Int, title: String):
     }
     if (blocks.isEmpty()) return@withContext null
     Spoken(Chapter(spokenUrl(bookId, from), title, "Page ${from + 1}", blocks, prevUrl = null, nextUrl = null), places)
+}
+
+/**
+ * The book [bookId] for read aloud, which starts with [first]. The file is opened again for each chapter
+ * or, in a PDF, the next pages, as the book may be closed by then.
+ */
+fun bookAloud(library: BookLibrary, bookId: Long, item: ReadItem, first: Spoken, chapters: Boolean): AloudTitle {
+    val places = mutableMapOf(first.chapter.url to first.places)
+    return AloudTitle(
+        item = item,
+        chapters = chapters,
+        next = { chapter ->
+            val next = spokenAfter(library, bookId, chapter)
+            // The places of the chapter being read are still needed.
+            places.keys.retainAll { it == chapter.url }
+            next?.let { places[it.chapter.url] = it.places }
+            next?.chapter
+        },
+        heard = { chapter, paragraph -> places[chapter.url]?.getOrNull(paragraph)?.let { library.savePlace(bookId, it, chapter.chapterTitle) } },
+    )
+}
+
+/** The next chapter file with text after [chapter], or the next pages with text, or null at the end of the book. */
+private suspend fun spokenAfter(library: BookLibrary, bookId: Long, chapter: Chapter): Spoken? {
+    val at = chapter.url.substringAfterLast('/').toInt()
+    val book = library.dao.get(bookId) ?: error("the book was removed")
+    return when (val opened = library.open(book, password = null)) {
+        is OpenResult.Opened -> try {
+            val contents = contentsOf(opened.book)
+            (at + 1 until opened.book.readingOrder.size).firstNotNullOfOrNull { file ->
+                spokenText(opened.book, bookId, file, contents.getOrNull(currentEntry(contents.map { it.file }, file))?.title)
+            }
+        } finally {
+            opened.book.close()
+        }
+        is OpenResult.Pages -> try {
+            (at + SPOKEN_PAGES until opened.book.pageCount step SPOKEN_PAGES).firstNotNullOfOrNull { spokenPages(opened.book, bookId, it, book.title) }
+        } finally {
+            opened.book.close()
+        }
+        is OpenResult.NeedsPassword -> error("open the book again with its password")
+        is OpenResult.Failed -> error(opened.reason)
+        is OpenResult.Chapters -> null
+    }
 }
 
 /** [text] cut at spaces into pieces of at most [max] characters. */

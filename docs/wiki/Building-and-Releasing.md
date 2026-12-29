@@ -5,7 +5,7 @@
 - `cargo install cargo-ndk --version 4.1.2 --locked`
 - An Android NDK, found through `ANDROID_NDK_HOME` or the SDK's `ndk/` folder
 
-The app runs on 64-bit ARM only, so it doesn't start on x86_64 emulators.
+The app has code for 64-bit ARM only. Google's x86_64 emulator images of Android 11 and later, with Google APIs, translate it and can run the app.
 
 ## Build and check
 
@@ -13,7 +13,13 @@ The app runs on 64-bit ARM only, so it doesn't start on x86_64 emulators.
 ./gradlew assembleRelease lint testDebugUnitTest
 ```
 
-This builds the APK, signed with the debug key, and runs the checks. The build downloads EasyList and EasyPrivacy into the APK. The **Build** workflow on GitHub does the same when run by hand, but runs only the tests of what could lose or leak a reader's data and of opening books. `cargo test` in `adblock/rust` runs the filter library's own tests.
+This builds the APK, signed with the debug key, and runs the checks. The build downloads EasyList and EasyPrivacy into the APK. The **Build** workflow on GitHub does the same when run by hand, but runs only the tests of what could lose or leak a reader's data and of opening books. ## The test on an emulator
+
+After each build the **Build** workflow opens the APK on an emulator with Android 14. `.github/emulator/try_app.py` goes through the app by what is on the screen: the welcome screen, a web page, Settings, a book, incognito mode, look up, read aloud and highlights. It fails when something isn't there or the app crashed, and keeps pictures and the log as **screens** on the run's page. A release is published only when it passes.
+
+To try a published version without building, run the workflow by hand with its version, such as `v9.2.0`. With a phone or an emulator connected, `python3 .github/emulator/try_app.py <apk>` does the same on your computer. It installs the app there, so don't use a phone whose library you want to keep.
+
+`cargo test` in `adblock/rust` runs the filter library's own tests.
 
 ## Release a version
 
@@ -22,7 +28,7 @@ This builds the APK, signed with the debug key, and runs the checks. The build d
 3. Add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md`, and make it the latest version there and in `docs/wiki/Home.md`.
 4. Merge it to `main` through a pull request.
 
-The **Release** workflow then tags the version, and the tag's build publishes the signed APK as a GitHub release. The app finds it there the next time it is opened, or on its next daily check.
+The **Release** workflow then tags the version, and the tag's build tries the signed APK on an emulator and publishes it as a GitHub release. The app finds it there the next time it is opened, or on its next daily check.
 
 ## Signing
 
