@@ -89,8 +89,8 @@ import com.arvqa.novelreader.reader.textOf
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
 import com.arvqa.novelreader.stats.ReadingNow
-import com.arvqa.novelreader.stats.readItem
 import com.arvqa.novelreader.stats.ReadingStats
+import com.arvqa.novelreader.stats.readItem
 import com.arvqa.novelreader.stats.rememberPace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

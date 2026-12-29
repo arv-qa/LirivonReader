@@ -316,7 +316,7 @@ private fun HistoryList(books: List<Book>, library: BookLibrary, settings: Setti
                         Column(Modifier.weight(1f)) {
                             Text(titles[visit.bookId].orEmpty(), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                listOfNotNull(visit.chapter, "${percentText(visit.percent)}").joinToString(" · "),
+                                listOfNotNull(visit.chapter, percentText(visit.percent)).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

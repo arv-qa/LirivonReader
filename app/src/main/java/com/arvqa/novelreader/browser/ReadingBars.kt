@@ -134,7 +134,7 @@ fun NovelBar(novel: NovelCounts, tab: Tab, pace: Double?, onStep: (forward: Bool
             else -> "Your current chapter"
         },
         line = if (listed != null) {
-            listOfNotNull("${percentText(tab.percent)}", pace?.let { tab.left?.let { left -> "about ${timeFor(left, it)} left" } }).joinToString(" · ")
+            listOfNotNull(percentText(tab.percent), pace?.let { tab.left?.let { left -> "about ${timeFor(left, it)} left" } }).joinToString(" · ")
         } else {
             listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", ")
         },

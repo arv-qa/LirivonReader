@@ -484,7 +484,7 @@ fun ReaderScreen(
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(chapter.chapterTitle.orEmpty(), fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f))
-                    Text(listOfNotNull(pace?.let { "About ${timeFor(left, it)} left" }, "${percentText(progress)}").joinToString(" · "), fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
+                    Text(listOfNotNull(pace?.let { "About ${timeFor(left, it)} left" }, percentText(progress)).joinToString(" · "), fontSize = 14.sp, modifier = Modifier.padding(start = 12.dp))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     ChapterButton(chapter.prevUrl, loading, onOpen, theme.muted, theme.ink, Modifier.weight(1f)) {
