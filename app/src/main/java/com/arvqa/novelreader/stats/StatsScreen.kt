@@ -71,6 +71,9 @@ import com.arvqa.novelreader.data.Finished
 import com.arvqa.novelreader.data.ReadingSession
 import com.arvqa.novelreader.incognito.IncognitoMark
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.library.BackButton
+import com.arvqa.novelreader.library.Card
+import com.arvqa.novelreader.library.Heading
 import com.arvqa.novelreader.novels.NovelTile
 import com.arvqa.novelreader.settings.Settings
 import java.time.Instant
@@ -90,9 +93,7 @@ fun StatsScreen(stats: ReadingStats, settings: Settings, library: BookLibrary, o
     Surface(modifier.fillMaxSize()) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                }
+                BackButton(onBack)
                 IncognitoMark(Modifier.padding(end = 8.dp))
                 Text("Reading stats", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 StatsMenu(stats, settings, onGoals = { goals = true }, onClear = { clearing = true })
@@ -429,16 +430,6 @@ fun TodayLine(stats: ReadingStats, settings: Settings, onClick: () -> Unit) {
             }
         }
     }
-}
-
-@Composable
-private fun Card(content: @Composable () -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.padding(16.dp)) { content() } }
-}
-
-@Composable
-private fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
 }
 
 @Composable

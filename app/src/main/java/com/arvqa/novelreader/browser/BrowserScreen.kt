@@ -55,10 +55,13 @@ import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ChapterExtractor
 import com.arvqa.novelreader.extract.ExtractionResult
+import com.arvqa.novelreader.extract.chapterOrNull
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.feedbackUrl
 import com.arvqa.novelreader.incognito.IncognitoWebView
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.library.MenuOption
+import com.arvqa.novelreader.library.OptionsMenu
 import com.arvqa.novelreader.novels.AddNovelDialog
 import com.arvqa.novelreader.novels.Added
 import com.arvqa.novelreader.novels.Adding
@@ -70,6 +73,7 @@ import com.arvqa.novelreader.novels.ShelfItem
 import com.arvqa.novelreader.novels.ShelfScreen
 import com.arvqa.novelreader.novels.ShelfSection
 import com.arvqa.novelreader.novels.pageKind
+import com.arvqa.novelreader.novels.readingMode
 import com.arvqa.novelreader.offline.DownloadScreen
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.offline.OfflineChapters
@@ -85,13 +89,9 @@ import com.arvqa.novelreader.reader.textOf
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
 import com.arvqa.novelreader.stats.ReadingNow
-import com.arvqa.novelreader.stats.ReadingStats
 import com.arvqa.novelreader.stats.readItem
-import com.arvqa.novelreader.stats.readPart
+import com.arvqa.novelreader.stats.ReadingStats
 import com.arvqa.novelreader.stats.rememberPace
-import com.arvqa.novelreader.stats.timeFor
-import java.util.Locale
-import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -179,6 +179,9 @@ fun BrowserScreen(
     val bookmarked by remember(pageKey) { database.bookmarks().isSaved(pageKey) }.collectAsState(false)
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+
+    /** The paragraph where the reader stopped in the chapter at [url] in Reader Mode, or the first. */
+    suspend fun savedParagraph(url: String): Int = progress.get(normalizeUrl(url))?.paragraphIndex ?: 0
 
     fun refreshAll() {
         if (shelf.refreshingAll != null) return shelf.stopRefreshing()
@@ -291,7 +294,7 @@ fun BrowserScreen(
                 return@launch
             }
             SessionLog.log("Reader: downloaded copy")
-            startParagraph = progress.get(normalizeUrl(saved.url))?.paragraphIndex ?: 0
+            startParagraph = savedParagraph(saved.url)
             loadingChapter = false
             chapter = saved
         }
@@ -312,15 +315,14 @@ fun BrowserScreen(
 
     /** Goes on with a novel where the reader stopped, in the mode they read it in. */
     fun continueNovel(item: ShelfItem) {
-        val mode = item.counts?.novel?.placeMode?.let { name -> BrowseMode.entries.find { it.name == name } } ?: BrowseMode.Reader
+        val mode = item.counts?.readingMode ?: BrowseMode.Reader
         openChapter(item.counts?.novel?.id, item.chapterUrl ?: return, mode)
     }
 
     /** Opens a chapter from a novel's list: a saved one from the phone, any other in the mode the novel is read in. */
     fun openListed(row: OfflineChapter) {
         val counts = novels.find { it.novel.id == row.novelId }
-        val mode = counts?.novel?.placeMode?.let { name -> BrowseMode.entries.find { it.name == name } }
-        openChapter(row.novelId, row.url, if (row.state == ChapterState.Verified) BrowseMode.Reader else mode)
+        openChapter(row.novelId, row.url, if (row.state == ChapterState.Verified) BrowseMode.Reader else counts?.readingMode)
     }
 
     /** Finds which chapter of a shelved novel [tab] shows at [url], and makes a chapter just opened the reader's place. */
@@ -522,7 +524,7 @@ fun BrowserScreen(
         loadingChapter = true
         view.evaluateJavascript(TEXT_AT_TOP_SCRIPT) { topJson ->
             val textAtTop = JSONTokener(topJson).nextValue() as? String ?: ""
-            view.evaluateJavascript("document.documentElement.outerHTML") { json ->
+            view.evaluateJavascript(HTML_SCRIPT) { json ->
                 val url = view.url.orEmpty()
                 val html = JSONTokener(json).nextValue() as? String
                 scope.launch {
@@ -536,11 +538,11 @@ fun BrowserScreen(
                     val extracted = when (result) {
                         is ExtractionResult.Success -> result.chapter
                         is ExtractionResult.LowConfidence -> {
-                            Toast.makeText(context, "${result.reason}. If text is missing, switch back to the web page.", Toast.LENGTH_LONG).show()
+                            toast("${result.reason}. If text is missing, switch back to the web page.")
                             result.chapter
                         }
                         is ExtractionResult.Failed -> {
-                            Toast.makeText(context, result.reason, Toast.LENGTH_LONG).show()
+                            toast(result.reason)
                             null
                         }
                     }
@@ -548,7 +550,7 @@ fun BrowserScreen(
                     SessionLog.log("Reader: ${result::class.simpleName}, ${extracted?.blocks?.size ?: 0} blocks, next ${extracted?.nextUrl != null}${reason?.let { ", $it" }.orEmpty()}, in ${System.currentTimeMillis() - start} ms")
                     // A page scrolled down opens Reader Mode at the same text, otherwise at the saved place.
                     startParagraph = extracted?.let { blockAt(it.blocks.map(::textOf), textAtTop) }
-                        ?: extracted?.let { progress.get(normalizeUrl(it.url))?.paragraphIndex } ?: 0
+                        ?: extracted?.let { savedParagraph(it.url) } ?: 0
                     val listed = extracted?.let { withContext(Dispatchers.IO) { downloads.alongList(it) } }
                     loadingChapter = false
                     chapter = listed
@@ -592,7 +594,7 @@ fun BrowserScreen(
     fun reportExtraction() {
         val view = tabs.selected.webView ?: return
         val url = view.url.orEmpty()
-        view.evaluateJavascript("document.documentElement.outerHTML") { json ->
+        view.evaluateJavascript(HTML_SCRIPT) { json ->
             val html = JSONTokener(json).nextValue() as? String ?: return@evaluateJavascript
             scope.launch {
                 val outline = withContext(Dispatchers.Default) { ChapterExtractor.outline(html, url, settings.readerSelectorFor(url)) }
@@ -622,14 +624,14 @@ fun BrowserScreen(
         val url = view.url.orEmpty()
         view.evaluateJavascript(pickScript(x, y)) { selectorJson ->
             val selector = JSONTokener(selectorJson).nextValue() as? String
-            view.evaluateJavascript("document.documentElement.outerHTML") { json ->
+            view.evaluateJavascript(HTML_SCRIPT) { json ->
                 val html = JSONTokener(json).nextValue() as? String
                 scope.launch {
                     val result = if (selector.isNullOrEmpty() || html == null) null
                     else withContext(Dispatchers.Default) { ChapterExtractor.extract(html, url, selector) }
                     SessionLog.log("Pick: ${result?.let { it::class.simpleName } ?: "nothing"}")
                     if (result == null || result is ExtractionResult.Failed) {
-                        Toast.makeText(context, "No chapter text there. Tap a paragraph of the chapter.", Toast.LENGTH_LONG).show()
+                        toast("No chapter text there. Tap a paragraph of the chapter.")
                         return@launch
                     }
                     settings.setReaderSelector(url, selector)
@@ -686,15 +688,7 @@ fun BrowserScreen(
                 tab.url = url
                 tab.canGoBack = back
                 tab.canGoForward = this.canGoForward()
-                if (moved) {
-                    tab.listed = null
-                    tab.other = null
-                    tab.beforeList = null
-                    tab.afterList = null
-                    tab.linksFound = false
-                    tab.text = null
-                    tab.left = null
-                }
+                if (moved) tab.forgetPage()
                 scope.launch {
                     locate(tab, url)
                     // Some sites change page without loading one, which never finishes.
@@ -736,7 +730,7 @@ fun BrowserScreen(
                         val saved = withContext(Dispatchers.IO) { downloads.open(it.url) ?: offline.get(it.url) } ?: return@launch
                         SessionLog.log("Reader: saved copy")
                         tab.readAfterLoad = false
-                        startParagraph = progress.get(normalizeUrl(saved.url))?.paragraphIndex ?: 0
+                        startParagraph = savedParagraph(saved.url)
                         loadingChapter = false
                         chapter = saved
                     }
@@ -827,11 +821,7 @@ fun BrowserScreen(
             val html = tab.webView?.run(HTML_SCRIPT) as? String ?: continue
             val url = tab.url
             tab.text = withContext(Dispatchers.Default) {
-                when (val read = ChapterExtractor.extract(html, url, settings.readerSelectorFor(url))) {
-                    is ExtractionResult.Success -> read.chapter
-                    is ExtractionResult.LowConfidence -> read.chapter
-                    is ExtractionResult.Failed -> null
-                }?.let { ChapterText(it.blocks.map(::textOf)) }
+                ChapterExtractor.extract(html, url, settings.readerSelectorFor(url)).chapterOrNull?.let { ChapterText(it.blocks.map(::textOf)) }
             }
         }
         follow(tab)
@@ -850,10 +840,10 @@ fun BrowserScreen(
     BackHandler(enabled = picking && !onShelf) { picking = false }
     Box(modifier) {
         Column {
-            val refresh = ReadingOption("Refresh") { selectedTab.webView?.reload() }
-            val desktop = ReadingOption("Desktop site", checked = selectedTab.desktop, onClick = ::toggleDesktopSite)
+            val refresh = MenuOption("Refresh") { selectedTab.webView?.reload() }
+            val desktop = MenuOption("Desktop site", checked = selectedTab.desktop, onClick = ::toggleDesktopSite)
             if (selectedTab.plain) {
-                PlainTopBar(selectedTab.title ?: hostOf(pageUrl), onClose = ::closePlain) { ReadingMenu(listOf(refresh, desktop)) }
+                PlainTopBar(selectedTab.title ?: hostOf(pageUrl), onClose = ::closePlain) { OptionsMenu(listOf(refresh, desktop)) }
             } else {
                 val name = novel?.novel?.let { it.title ?: it.siteDomain }
                 ReadingTopBar(
@@ -863,11 +853,11 @@ fun BrowserScreen(
                     onIndex = novel?.let { { novelPage = it.novel.id } },
                     onTabs = { showTabs = true },
                 ) {
-                    ReadingMenu(
+                    OptionsMenu(
                         listOfNotNull(
                             refresh,
-                            ReadingOption("Forward", enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
-                            ReadingOption(if (bookmarked) "Remove bookmark" else "Bookmark this page") {
+                            MenuOption("Forward", enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
+                            MenuOption(if (bookmarked) "Remove bookmark" else "Bookmark this page") {
                                 scope.launch {
                                     if (bookmarked) {
                                         database.bookmarks().delete(pageKey)
@@ -876,14 +866,14 @@ fun BrowserScreen(
                                     }
                                 }
                             },
-                            ReadingOption("Set as current chapter", enabled = novel != null && selectedTab.listed == null && selectedTab.other == null, onClick = ::setAsCurrent),
-                            ReadingOption("Add as a novel", enabled = selectedTab.listed == null && adding?.busy != true, onClick = ::addThisPage),
-                            ReadingOption("Find in page") { finding = true },
+                            MenuOption("Set as current chapter", enabled = novel != null && selectedTab.listed == null && selectedTab.other == null, onClick = ::setAsCurrent),
+                            MenuOption("Add as a novel", enabled = selectedTab.listed == null && adding?.busy != true, onClick = ::addThisPage),
+                            MenuOption("Find in page") { finding = true },
                             desktop,
-                            ReadingOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
-                            ReadingOption("Show Reader the chapter text", onClick = ::startPicking),
+                            MenuOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
+                            MenuOption("Show Reader the chapter text", onClick = ::startPicking),
                             // The report is public, and names the page.
-                            ReadingOption("Report a Reader problem", onClick = ::reportExtraction).takeUnless { incognito },
+                            MenuOption("Report a Reader problem", onClick = ::reportExtraction).takeUnless { incognito },
                         ),
                     )
                 }
@@ -942,23 +932,7 @@ fun BrowserScreen(
                     )
                 }
             }
-            if (novel != null) {
-                val listed = selectedTab.listed
-                val chapterName = if (novel.number > 0 && !novel.followed) "chapter ${novel.number}" else novel.novel.placeTitle
-                val total = "%,d".format(Locale.US, novel.total)
-                ChapterBar(
-                    title = when {
-                        listed == null -> if (novel.novel.placeUrl == null) "Not started" else "Your place is kept"
-                        novel.followed -> listed.title?.ifEmpty { null } ?: "Your current chapter"
-                        listed.number > 0 -> "Chapter ${listed.number} of $total"
-                        else -> "Your current chapter"
-                    },
-                    line = if (listed != null) listOfNotNull("${(selectedTab.percent * 100).toInt()}%", pagePace?.let { pace -> selectedTab.left?.let { "about ${timeFor(it, pace)} left" } }).joinToString(" · ") else listOfNotNull(novel.novel.title ?: novel.novel.siteDomain, chapterName).joinToString(", "),
-                    percent = if (listed != null) selectedTab.percent else null,
-                    onPrevious = { step(forward = false) }.takeIf { listed != null && (listed.number > 1 && !novel.followed || selectedTab.beforeList != null) },
-                    onNext = { step(forward = true) }.takeIf { listed != null && (listed.number in 1 until novel.total && !novel.followed || selectedTab.afterList != null) },
-                )
-            }
+            if (novel != null) NovelBar(novel, selectedTab, pagePace, onStep = ::step)
         }
         if (onShelf) {
             ShelfScreen(
@@ -1026,7 +1000,7 @@ fun BrowserScreen(
                 val behind = chapterBehind ?: return
                 chapterBehind = null
                 scope.launch {
-                    startParagraph = progress.get(normalizeUrl(behind.url))?.paragraphIndex ?: 0
+                    startParagraph = savedParagraph(behind.url)
                     chapter = behind
                 }
             }
@@ -1145,18 +1119,13 @@ fun BrowserScreen(
         )
     }
     book?.let { url ->
-        AlertDialog(
-            onDismissRequest = { book = null },
-            title = { Text("Add to Books?") },
-            text = { Text("This download is a book. The app can keep a copy and add it to your books.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    book = null
-                    onAddBook(url)
-                    if (tabs.selected.plain) closePlain()
-                }) { Text("Add to Books") }
+        AddToBooksDialog(
+            onAdd = {
+                book = null
+                onAddBook(url)
+                if (tabs.selected.plain) closePlain()
             },
-            dismissButton = { TextButton(onClick = { book = null }) { Text("Cancel") } },
+            onDismiss = { book = null },
         )
     }
 
@@ -1192,3 +1161,15 @@ private const val TEXT_TRIES = 6
 
 /** How long after a page opens it is looked at again, for sites that draw their pages with script. */
 private const val INSPECT_DELAY_MS = 2_500L
+
+/** Asks whether a download that is a book should go to Books. */
+@Composable
+private fun AddToBooksDialog(onAdd: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add to Books?") },
+        text = { Text("This download is a book. The app can keep a copy and add it to your books.") },
+        confirmButton = { TextButton(onClick = onAdd) { Text("Add to Books") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}

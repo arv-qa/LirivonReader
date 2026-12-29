@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.library.BackButton
 
 /** A rounded square with the number of open tabs in it, which opens the tab list. */
 @Composable
@@ -60,9 +61,7 @@ fun TabsScreen(
     Surface(Modifier.fillMaxSize()) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                }
+                BackButton(onBack)
                 Text("Tabs", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = onNewTab, modifier = Modifier.padding(end = 8.dp)) { Text("New tab") }
             }

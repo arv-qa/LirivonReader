@@ -64,6 +64,17 @@ class Tab(url: String = "", val plain: Boolean = false) {
 
     /** Waits for scrolling to settle, to save the place. */
     var saving: Job? = null
+
+    /** Forgets what was found out about the page, as the tab went to another. */
+    fun forgetPage() {
+        listed = null
+        other = null
+        beforeList = null
+        afterList = null
+        linksFound = false
+        text = null
+        left = null
+    }
 }
 
 /** A chapter of another novel. [shelfId] is the novel's id when it is on the shelf. */

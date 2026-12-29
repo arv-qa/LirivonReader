@@ -17,8 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.appearance.LocalDateTimeFormats
+import com.arvqa.novelreader.library.BackButton
 import com.arvqa.novelreader.update.Release
 import com.arvqa.novelreader.update.isNewer
 import com.arvqa.novelreader.update.latestRelease
@@ -90,9 +89,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     Surface(modifier.fillMaxSize()) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back")
-                }
+                BackButton(onBack)
                 Text("About", style = MaterialTheme.typography.titleLarge)
             }
             Column(
