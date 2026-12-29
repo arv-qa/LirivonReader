@@ -16,7 +16,7 @@ An e-reader for the book files you have, with a library of its own.
 | **PDF** | Page by page. See [PDF files](#pdf-files) |
 | **CBZ** | As a comic. See [Comics](https://github.com/arv-qa/LirivonReader/wiki/Comics) |
 
-**Not opened:** CBR and DjVu files, Kindle books made of fixed print pages, and books whose text is locked by copy protection. When you add a book that may be protected, Lirivon warns you first. You are responsible for having the right to use it, and the app doesn't remove protection.
+**Not opened:** CBR and DjVu files, Kindle books made of fixed print pages, and books whose text is locked by copy protection. When a book you add says it is protected, Lirivon tells you first. You are responsible for having the right to use it, and the app doesn't remove protection. An **.acsm** file isn't a book, but a ticket for downloading one with Adobe's software.
 
 ## Add books
 
@@ -39,12 +39,12 @@ The largest file it takes is 500 MB.
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> | Searches by title or author. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> | Switches between a grid of covers and a list, sorts by last read, title, author or date added, and filters by status or category. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/add.png" width="20" height="20" align="top" alt="Plus button"> | Adds books. |
-| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, send feedback, and About and updates. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), send feedback, and About and updates. |
 
 - **Categories:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button">, then **Edit categories**, to make your own. A book can be in several.
 - **Status:** Reading, Completed, On Hold, Dropped or Plan to Read.
-- **Press and hold a book** to select it. Then **⋮** has **Status and categories**, **Locate the file** and, for a book added by a link, **Keep on phone**.
-- **Remove several at once:** select one, tap the others, then tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/delete.png" width="20" height="20" align="top" alt="Bin">. The files on your phone are not deleted.
+- **Press and hold a book** to select it. Then **⋮** has **Status and categories**, **Edit title and author** (for your library only, as the file isn't changed), **Locate the file** and, for a book added by a link, **Keep on phone**.
+- **Change several at once:** select one and tap the others. **⋮ > Status and categories** then changes all of them. To remove them, tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/delete.png" width="20" height="20" align="top" alt="Bin">. The files on your phone are not deleted.
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/bookmark.png" width="20" height="20" align="top" alt="Bookmark"> **Bookmarks** covers all your books and comics, and <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/history.png" width="20" height="20" align="top" alt="History"> **History** shows what you read on each of the last 90 days. History can be turned off or cleared.
 
 ## Read a book

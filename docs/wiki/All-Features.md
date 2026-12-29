@@ -46,6 +46,7 @@ Everything Lirivon does, on one page.
 - Pictures on the whole screen
 - PDFs with zoom, themes and passwords
 - Reading history
+- Your own title and author for a book
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/comics.png" width="20" height="20" align="top" alt="Comics"> Comics
 
@@ -62,6 +63,7 @@ Everything Lirivon does, on one page.
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/offline_pin.png" width="20" height="20" align="top" alt="Tick"> Your data
 
 - [One folder](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage) on your phone, which stays if you uninstall the app
+- A screen that shows the last backup, where your files are and the room they take
 - Automatic backups that restore themselves, and backups by hand
 - [No account, ads or analytics](https://github.com/arv-qa/LirivonReader/wiki/Privacy-and-Permissions)
 
@@ -69,5 +71,6 @@ Everything Lirivon does, on one page.
 
 - [A daily check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback), and release notes after an update
 - Feedback and Reader reports by a GitHub form
-- Hold to select, and remove several novels, books or comics at once
+- The novel, book and comic you read last on the [welcome screen](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#the-welcome-screen)
+- Hold to select, and remove several novels, books or comics at once or change their status
 - About 5 MB to download

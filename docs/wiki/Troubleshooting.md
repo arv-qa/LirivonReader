@@ -29,6 +29,9 @@ Install a voice for the chapter's language in your phone's text-to-speech settin
 **A book can't be opened**
 Its text may be locked by copy protection, the file may be damaged, or it may be a kind the app doesn't read, such as CBR or DjVu. See [Kinds of file](https://github.com/arv-qa/LirivonReader/wiki/Books#kinds-of-file).
 
+**The file ends in .acsm**
+It isn't the book. It is a ticket that Adobe's own software uses to download a copy-protected book, so there is nothing in it to read.
+
 **The app says the file is missing**
 It was moved or renamed. Press and hold the book, then tap **⋮ > Locate the file**. Your place is kept.
 
@@ -48,6 +51,9 @@ Allow your browser or file manager to install unknown apps. The phone has to be 
 
 **"Lirivon can't reach its folder"**
 The access to all files was turned off. Tap **Allow access**. Your files are still there.
+
+**The last automatic backup failed**
+**⋮ > Storage and backups** says why. If the phone is out of storage, make some room. The app tries again the next time you leave it.
 
 **My library is gone after installing the app again**
 Allow access to all files, so the app can find its folder and restore the newest backup. If you had tapped **Not now** before, Android deleted the folder with the app. Books need their files, and downloaded novels need downloading again.
