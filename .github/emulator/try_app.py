@@ -158,8 +158,6 @@ def try_app(apk):
     tap("Yellow")
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
     picture("5-selected")
-    # The rest of the menu.
-    tap("More options")
     tap("Define")
     see("Define with Google")
     time.sleep(10)
