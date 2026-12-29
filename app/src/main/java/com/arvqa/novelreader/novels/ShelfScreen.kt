@@ -109,6 +109,7 @@ class ShelfActions(
     /** Adds a novel; one that was only read, [item], from its last chapter. */
     val onAdd: (item: ShelfItem?) -> Unit,
     /** Opens Storage and backups. */
+    val onStats: () -> Unit,
     val onStorage: () -> Unit,
     /** Opens a web page. */
     val onOpen: (url: String) -> Unit,
@@ -215,7 +216,7 @@ fun ShelfScreen(
                                 Icon(painterResource(R.drawable.ic_add), contentDescription = "Add a novel")
                             }
                         }
-                        ShelfMenu(settings, actions.onStorage, actions.onAbout) { close ->
+                        ShelfMenu(settings, actions.onStats, actions.onStorage, actions.onAbout) { close ->
                             if (section == ShelfSection.Novels) {
                                 DropdownMenuItem(
                                     text = { Text("Select novels") },

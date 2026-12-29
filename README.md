@@ -6,9 +6,9 @@ An ad-free Android app for reading web novels, books and comics.
 - **Books** is an e-reader for the book files you have: EPUB, PDF, Kindle, MOBI and FB2.
 - **Comics** reads CBZ files as pages or as a webtoon. It is a list of its own inside Books.
 
-A welcome screen asks which section to open, and has the novel, book and comic you read last to go on with.
+A welcome screen asks which section to open, and has the novel, book and comic you read last to go on with. Above them is how long you read today.
 
-<img src="docs/design/welcome.png" alt="Design preview of the welcome screen, with a Web Novels button, a Books button, and the last novel, book and comic" width="280">
+<img src="docs/design/welcome.png" alt="Design preview of the welcome screen, with a Web Novels button, a Books button, today's reading, and the last novel, book and comic" width="280">
 
 The user guide, [readme.html](readme.html), covers every feature and the version history. GitHub shows its source, so download it and open it in a browser. The [wiki](https://github.com/arv-qa/LirivonReader/wiki) has the same by topic, with every version explained in simple words. The pictures here and in the guide are drawn design previews, not photos of a phone.
 
@@ -50,11 +50,20 @@ A book whose text is locked by copy protection can't be opened.
 - **Chapters follow each other:** turn or scroll past the last page and the next one opens. Contents lists them all.
 - **Pages** zoom with two fingers and turn with a slide or a curl, in their own colours. Bookmark any of them.
 
+## Reading stats
+
+![Design previews of the reading stats, the same screen scrolled down, the goals, and a book that says how long the rest takes](docs/design/reading-stats.png)
+
+- **Reading time** in web novels, books and comics, with the chapters, pages and books finished, by week, month, year or in all.
+- **Streaks and goals:** days in a row, minutes a day and books a year.
+- **Time left** in a chapter, book or comic, at your own pace.
+- **On your phone only,** and in your backups. Turn it off or clear it in the same screen.
+
 ## Incognito mode
 
 ![Design previews of the side menu with Go to incognito mode, the lock, and the Web Novels shelf and the library in incognito mode](docs/design/incognito.png)
 
-- **A second library** with its own web novels, books, comics, history, bookmarks, settings and website sign-ins. Nothing you do in one mode shows in the other.
+- **A second library** with its own web novels, books, comics, history, bookmarks, reading stats, settings and website sign-ins. Nothing you do in one mode shows in the other.
 - **Open it** from the side menu of Web Novels or Books, with your fingerprint or the phone's PIN. The app always starts in normal mode.
 - **Kept private:** downloads stay out of the app's folder and out of the automatic backups, screenshots are blocked, and notifications show no titles.
 - **Not hidden:** websites and your internet provider still see your visits.

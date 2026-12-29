@@ -21,7 +21,7 @@ Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images
 ## Read a comic
 
 - **Turn pages** with a swipe, a tap on a side of the page or a volume key, and pinch to zoom. Page turns can slide, curl or do neither.
-- **Tap the middle** for the controls. The bookmark marks the page, and the slider goes anywhere in the chapter.
+- **Tap the middle** for the controls. The bookmark marks the page, and the slider goes anywhere in the chapter. Above it is how long the rest takes at [your pace](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#time-left).
 - Comics always show in their own colours, on black. They have no search or read aloud.
 
 ### Reading direction

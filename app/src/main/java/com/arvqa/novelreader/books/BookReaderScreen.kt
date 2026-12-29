@@ -63,6 +63,11 @@ import com.arvqa.novelreader.data.BookMark
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.PAGE_MS
+import com.arvqa.novelreader.stats.PagesSeen
+import com.arvqa.novelreader.stats.ReadItem
+import com.arvqa.novelreader.stats.leftInBook
+import com.arvqa.novelreader.stats.rememberPace
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -112,11 +117,12 @@ fun dropRestoredBookPages(fragments: FragmentManager, restore: () -> Unit) {
  * The pages of [book], turned by a swipe or a tap on the left or right third, the way
  * [settings] says, from [start] or the first page. A tap in the middle shows or hides the
  * controls, or a picture on its own. Each page shown is saved in the [library] as the place in the book [bookId].
- * [onLink] opens a web link. [title] is the reader's own name for the book, if it has another.
+ * [onLink] opens a web link. [item] names the book, and has the reader's own title for it.
  */
 @Composable
 fun BookReaderScreen(
     bookId: Long,
+    item: ReadItem,
     book: Publication,
     start: Locator?,
     library: BookLibrary,
@@ -124,7 +130,6 @@ fun BookReaderScreen(
     onLink: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    title: String = book.metadata.title.orEmpty(),
 ) {
     val activity = LocalActivity.current as FragmentActivity
     val scope = rememberCoroutineScope()
@@ -164,6 +169,17 @@ fun BookReaderScreen(
     LaunchedEffect(pages) {
         pages.fragment.currentLocator.collect { if (!pages.isMoving) library.savePlace(bookId, it, chapterOf(it)) }
     }
+    // Reading stats: the pages the reader stays on, and how long the rest takes.
+    val stats = library.stats
+    val seen = remember(book) { PagesSeen() }
+    LaunchedEffect(place) {
+        delay(PAGE_MS)
+        if (pages.isMoving) return@LaunchedEffect
+        place.locations.position?.let { stats.read(seen.at(it)) }
+        if (pages.isAtEnd()) stats.finish(item, item.item, whole = true)
+    }
+    val pace = rememberPace(stats, item)
+    val chapters = remember(positions, contents) { positions.map { currentEntry(contents.map { entry -> entry.file }, fileOf(book, it.href)) } }
     val marks by remember(bookId) { library.shelf.marks(bookId) }.collectAsState(emptyList())
     LaunchedEffect(pages, marks) { pages.fragment.applyDecorations(decorations(marks), HIGHLIGHTS) }
     val search = remember(book) { BookSearch(scope) { textIn(book, it) } }
@@ -189,7 +205,7 @@ fun BookReaderScreen(
         val file = fileOf(book, place.href)
         val chapter = ReadAloud.chapter
         if (speaking) return ReadAloud.pause(activity)
-        if (spokenFile == file && chapter != null) return ReadAloud.play(activity, chapter, ReadAloud.paragraph, saveProgress = false)
+        if (spokenFile == file && chapter != null) return ReadAloud.play(activity, chapter, ReadAloud.paragraph, saveProgress = false, item)
         scope.launch {
             val text = spokenText(book, bookId, file, chapterOf(place))
             if (text == null) {
@@ -198,7 +214,7 @@ fun BookReaderScreen(
             }
             val from = startOf(text.chapter.blocks.map { it.text }, pages.visibleText(), place.locations.progression ?: 0.0)
             spoken = text
-            ReadAloud.play(activity, text.chapter, from, saveProgress = false)
+            ReadAloud.play(activity, text.chapter, from, saveProgress = false, item)
         }
     }
     // The bookmark on this page, which the button removes.
@@ -270,7 +286,7 @@ fun BookReaderScreen(
         // Over the page, so showing them doesn't move the text.
         if (showBars) {
             Bars(
-                title = title,
+                title = item.title,
                 place = place,
                 positions = positions,
                 chapterOf = ::chapterOf,
@@ -294,6 +310,7 @@ fun BookReaderScreen(
                     returnTo?.let { pages.fragment.go(it) }
                     returnTo = null
                 },
+                left = { at -> pace?.let { leftInBook(chapters, at, it) } },
             )
         }
         picture?.let { PictureScreen(it, onClose = { picture = null }) }
@@ -353,6 +370,7 @@ fun BookReaderScreen(
  * size, and are empty until counted. After a jump, [returnTo] is the place it left. A book of
  * pictures has no [onSearch] or [onReadAloud], and [contents] names what its first button shows.
  * The slider of a comic goes the way its [direction] does: for a webtoon, down the side.
+ * [left] says how long the rest takes from a page, once that is known.
  */
 @Composable
 internal fun Bars(
@@ -373,6 +391,7 @@ internal fun Bars(
     onReturn: () -> Unit,
     contents: String = "Contents",
     direction: ComicDirection? = null,
+    left: (at: Int) -> String? = { null },
 ) {
     // Where the finger is on the slider, until it lets go.
     var dragged by remember { mutableStateOf<Int?>(null) }
@@ -440,6 +459,7 @@ internal fun Bars(
                     Column(Modifier.weight(1f)) {
                         Text(chapterOf(positions[at]).orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${at * 100 / (positions.size - 1)}% · ${at + 1} of ${positions.size}", style = MaterialTheme.typography.bodySmall)
+                        left(at)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
                     if (returnTo != null) TextButton(onClick = onReturn) { Text("Back to ${returnTo.locations.position ?: "where you were"}") }
                 }
@@ -622,6 +642,13 @@ private class BookPages(
         val lastWay = if (forward) book.readingOrder.last() else book.readingOrder.first()
         val inLastChapter = fragment.currentLocator.value.href.removeFragment().isEquivalent(lastWay.url())
         return !(inLastChapter && if (forward) lastInChapter else firstInChapter)
+    }
+
+    /** Whether the page shown is the book's last. */
+    suspend fun isAtEnd(): Boolean {
+        if (canGo(forward = true)) return false
+        if (!settings.bookStyle.scroll || book.metadata.layout == Layout.FIXED) return true
+        return fragment.evaluateJavascript("(function(){var e=document.scrollingElement;return e.scrollTop+window.innerHeight>=e.scrollHeight-8})()") == "true"
     }
 
     /** Turns the page as a tap or a volume key does. */

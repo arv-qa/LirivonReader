@@ -22,6 +22,7 @@ Tap **Aa** at the top.
 
 - **Turn pages:** tap the right side of the text or press Volume Down to move a screen forward. Tap the left side or press Volume Up to go back.
 - **Next chapter:** keep scrolling at the end of a chapter and the next one opens, or tap **Next**.
+- **Time left:** the line at the bottom says how far you are and, once the app knows [your pace](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#time-left), how long the rest of the chapter takes.
 - **Find in chapter:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier">, type a word, and step through the matches with the arrows.
 
 ## Highlights

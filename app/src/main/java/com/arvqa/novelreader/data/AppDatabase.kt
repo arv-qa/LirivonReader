@@ -20,11 +20,12 @@ import kotlinx.coroutines.flow.Flow
         ChapterProgress::class, Bookmark::class, HistoryEntry::class, Highlight::class, NovelStatus::class,
         OfflineNovel::class, OfflineChapter::class,
         Book::class, BookCategory::class, BookCategoryLink::class, BookMark::class, BookVisit::class,
+        ReadingSession::class, Finished::class,
     ],
-    version = 7,
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5),
-        AutoMigration(from = 5, to = 6, spec = ShelveDownloads::class), AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 5, to = 6, spec = ShelveDownloads::class), AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8),
     ],
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -36,6 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun offline(): OfflineDao
     abstract fun books(): BookDao
     abstract fun bookShelf(): BookShelfDao
+    abstract fun stats(): StatsDao
 }
 
 /**

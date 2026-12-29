@@ -17,8 +17,8 @@ android {
         applicationId = "com.arvqa.novelreader"
         minSdk = 29
         targetSdk = 36
-        versionCode = 31
-        versionName = "8.5.0"
+        versionCode = 32
+        versionName = "8.6.0"
     }
 
     signingConfigs {

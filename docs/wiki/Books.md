@@ -39,7 +39,7 @@ The largest file it takes is 500 MB.
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> | Searches by title or author. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> | Switches between a grid of covers and a list, sorts by last read, title, author or date added, and filters by status or category. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/add.png" width="20" height="20" align="top" alt="Plus button"> | Adds books. |
-| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), send feedback, and About and updates. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, [reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats), [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), send feedback, and About and updates. |
 
 - **Categories:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button">, then **Edit categories**, to make your own. A book can be in several.
 - **Status:** Reading, Completed, On Hold, Dropped or Plan to Read.
@@ -53,6 +53,7 @@ Tap the middle of the page to show or hide the controls.
 
 - **Turn pages:** swipe across at least a third of the screen, tap a side of the page, or press a volume key.
 - **Move around:** drag the slider at the bottom to go anywhere, then tap **Back to** to return. **Contents** lists the chapters, and your bookmarks and highlights.
+- **Time left:** above the slider, how long the chapter and the book still take at [your pace](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#time-left).
 - **Bookmark:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/bookmark_border.png" width="20" height="20" align="top" alt="Bookmark button"> at the top.
 - **Highlights and notes:** press and hold text, then pick a colour: yellow, green or pink. Tap a highlight to change its colour, write a note or remove it.
 - **Search:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> to find words in the whole book.

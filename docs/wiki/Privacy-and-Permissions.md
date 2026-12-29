@@ -28,5 +28,6 @@ If Android's own backup is turned on for your phone, it can copy the app's libra
 ## Good to know
 
 - Automatic, cloud and manual backup files aren't encrypted, and they list what you read.
+- [Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats) are counted and kept on your phone, and are in those backups. You can turn them off and clear them.
 - Sites you open see your visits, as in any browser, in incognito mode too.
 - To report a security problem privately, use [Report a vulnerability](https://github.com/arv-qa/LirivonReader/security) on GitHub rather than a public issue.

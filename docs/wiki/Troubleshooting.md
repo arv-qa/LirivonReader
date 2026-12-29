@@ -58,6 +58,12 @@ The access to all files was turned off. Tap **Allow access**. Your files are sti
 **My library is gone after installing the app again**
 Allow access to all files, so the app can find its folder and restore the newest backup. If you had tapped **Not now** before, Android deleted the folder with the app. Books need their files, and downloaded novels need downloading again.
 
+**The time left doesn't show**
+It appears once you have read for about ten minutes in web novels, books or comics. On a web page, the novel has to be on your shelf, and the app has to find the chapter's text. See [Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#time-left).
+
+**My reading time is too low**
+It stops five minutes after you last touched the screen. See [how it counts](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#how-it-counts).
+
 **The incognito library is gone**
 Uninstalling the app deletes it, unless you [saved a backup](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode#back-it-up-yourself).
 

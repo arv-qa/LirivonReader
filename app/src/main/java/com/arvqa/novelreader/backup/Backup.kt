@@ -5,16 +5,19 @@ import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Bookmark
 import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.Discovery
+import com.arvqa.novelreader.data.Finished
 import com.arvqa.novelreader.data.Highlight
 import com.arvqa.novelreader.data.HistoryEntry
 import com.arvqa.novelreader.data.NovelStatus
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
+import com.arvqa.novelreader.data.ReadingSession
 import com.arvqa.novelreader.data.isWebUrl
 import com.arvqa.novelreader.novels.adoptProgress
 import com.arvqa.novelreader.offline.listChapters
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.ReadingKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -26,7 +29,7 @@ const val BACKUP_FORMAT = 4
 
 /**
  * Reading progress, the novels on the shelf with their chapter lists, bookmarks,
- * history, highlights, novel statuses, books (without their files)
+ * history, highlights, novel statuses, books (without their files), reading stats
  * and settings as one JSON document. Settings are read on the main thread, so call this from there; the database calls suspend.
  */
 suspend fun exportBackup(database: AppDatabase, settings: Settings, incognito: Boolean = false): String {
@@ -42,13 +45,15 @@ suspend fun exportBackup(database: AppDatabase, settings: Settings, incognito: B
         .put("novel_statuses", JSONArray(database.novelStatuses().all().first().map { it.toJson() }))
         .put("novels", JSONArray(withContext(Dispatchers.IO) { savedNovels(database.offline()) }))
         .put("books", JSONArray(savedBooks(database.books(), database.bookShelf()).map { it.toJson() }))
+        .put("reading_sessions", JSONArray(database.stats().sessions().first().map { it.toJson() }))
+        .put("finished", JSONArray(database.stats().finished().first().map { it.toJson() }))
     return json.toString(2)
 }
 
 /**
  * Merges a backup into the app: a chapter, bookmark, history page or novel status already here keeps
  * whichever copy is newer, a highlight is added unless the same one is here,
- * novels merge as [mergeNovel] says and books as [mergeBook] says. Throws [IllegalArgumentException] for a file this app can't read,
+ * a reading session here keeps whichever copy is longer, novels merge as [mergeNovel] says and books as [mergeBook] says. Throws [IllegalArgumentException] for a file this app can't read,
  * and for a backup of incognito mode anywhere but in [incognito] mode.
  */
 suspend fun importBackup(database: AppDatabase, settings: Settings, text: String, incognito: Boolean = false) {
@@ -97,6 +102,14 @@ suspend fun importBackup(database: AppDatabase, settings: Settings, text: String
 
     json.optJSONArray("books").objects().mapNotNull(::savedBookFrom)
         .forEach { mergeBook(database.books(), database.bookShelf(), it) }
+
+    val stats = database.stats()
+    val sessionsNow = stats.sessions().first().associate { it.startedAt to it.totalMs }
+    json.optJSONArray("reading_sessions").objects().map(::sessionFrom)
+        // The backup may have been made while the session here went on.
+        .filter { isNewer(sessionsNow[it.startedAt], it.totalMs) }
+        .forEach { stats.save(it) }
+    json.optJSONArray("finished").objects().map(::finishedFrom).forEach { stats.finish(it) }
 
     json.optJSONObject("settings")?.let(settings::restore)
 }
@@ -211,6 +224,46 @@ private fun statusFrom(json: JSONObject) = NovelStatus(
     novelTitle = json.getString("novel_title"),
     status = json.getString("status"),
     updatedAt = json.getLong("updated_at"),
+)
+
+internal fun ReadingSession.toJson() = JSONObject()
+    .put("started_at", startedAt)
+    .put("ended_at", endedAt)
+    .put("day", day)
+    .put("kind", kind.name)
+    .put("item", item)
+    .put("title", title)
+    .put("read_ms", readMs)
+    .put("listened_ms", listenedMs)
+    .put("amount", amount)
+
+internal fun sessionFrom(json: JSONObject) = ReadingSession(
+    startedAt = json.getLong("started_at"),
+    endedAt = json.getLong("ended_at"),
+    day = json.getLong("day"),
+    kind = ReadingKind.valueOf(json.getString("kind")),
+    item = json.getString("item"),
+    title = json.getString("title"),
+    readMs = json.getLong("read_ms"),
+    listenedMs = json.getLong("listened_ms"),
+    amount = json.getInt("amount"),
+)
+
+internal fun Finished.toJson() = JSONObject()
+    .put("part", part)
+    .put("kind", kind.name)
+    .put("item", item)
+    .put("whole", whole)
+    .put("day", day)
+    .put("finished_at", finishedAt)
+
+internal fun finishedFrom(json: JSONObject) = Finished(
+    part = json.getString("part"),
+    kind = ReadingKind.valueOf(json.getString("kind")),
+    item = json.getString("item"),
+    whole = json.getBoolean("whole"),
+    day = json.getLong("day"),
+    finishedAt = json.getLong("finished_at"),
 )
 
 internal fun OfflineNovel.toJson() = JSONObject()

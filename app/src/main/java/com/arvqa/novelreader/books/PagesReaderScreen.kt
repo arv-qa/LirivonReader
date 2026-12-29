@@ -71,6 +71,11 @@ import com.arvqa.novelreader.data.BookMark
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.PAGE_MS
+import com.arvqa.novelreader.stats.PagesSeen
+import com.arvqa.novelreader.stats.ReadItem
+import com.arvqa.novelreader.stats.leftInPages
+import com.arvqa.novelreader.stats.rememberPace
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -87,7 +92,7 @@ private const val SETTLE_MS = 200L
 class OpenChapter(val chapter: ComicChapter, val chapters: List<ComicChapter>, val open: (Locator) -> Unit)
 
 /**
- * The pages of [book], a PDF or a comic called [title], from the place [start] in it. They turn
+ * The pages of [book], a PDF or a comic that [item] names, from the place [start] in it. They turn
  * as the pages of [BookReaderScreen] do, and two fingers make them larger. Each page shown is
  * saved in the [library] as the place in the book [bookId]. A comic is read in a [direction], which
  * [onDirection] changes. When it has a file for each chapter, [book] is one chapter, which [part] says.
@@ -96,7 +101,7 @@ class OpenChapter(val chapter: ComicChapter, val chapters: List<ComicChapter>, v
 @Composable
 fun PagesReaderScreen(
     bookId: Long,
-    title: String,
+    item: ReadItem,
     book: PageBook,
     start: Locator?,
     library: BookLibrary,
@@ -138,6 +143,18 @@ fun PagesReaderScreen(
         library.savePlace(bookId, pagePlace(page, book.pageCount, chapter = chapter, within = pages.within), pageName(page, chapter?.name))
     }
 
+    // Reading stats: the pages the reader stays on, and how long the rest takes.
+    val stats = library.stats
+    val seen = remember(book) { PagesSeen() }
+    LaunchedEffect(page) {
+        delay(PAGE_MS)
+        stats.read(seen.at(page))
+        if (page != book.pageCount - 1) return@LaunchedEffect
+        if (chapter != null) stats.finish(item, "${item.item}/${chapter.name}")
+        if (beyond(forward = true) == null) stats.finish(item, item.item, whole = true)
+    }
+    val pace = rememberPace(stats, item)
+
     fun jump(to: Locator) {
         if (part != null && chapterAt(to, part.chapters) != part.chapter.index) return part.open(to)
         returnTo = returnTo ?: places[pages.page]
@@ -155,7 +172,7 @@ fun PagesReaderScreen(
     val speaking = spokenFrom != null && ReadAloud.playing
     var spoken by remember(book) { mutableStateOf<Spoken?>(null) }
     LaunchedEffect(book, spokenFrom) {
-        if (spokenFrom != null && spoken?.chapter?.url != spokenUrl(bookId, spokenFrom)) spoken = spokenPages(book, bookId, spokenFrom, title)
+        if (spokenFrom != null && spoken?.chapter?.url != spokenUrl(bookId, spokenFrom)) spoken = spokenPages(book, bookId, spokenFrom, item.title)
     }
     val spokenPage = if (spokenFrom == null) null else spoken?.places?.getOrNull(ReadAloud.paragraph)?.let(::pageAt)
     var followed by remember(book) { mutableStateOf<Int?>(null) }
@@ -167,16 +184,16 @@ fun PagesReaderScreen(
     fun readAloud() {
         val chapter = ReadAloud.chapter
         if (speaking) return ReadAloud.pause(activity)
-        if (spokenPage == page && chapter != null) return ReadAloud.play(activity, chapter, ReadAloud.paragraph, saveProgress = false)
+        if (spokenPage == page && chapter != null) return ReadAloud.play(activity, chapter, ReadAloud.paragraph, saveProgress = false, item)
         scope.launch {
-            val text = spokenPages(book, bookId, page, title)
+            val text = spokenPages(book, bookId, page, item.title)
             if (text == null) {
                 Toast.makeText(activity, "There is no text to read here", Toast.LENGTH_SHORT).show()
                 return@launch
             }
             spoken = text
             followed = page
-            ReadAloud.play(activity, text.chapter, 0, saveProgress = false)
+            ReadAloud.play(activity, text.chapter, 0, saveProgress = false, item)
         }
     }
 
@@ -208,7 +225,7 @@ fun PagesReaderScreen(
         // Over the page, so showing them doesn't move it.
         if (showBars) {
             Bars(
-                title = title,
+                title = item.title,
                 place = places[page],
                 positions = places,
                 chapterOf = { pageName(pageAt(it), chapter?.name) },
@@ -236,6 +253,7 @@ fun PagesReaderScreen(
                 },
                 contents = if (part == null) "Bookmarks" else "Contents",
                 direction = direction,
+                left = { at -> pace?.let { pace -> leftInPages(book.pageCount, at, part?.let { it.chapters.size - 1 - it.chapter.index }, pace) } },
             )
         }
     }

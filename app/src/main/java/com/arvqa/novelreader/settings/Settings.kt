@@ -167,6 +167,36 @@ class Settings(context: Context) {
             prefs.edit().putBoolean(FULL_SCREEN, value).apply()
         }
 
+    private var recordStatsState by mutableStateOf(prefs.getBoolean(RECORD_STATS, true))
+
+    /** Reading time, pages and chapters are recorded for the reading stats. */
+    var recordStats: Boolean
+        get() = recordStatsState
+        set(value) {
+            recordStatsState = value
+            prefs.edit().putBoolean(RECORD_STATS, value).apply()
+        }
+
+    private var minutesGoalState by mutableIntStateOf(prefs.getInt(MINUTES_GOAL, 0))
+
+    /** The minutes to read each day, or 0 for no goal. */
+    var minutesGoal: Int
+        get() = minutesGoalState
+        set(value) {
+            minutesGoalState = value
+            prefs.edit().putInt(MINUTES_GOAL, value).apply()
+        }
+
+    private var booksGoalState by mutableIntStateOf(prefs.getInt(BOOKS_GOAL, 0))
+
+    /** The books to finish each year, or 0 for no goal. */
+    var booksGoal: Int
+        get() = booksGoalState
+        set(value) {
+            booksGoalState = value
+            prefs.edit().putInt(BOOKS_GOAL, value).apply()
+        }
+
     private var downloadOnWifiOnlyState by mutableStateOf(prefs.getBoolean(DOWNLOAD_ON_WIFI_ONLY, true))
 
     /** Chapter downloads pause on mobile data and other connections that are charged by use. */
@@ -264,6 +294,9 @@ class Settings(context: Context) {
         .put(BOOK_HISTORY_ENABLED, bookHistoryEnabled)
         .put(FULL_SCREEN, fullScreen)
         .put(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
+        .put(RECORD_STATS, recordStats)
+        .put(MINUTES_GOAL, minutesGoal)
+        .put(BOOKS_GOAL, booksGoal)
         .put(HISTORY_ENABLED, historyEnabled)
         .put(NOVEL_SORT, novelSort.name)
         .put(CHAPTER_SORT, chapterSort.name)
@@ -287,6 +320,9 @@ class Settings(context: Context) {
         bookHistoryEnabled = json.optBoolean(BOOK_HISTORY_ENABLED, bookHistoryEnabled)
         fullScreen = json.optBoolean(FULL_SCREEN, fullScreen)
         downloadOnWifiOnly = json.optBoolean(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
+        recordStats = json.optBoolean(RECORD_STATS, recordStats)
+        minutesGoal = json.optInt(MINUTES_GOAL, minutesGoal)
+        booksGoal = json.optInt(BOOKS_GOAL, booksGoal)
         historyEnabled = json.optBoolean(HISTORY_ENABLED, historyEnabled)
         novelSort = enumOr(json.optString(NOVEL_SORT), novelSort)
         chapterSort = enumOr(json.optString(CHAPTER_SORT), chapterSort)
@@ -312,6 +348,9 @@ class Settings(context: Context) {
         const val BOOK_HISTORY_ENABLED = "book_history_enabled"
         const val IN_BOOKS = "in_books"
         const val FULL_SCREEN = "full_screen"
+        const val RECORD_STATS = "record_stats"
+        const val MINUTES_GOAL = "minutes_goal"
+        const val BOOKS_GOAL = "books_goal"
         const val DOWNLOAD_ON_WIFI_ONLY = "download_on_wifi_only"
         const val SITE_MODES = "site_modes"
         const val SITE_SELECTORS = "site_reader_selectors"

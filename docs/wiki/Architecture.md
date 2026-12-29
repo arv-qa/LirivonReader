@@ -38,6 +38,7 @@ For anyone who wants to read or change the code. The rules for writing it are in
 | `offline` | Downloads, saved chapters and the check before a download |
 | `reader` | Reader Mode, highlights and read aloud |
 | `settings` | Settings, and the mode of each site |
+| `stats` | The clock that counts reading, the estimates of time left, and the Reading stats screen |
 | `storage` | The Lirivon folder, and the Storage and backups screen |
 | `update` | The update check and the release notes |
 
@@ -64,4 +65,5 @@ flowchart LR
 - **Books** are opened by what the file holds, whatever its name. MOBI, Kindle and FB2 files become an EPUB in the cache. Scripts are removed from book pages, and books can't load anything from the internet.
 - **Converting a book:** `BookOpener` looks at the first bytes of the file and picks the reader in `books.convert`. That reader takes the book apart (text, pictures, contents, title), and `writeEpub` writes them as an EPUB in the cache, named by the file's fingerprint, which Readium then opens. A converted book is made again when the cache was cleared. `ConvertTest` and `KfxTest` build small books of each kind and convert them.
 - **The database** (`AppDatabase`) has the reader's places, novels, chapters, books, marks and history. A chapter's text and a book's file are not in it, only where they are. It moves up from every version with an exported schema in `app/schemas`, and `UpgradeTest` takes a database through those steps.
+- **Reading stats:** the screens tell `ReadingStats` what they show and how far the reader got, and `ReadingClock` turns that into sessions, saved every minute. Two tables hold them, `reading_session` and `finished`, without links to the library, so removing a title keeps its stats. `ReadingClockTest`, `PaceTest` and `SummaryTest` cover the counting.
 - **Incognito mode** is the same app in a second process, with its own database, settings, files and WebView data, so neither mode can reach the other's library.

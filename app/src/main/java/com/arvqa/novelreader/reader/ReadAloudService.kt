@@ -27,6 +27,8 @@ import com.arvqa.novelreader.data.ChapterProgress
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
+import com.arvqa.novelreader.stats.ReadItem
+import com.arvqa.novelreader.stats.readPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,9 +51,14 @@ object ReadAloud {
     internal var saveProgress = true
         private set
 
-    /** Reads [chapter] aloud from block [from], with the screen on or off. */
-    fun play(context: Context, chapter: Chapter, from: Int, saveProgress: Boolean) {
+    /** The title [chapter] is from, for the reading stats. */
+    internal var item: ReadItem? = null
+        private set
+
+    /** Reads [chapter] of [item] aloud from block [from], with the screen on or off. */
+    fun play(context: Context, chapter: Chapter, from: Int, saveProgress: Boolean, item: ReadItem?) {
         this.chapter = chapter
+        this.item = item
         this.saveProgress = saveProgress
         paragraph = from.coerceIn(0, (chapter.blocks.size - 1).coerceAtLeast(0))
         playing = true
@@ -90,6 +97,7 @@ open class ReadAloudService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var tts: TextToSpeech
     private var ready = false
+    private val stats get() = (application as NovelReaderApp).stats
 
     override fun onCreate() {
         super.onCreate()
@@ -108,7 +116,12 @@ open class ReadAloudService : Service() {
             }
 
             override fun onDone(utteranceId: String) {
-                main.post { if (ReadAloud.playing && utteranceId.toInt() == lastBlock()) finish() }
+                main.post {
+                    if (!ReadAloud.playing || utteranceId.toInt() != lastBlock()) return@post
+                    val chapter = ReadAloud.chapter?.takeIf { ReadAloud.saveProgress }
+                    ReadAloud.item?.let { item -> chapter?.let { stats.finish(item, it.readPart) } }
+                    finish()
+                }
             }
 
             @Deprecated("Deprecated in Java")
@@ -123,6 +136,7 @@ open class ReadAloudService : Service() {
             ACTION_PAUSE -> {
                 tts.stop()
                 ReadAloud.playing = false
+                stats.hear(null)
                 showNotification()
             }
             ACTION_STOP -> finish()
@@ -131,6 +145,7 @@ open class ReadAloudService : Service() {
                     finish()
                 } else {
                     ReadAloud.playing = true
+                    stats.hear(ReadAloud.item)
                     showNotification()
                     if (ready) speakFrom(ReadAloud.paragraph)
                 }
@@ -206,6 +221,7 @@ open class ReadAloudService : Service() {
 
     private fun finish() {
         ReadAloud.stopped()
+        stats.hear(null)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

@@ -50,6 +50,7 @@ Tap **⋮ > Storage and backups**, then **Back up**, to save one file wherever y
 | Reading progress, bookmarks, history and highlights | The book and comic files themselves |
 | Statuses and categories | Website sign-ins |
 | Your list of books, with places, bookmarks, highlights and notes | The [incognito library](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode) |
+| [Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats) and goals | |
 | Settings, with the spots you showed Reader Mode on each site | |
 
 After restoring on another phone, add the same book files again and each picks up where you left it. Books added by a link download again when you open them.

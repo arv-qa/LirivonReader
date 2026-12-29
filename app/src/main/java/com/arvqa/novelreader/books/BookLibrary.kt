@@ -22,6 +22,7 @@ import com.arvqa.novelreader.data.BookVisit
 import com.arvqa.novelreader.data.HISTORY_DAYS
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.settings.Settings
+import com.arvqa.novelreader.stats.ReadingStats
 import com.arvqa.novelreader.storage.AppFolder
 import java.io.BufferedInputStream
 import java.io.File
@@ -46,7 +47,7 @@ import org.readium.r2.shared.publication.Publication
  * The books in the Books section: adds, finds and removes them, and keeps the reader's
  * place. Books stay in the files the reader chose; only their covers are kept here, and
  * copies of the books added by a link. One for the whole app, so adding many books goes on
- * while Web Novels shows. [usedElsewhere] says whether the other mode has a book at an address.
+ * while Web Novels shows. The readers count what is read in [stats]. [usedElsewhere] says whether the other mode has a book at an address.
  */
 class BookLibrary(
     private val app: Context,
@@ -54,6 +55,7 @@ class BookLibrary(
     val shelf: BookShelfDao,
     private val settings: Settings,
     private val folder: AppFolder,
+    val stats: ReadingStats,
     private val usedElsewhere: (uri: String) -> Boolean = { false },
 ) {
     private val scope: CoroutineScope = MainScope()

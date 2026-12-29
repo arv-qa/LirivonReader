@@ -54,6 +54,15 @@ Everything Lirivon does, on one page.
 - Left to right, right to left, or webtoon, remembered for each comic
 - Chapters that follow each other, zoom, bookmarks and a slider that runs the way you read
 
+## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/history.png" width="20" height="20" align="top" alt="Clock"> Reading stats
+
+- [Reading time](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats) in web novels, books and comics, by week, month, year or in all
+- Chapters, pages and books finished, days in a row, and how and when you read
+- Goals for minutes a day and books a year
+- The time left in a chapter, book or comic, at your own pace
+- Today's reading on the welcome screen
+- Kept on your phone, and easy to turn off or clear
+
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/incognito.png" width="20" height="20" align="top" alt="Incognito"> Incognito mode
 
 - [A separate library](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode) with its own history, bookmarks, settings and sign-ins

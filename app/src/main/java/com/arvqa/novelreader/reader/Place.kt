@@ -77,3 +77,21 @@ const val SCROLLED_SCRIPT = """(function() {
   var room = document.documentElement.scrollHeight - window.innerHeight;
   return room > 0 ? Math.min(1, window.scrollY / room) : 0;
 })()"""
+
+/** Script returning whether the visible text starting like [paragraph] is on the screen, or above it. */
+fun reachedTextScript(paragraph: String): String {
+    val key = JSONObject.quote(squash(paragraph).take(KEY_LENGTH))
+    return """(function(key) {
+  var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+    var text = node.data.replace(/\s+/g, ' ').trim();
+    if (text.length < 10) continue;
+    if (text.indexOf(key) < 0 && key.indexOf(text.substring(0, $KEY_LENGTH)) !== 0) continue;
+    var range = document.createRange();
+    range.selectNodeContents(node);
+    var at = range.getBoundingClientRect();
+    if (at.height > 0) return at.top < window.innerHeight;
+  }
+  return false;
+})($key)"""
+}
