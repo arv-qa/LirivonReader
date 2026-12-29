@@ -47,8 +47,9 @@ class IncognitoActivity : MainActivity() {
     /** Not in [onStart], as a quick unlock comes back here before Android has stopped this screen. */
     override fun onResume() {
         super.onResume()
-        opening = false
+        // Still locked, so the lock screen is about to open over this one.
         if (!Lock.open) return
+        opening = false
         content.visibility = View.VISIBLE
         Lock.asking = false
     }

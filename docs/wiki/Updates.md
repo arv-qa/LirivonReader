@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.2.2. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.2.3. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -244,11 +244,17 @@ Each version installs over the one before and keeps your data. The downloads are
 - **More private incognito mode.** The keyboard is asked not to remember what you type there.
 - **Fixed:** a damaged Kindle book now shows a message instead of closing the app.
 
-### [8.2.2](https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.2) · 28 December 2026 · latest
+### [8.2.2](https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.2) · 28 December 2026
 
 **Incognito mode stays shut.**
 
 - **It opens only from the menu.** It closes when you go back to normal mode or leave the app, so the Back button, the recent apps and notifications can't bring it up. Your place in each novel and book is kept.
+
+### [8.2.3](https://github.com/arv-qa/LirivonReader/releases/tag/v8.2.3) · 29 December 2026 · latest
+
+**Incognito mode opens again.**
+
+- **Fixed:** in 8.2.2, nothing happened when you tapped Go to incognito mode. Your incognito library is as you left it.
 
 ---
 
