@@ -8,6 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
+import com.arvqa.novelreader.appearance.ColorTheme
+import com.arvqa.novelreader.appearance.DateStyle
+import com.arvqa.novelreader.appearance.LightOrDark
+import com.arvqa.novelreader.appearance.TimeStyle
 import com.arvqa.novelreader.books.BookSort
 import com.arvqa.novelreader.books.BookStyle
 import com.arvqa.novelreader.browser.BrowseMode
@@ -169,6 +173,56 @@ class Settings(context: Context) {
             prefs.edit().putBoolean(FULL_SCREEN, value).apply()
         }
 
+    private var lightOrDarkState by mutableStateOf(enumOr(prefs.getString(LIGHT_OR_DARK, null), LightOrDark.System))
+
+    /** Whether the screens are light or dark. Incognito mode is dark whatever this says. */
+    var lightOrDark: LightOrDark
+        get() = lightOrDarkState
+        set(value) {
+            lightOrDarkState = value
+            prefs.edit().putString(LIGHT_OR_DARK, value.name).apply()
+        }
+
+    private var lightThemeState by mutableStateOf(enumOr(prefs.getString(LIGHT_THEME, null), ColorTheme.Lavender))
+
+    /** The screens' colours while they are light. */
+    var lightTheme: ColorTheme
+        get() = lightThemeState
+        set(value) {
+            lightThemeState = value
+            prefs.edit().putString(LIGHT_THEME, value.name).apply()
+        }
+
+    private var darkThemeState by mutableStateOf(enumOr(prefs.getString(DARK_THEME, null), ColorTheme.Dusk))
+
+    /** The screens' colours while they are dark. */
+    var darkTheme: ColorTheme
+        get() = darkThemeState
+        set(value) {
+            darkThemeState = value
+            prefs.edit().putString(DARK_THEME, value.name).apply()
+        }
+
+    private var dateStyleState by mutableStateOf(enumOr(prefs.getString(DATE_STYLE, null), DateStyle.Phone))
+
+    /** How the app writes dates. */
+    var dateStyle: DateStyle
+        get() = dateStyleState
+        set(value) {
+            dateStyleState = value
+            prefs.edit().putString(DATE_STYLE, value.name).apply()
+        }
+
+    private var timeStyleState by mutableStateOf(enumOr(prefs.getString(TIME_STYLE, null), TimeStyle.Phone))
+
+    /** How the app writes times. */
+    var timeStyle: TimeStyle
+        get() = timeStyleState
+        set(value) {
+            timeStyleState = value
+            prefs.edit().putString(TIME_STYLE, value.name).apply()
+        }
+
     private var recordStatsState by mutableStateOf(prefs.getBoolean(RECORD_STATS, true))
 
     /** Reading time, pages and chapters are recorded for the reading stats. */
@@ -295,6 +349,11 @@ class Settings(context: Context) {
         .put(BOOKS_AS_LIST, booksAsList)
         .put(BOOK_HISTORY_ENABLED, bookHistoryEnabled)
         .put(FULL_SCREEN, fullScreen)
+        .put(LIGHT_OR_DARK, lightOrDark.name)
+        .put(LIGHT_THEME, lightTheme.name)
+        .put(DARK_THEME, darkTheme.name)
+        .put(DATE_STYLE, dateStyle.name)
+        .put(TIME_STYLE, timeStyle.name)
         .put(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         .put(RECORD_STATS, recordStats)
         .put(MINUTES_GOAL, minutesGoal)
@@ -321,6 +380,11 @@ class Settings(context: Context) {
         booksAsList = json.optBoolean(BOOKS_AS_LIST, booksAsList)
         bookHistoryEnabled = json.optBoolean(BOOK_HISTORY_ENABLED, bookHistoryEnabled)
         fullScreen = json.optBoolean(FULL_SCREEN, fullScreen)
+        lightOrDark = enumOr(json.optString(LIGHT_OR_DARK), lightOrDark)
+        lightTheme = enumOr(json.optString(LIGHT_THEME), lightTheme)
+        darkTheme = enumOr(json.optString(DARK_THEME), darkTheme)
+        dateStyle = enumOr(json.optString(DATE_STYLE), dateStyle)
+        timeStyle = enumOr(json.optString(TIME_STYLE), timeStyle)
         downloadOnWifiOnly = json.optBoolean(DOWNLOAD_ON_WIFI_ONLY, downloadOnWifiOnly)
         recordStats = json.optBoolean(RECORD_STATS, recordStats)
         minutesGoal = json.optInt(MINUTES_GOAL, minutesGoal)
@@ -350,6 +414,11 @@ class Settings(context: Context) {
         const val BOOK_HISTORY_ENABLED = "book_history_enabled"
         const val IN_BOOKS = "in_books"
         const val FULL_SCREEN = "full_screen"
+        const val LIGHT_OR_DARK = "light_or_dark"
+        const val LIGHT_THEME = "light_theme"
+        const val DARK_THEME = "dark_theme"
+        const val DATE_STYLE = "date_style"
+        const val TIME_STYLE = "time_style"
         const val RECORD_STATS = "record_stats"
         const val MINUTES_GOAL = "minutes_goal"
         const val BOOKS_GOAL = "books_goal"

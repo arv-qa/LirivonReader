@@ -38,7 +38,9 @@ enum class SampleResult { NotTested, Passed, Failed }
  * at the top, or null for the chapter's start, [placePercent] how far through the chapter that is
  * (0 to 1), and [readAt] when. [status] is a [com.arvqa.novelreader.library.ReadingStatus] name.
  * [pageUrl] is the novel's own page on its site, once a chapter has linked to it. From there come [siteStatus],
- * a [com.arvqa.novelreader.novels.SiteStatus] name, and the cover, saved at [coverAt] or null when there is none.
+ * a [com.arvqa.novelreader.novels.SiteStatus] name, the [summary] of what it is about, and the cover, saved at [coverAt] or null when there is none.
+ * [endUrl] was the last listed chapter when a check found none after it, and [ledOnUrl] when a check found one. When
+ * both are the last chapter still, the one after it is new.
  */
 @Entity(tableName = "offline_novel", indices = [Index("index_url", unique = true)])
 data class OfflineNovel(
@@ -62,6 +64,9 @@ data class OfflineNovel(
     @ColumnInfo(name = "page_url") val pageUrl: String? = null,
     @ColumnInfo(name = "site_status") val siteStatus: String? = null,
     @ColumnInfo(name = "cover_at") val coverAt: Long? = null,
+    val summary: String? = null,
+    @ColumnInfo(name = "end_url") val endUrl: String? = null,
+    @ColumnInfo(name = "led_on_url") val ledOnUrl: String? = null,
 )
 
 /** Puts the novels downloaded before version 7 on the shelf. Ones only checked for a download stay off it. */
@@ -110,6 +115,7 @@ data class OfflineChapter(
  * and still to download, and the size of the saved ones. [number] is the reader's chapter,
  * counted from 1 in the list, or 0 when there is none or the list lacks it. A [followed] novel's
  * list is the chapters opened or downloaded so far; the others had theirs read from an index.
+ * It [hasNew] when a check found a chapter after the last listed one, where there was none before.
  */
 data class NovelCounts(
     @Embedded val novel: OfflineNovel,
@@ -120,6 +126,7 @@ data class NovelCounts(
     val bytes: Long,
     val number: Int,
     val followed: Boolean = false,
+    val hasNew: Boolean = false,
 )
 
 /** What a download changes in an [OfflineChapter]. Its place in the list may move meanwhile. */
@@ -178,7 +185,9 @@ interface OfflineDao {
             "COALESCE(SUM(c.state IN ('Pending', 'Downloading', 'Validating')), 0) AS waiting, " +
             "COALESCE(SUM(c.bytes), 0) AS bytes, " +
             "COALESCE(SUM(c.list_order <= (SELECT p.list_order FROM offline_chapter p WHERE p.novel_id = n.id AND p.url = n.place_url)), 0) AS number, " +
-            "EXISTS (SELECT 1 FROM offline_chapter f WHERE f.novel_id = n.id AND f.url = n.index_url) AS followed " +
+            "EXISTS (SELECT 1 FROM offline_chapter f WHERE f.novel_id = n.id AND f.url = n.index_url) AS followed, " +
+            "COALESCE(n.end_url = n.led_on_url AND n.end_url = (SELECT l.url FROM offline_chapter l WHERE l.novel_id = n.id " +
+            "AND l.discovery = 'Discovered' ORDER BY l.list_order DESC LIMIT 1), 0) AS hasNew " +
             "FROM offline_novel n LEFT JOIN offline_chapter c ON c.novel_id = n.id AND c.discovery = 'Discovered' " +
             "GROUP BY n.id ORDER BY n.id DESC",
     )
@@ -287,6 +296,17 @@ interface OfflineDao {
 
     @Query("UPDATE offline_novel SET cover_at = :now WHERE id = :id")
     fun setCover(id: Long, now: Long)
+
+    @Query("UPDATE offline_novel SET summary = :summary WHERE id = :id")
+    fun setSummary(id: Long, summary: String)
+
+    /** Keeps that the chapter at [url], the last listed, had none after it. */
+    @Query("UPDATE offline_novel SET end_url = :url, led_on_url = NULL WHERE id = :id")
+    fun setEnd(id: Long, url: String)
+
+    /** Keeps that the chapter at [url], the last listed, had one after it. */
+    @Query("UPDATE offline_novel SET led_on_url = :url WHERE id = :id")
+    fun setLedOn(id: Long, url: String)
 
     /** Changes only where the reader stopped, so it can't undo a download's change to the row. */
     @Query(

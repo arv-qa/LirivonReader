@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.appearance.LocalDateTimeFormats
 import com.arvqa.novelreader.update.Release
 import com.arvqa.novelreader.update.isNewer
 import com.arvqa.novelreader.update.latestRelease
@@ -44,8 +45,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.text.DateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
 
 private const val CREATOR = "ARV"
 private const val SOURCE = "https://github.com/arv-qa/LirivonReader"
@@ -109,7 +110,7 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Text("Ad-free reading for web novels and books", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(24.dp))
                 Detail("Version", version)
-                Detail("Last updated", DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(info.lastUpdateTime)))
+                Detail("Last updated", LocalDateTimeFormats.current.date(Instant.ofEpochMilli(info.lastUpdateTime).atZone(ZoneId.systemDefault()).toLocalDate()))
                 Detail("Created by", CREATOR)
                 Detail("Licence", "Apache 2.0")
                 Spacer(Modifier.height(24.dp))

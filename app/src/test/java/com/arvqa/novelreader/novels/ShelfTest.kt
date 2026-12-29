@@ -218,7 +218,7 @@ class ShelfTest {
         assertEquals(chapterUrl(5), dao.novels.getValue(1).placeUrl)
     }
 
-    private val novelPage = "<html><head><meta property='og:image' content='/lantern.jpg'></head><body><p>Status: Hiatus</p></body></html>"
+    private val novelPage = "<html><head><meta property='og:image' content='/lantern.jpg'></head><body><p>Status: Hiatus</p><div class='desc-text'>A boy lights the lanterns of a road that nobody walks.</div></body></html>"
 
     @Test
     fun theNovelsOwnPageGivesItsCoverAndStatus() {
@@ -230,6 +230,7 @@ class ShelfTest {
         with(dao.novels.getValue(1)) {
             assertEquals(index, pageUrl)
             assertEquals("Hiatus", siteStatus)
+            assertEquals("A boy lights the lanterns of a road that nobody walks.", summary)
             assertEquals(7L, coverAt)
         }
         // What was known stays when the page can't be read or says nothing.
@@ -259,5 +260,41 @@ class ShelfTest {
         site.put(index, novelPage)
         shelf.readDetails(1)
         assertEquals("Hiatus", dao.novels.getValue(1).siteStatus)
+    }
+
+    @Test
+    fun aChapterIsNewOnceACheckFoundNoneThereBefore() {
+        fun isNew() = dao.novels.getValue(1).let { it.endUrl != null && it.endUrl == it.ledOnUrl }
+        site.linked(1..3)
+        add(2)
+        // The reader hasn't come to the end, so another chapter is no news.
+        shelf.hasNext(1)
+        assertFalse(isNew())
+        open(3)
+        shelf.hasNext(1)
+        assertFalse(isNew())
+        site.linked(1..4)
+        shelf.hasNext(1)
+        assertTrue(isNew())
+        // Still so when checked again.
+        shelf.hasNext(1)
+        assertTrue(isNew())
+    }
+
+    @Test
+    fun refreshingAllReadsEveryNovelAgain() {
+        val link = "<a href='/lantern'>The Lantern Archive</a>"
+        site.linked(1..2, extra = link)
+        site.put(index, novelPage)
+        add(2)
+        dao.add(OfflineNovel(title = "Gone", siteDomain = "novels.example", indexUrl = "$SITE/gone", updatedAt = 0, onShelf = true))
+        assertEquals("Refreshed 1 novel · 1 couldn't be read", shelf.refreshEach())
+        assertEquals("Hiatus", dao.novels.getValue(1).siteStatus)
+        site.linked(1..3, extra = link)
+        assertEquals("Refreshed 1 novel · 1 with a new chapter · 1 couldn't be read", shelf.refreshEach())
+        // The chapter is known to lead on now, so only the novel's own page is loaded.
+        site.loads.clear()
+        shelf.refreshEach()
+        assertEquals(listOf(index, "$SITE/gone"), site.loads)
     }
 }

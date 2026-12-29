@@ -19,7 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.arvqa.novelreader.storage.timeText
+import com.arvqa.novelreader.appearance.LocalDateTimeFormats
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -72,5 +72,6 @@ fun CloudBackupRows(cloud: CloudBackup, modifier: Modifier = Modifier) {
     }
 }
 
+@Composable
 private fun lastSaved(file: CloudFile) =
-    if (file.savedAt == 0L) "" else " Last updated: ${timeText(LocalDateTime.ofInstant(Instant.ofEpochMilli(file.savedAt), ZoneId.systemDefault()))}."
+    if (file.savedAt == 0L) "" else " Last updated: ${LocalDateTimeFormats.current.dateAndTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(file.savedAt), ZoneId.systemDefault()))}."

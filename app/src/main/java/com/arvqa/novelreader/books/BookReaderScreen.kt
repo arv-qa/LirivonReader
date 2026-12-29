@@ -10,7 +10,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,6 +60,7 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.FragmentManager
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.BookMark
+import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
@@ -136,7 +136,7 @@ fun BookReaderScreen(
     val scope = rememberCoroutineScope()
     val openLink by rememberUpdatedState(onLink)
     val style = settings.bookStyle
-    val colors = style.colors(isSystemInDarkTheme())
+    val colors = style.colors(LocalMode.current.dark)
     var showBars by remember { mutableStateOf(false) }
     var showContents by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }

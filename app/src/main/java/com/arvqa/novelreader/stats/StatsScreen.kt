@@ -64,23 +64,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.appearance.LocalDateTimeFormats
 import com.arvqa.novelreader.books.BookLibrary
 import com.arvqa.novelreader.books.Cover
 import com.arvqa.novelreader.data.Finished
 import com.arvqa.novelreader.data.ReadingSession
 import com.arvqa.novelreader.incognito.IncognitoMark
 import com.arvqa.novelreader.incognito.LocalMode
-import com.arvqa.novelreader.incognito.isDark
 import com.arvqa.novelreader.novels.NovelTile
 import com.arvqa.novelreader.settings.Settings
-import com.arvqa.novelreader.storage.timeText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
 /** How long, how much and what was read, with the reader's goals. [library] has the covers of the books. */
@@ -177,7 +174,8 @@ private fun Summary(sessions: List<ReadingSession>, finished: List<Finished>, se
             ) { Text(each.label) }
         }
     }
-    val bars = remember(sessions, period, today) { barsOf(sessions, period, today) }
+    val formats = LocalDateTimeFormats.current
+    val bars = remember(sessions, period, today, formats) { barsOf(sessions, period, today, formats.shortDate) }
     val days = bars.first().from..today.toEpochDay()
     val within = sessions.filter { it.day in days }
     val finishedWithin = finished.filter { it.day in days }
@@ -206,9 +204,9 @@ private fun Summary(sessions: List<ReadingSession>, finished: List<Finished>, se
     }
 
     Heading("How you read")
-    usualHour(sessions)?.let { Fact("Usual reading time", "${hourText(it)} to ${hourText((it + 2) % 24)}") }
+    usualHour(sessions)?.let { Fact("Usual reading time", "${formats.time(LocalTime.of(it, 0))} to ${formats.time(LocalTime.of((it + 2) % 24, 0))}") }
     Fact("Average session", durationText(sessions.sumOf { it.totalMs } / sessions.size))
-    sessions.maxBy { it.totalMs }.let { Fact("Longest session", "${durationText(it.totalMs)}, ${LocalDate.ofEpochDay(it.day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))}") }
+    sessions.maxBy { it.totalMs }.let { Fact("Longest session", "${durationText(it.totalMs)}, ${formats.date(LocalDate.ofEpochDay(it.day))}") }
     val chapters = finished.count { it.kind == ReadingKind.WebNovel }
     if (chapters >= ENOUGH_CHAPTERS) Fact("A web novel chapter", "About ${durationText(sessions.filter { it.kind == ReadingKind.WebNovel }.sumOf { it.totalMs } / chapters)}")
 
@@ -241,7 +239,7 @@ private fun Summary(sessions: List<ReadingSession>, finished: List<Finished>, se
     Heading("Last sessions")
     sessions.takeLast(5).asReversed().forEach { session ->
         val read = readText(session.kind, listOf(session), finished.filter { it.item == session.item && it.finishedAt in session.startedAt..session.endedAt })
-        val at = timeText(LocalDateTime.ofInstant(Instant.ofEpochMilli(session.startedAt), ZoneId.systemDefault()))
+        val at = LocalDateTimeFormats.current.dateAndTime(LocalDateTime.ofInstant(Instant.ofEpochMilli(session.startedAt), ZoneId.systemDefault()))
         TitleRow(session, listOfNotNull(at, read).joinToString(" · "), session.totalMs)
     }
 }
@@ -361,7 +359,7 @@ private fun DrawScope.drawBar(bar: Bar, colors: List<Color>, left: Float, width:
 /** The colour of [kind], which people who confuse colours can tell from the others, on light and dark. */
 @Composable
 private fun colorOf(kind: ReadingKind): Color {
-    val dark = LocalMode.current.isDark()
+    val dark = LocalMode.current.dark
     return when (kind) {
         ReadingKind.WebNovel -> if (dark) Color(0xFF9A82DB) else Color(0xFF6750A4)
         ReadingKind.Book -> if (dark) Color(0xFF26A69A) else Color(0xFF00897B)
@@ -455,8 +453,6 @@ private fun Fact(name: String, value: String) {
         Text(value, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-private fun hourText(hour: Int): String = LocalTime.of(hour, 0).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 
 /** Fewer chapters than this give no useful average. */
 private const val ENOUGH_CHAPTERS = 3

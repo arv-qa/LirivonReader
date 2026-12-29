@@ -3,6 +3,7 @@ package com.arvqa.novelreader.novels
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +15,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -252,6 +256,7 @@ private fun Head(
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         }
+        counts.novel.summary?.let { Summary(it) }
     }
     HorizontalDivider()
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
@@ -261,6 +266,28 @@ private fun Head(
             Text(if (checking) "Checking…" else "Check for new")
         }
         SortButton(sort, onSort)
+    }
+}
+
+/** What the novel is about: its first line, or all of [text] once tapped. A long one scrolls, so the chapters keep their room. */
+@Composable
+private fun Summary(text: String) {
+    var open by rememberSaveable(text) { mutableStateOf(false) }
+    var longer by remember(text) { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = open || longer, onClickLabel = if (open) "Show less" else "Show the whole description") { open = !open }.padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (open) Int.MAX_VALUE else 1,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!open) longer = it.hasVisualOverflow },
+            modifier = Modifier.weight(1f).then(if (open) Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()) else Modifier),
+        )
+        if (open || longer) Text(if (open) "Less" else "More", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 

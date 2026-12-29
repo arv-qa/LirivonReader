@@ -89,8 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.about.AppMenu
-import com.arvqa.novelreader.about.StatsItem
-import com.arvqa.novelreader.about.StorageItem
+import com.arvqa.novelreader.appearance.LocalDateTimeFormats
 import com.arvqa.novelreader.data.Book
 import com.arvqa.novelreader.data.BookCategory
 import com.arvqa.novelreader.data.HISTORY_DAYS
@@ -108,8 +107,6 @@ import com.arvqa.novelreader.stats.ReadingNow
 import com.arvqa.novelreader.stats.readItem
 import java.io.File
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -120,10 +117,10 @@ import org.readium.r2.shared.publication.Publication
 /**
  * The Books section: the books in the [library], and the book being read over it.
  * [onWebNovels] opens the Web Novels section, [onLink] opens a link from a book as a
- * web page, [onStats] opens Reading stats, [onStorage] Storage and backups, and [onAbout] About and updates.
+ * web page, and [onSettings] opens Settings.
  */
 @Composable
-fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStats: () -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier) {
+fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Unit, onLink: (String) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     // Kept when Android closes the app, so the book is open again on return.
     var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Where to open it, for a bookmark or a day in the history, instead of where the reader stopped.
@@ -144,9 +141,7 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
         },
         onWebNovels = onWebNovels,
         onLink = onLink,
-        onStats = onStats,
-        onStorage = onStorage,
-        onAbout = onAbout,
+        onSettings = onSettings,
         modifier = modifier,
     )
     openId?.let { OpenBook(it, openAt, library, settings, onLink, onClose = { openId = null }, modifier = modifier) }
@@ -376,7 +371,7 @@ private enum class Section(val icon: Int) {
 }
 
 @Composable
-private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onStats: () -> Unit, onStorage: () -> Unit, onAbout: () -> Unit, modifier: Modifier) {
+private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id: Long, place: String?) -> Unit, onWebNovels: () -> Unit, onLink: (String) -> Unit, onSettings: () -> Unit, modifier: Modifier) {
     var section by rememberSaveable { mutableStateOf(Section.Library) }
     // Null until the library has loaded, so it doesn't look empty for a moment.
     val all by remember { library.dao.all() }.collectAsState(null)
@@ -437,7 +432,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                             ViewButton(settings, categories, library, status, { status = it }, picked, { category = it })
                             AddButton(library)
                         }
-                        AppMenu(onAbout) { close ->
+                        AppMenu(onSettings) { close ->
                             if (section == Section.Library || section == Section.Comics) {
                                 DropdownMenuItem(
                                     text = { Text(if (section == Section.Comics) "Select comics" else "Select books") },
@@ -447,8 +442,6 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                                     },
                                 )
                             }
-                            StatsItem(close, onStats)
-                            StorageItem(close, onStorage)
                         }
                     }
                 }
@@ -770,7 +763,7 @@ private fun HistoryList(books: List<Book>, library: BookLibrary, settings: Setti
             visits.groupBy { it.day }.forEach { (day, read) ->
                 item(key = day) {
                     Text(
-                        LocalDate.ofEpochDay(day).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)),
+                        LocalDateTimeFormats.current.fullDate(LocalDate.ofEpochDay(day)),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp),

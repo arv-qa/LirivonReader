@@ -40,6 +40,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -115,9 +116,6 @@ class ShelfActions(
     val onContinue: (ShelfItem) -> Unit,
     /** Adds a novel; one that was only read, [item], from its last chapter. */
     val onAdd: (item: ShelfItem?) -> Unit,
-    /** Opens Storage and backups. */
-    val onStats: () -> Unit,
-    val onStorage: () -> Unit,
     /** Opens a web page. */
     val onOpen: (url: String) -> Unit,
     /** Opens a chapter in Reader Mode. */
@@ -132,7 +130,9 @@ class ShelfActions(
     val onRemoveOffline: (urls: List<String>) -> Unit,
     val onTabs: () -> Unit,
     val onBooks: () -> Unit,
-    val onAbout: () -> Unit,
+    /** Refreshes every added novel from its site, or stops that. */
+    val onRefresh: () -> Unit,
+    val onSettings: () -> Unit,
 )
 
 /** The shelf's items for the [novels] the reader added and the ones only ever read, or null until the database has answered, so the shelf doesn't look empty for a moment. */
@@ -158,6 +158,7 @@ fun ShelfScreen(
     onSection: (ShelfSection) -> Unit,
     openTabs: Int,
     offline: List<SavedChapter>,
+    refreshing: RefreshProgress?,
     actions: ShelfActions,
     modifier: Modifier = Modifier,
 ) {
@@ -223,18 +224,25 @@ fun ShelfScreen(
                                 Icon(painterResource(R.drawable.ic_add), contentDescription = "Add a novel")
                             }
                         }
-                        ShelfMenu(settings, actions.onStats, actions.onStorage, actions.onAbout) { close ->
-                            if (section == ShelfSection.Novels) {
+                        ShelfMenu(settings, actions.onSettings) { close ->
+                            if (section == ShelfSection.Novels && !items.isNullOrEmpty()) {
                                 DropdownMenuItem(
-                                    text = { Text("Select novels") },
+                                    text = { Text(if (refreshing == null) "Refresh all" else "Stop refreshing") },
                                     onClick = {
                                         close()
-                                        selected = emptySet()
+                                        actions.onRefresh()
                                     },
                                 )
                             }
                         }
                     }
+                }
+                if (refreshing != null && section == ShelfSection.Novels) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text(
+                        if (refreshing.total == 0) "Refreshing…" else "Refreshing ${refreshing.at} of ${refreshing.total}…",
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
                 }
                 when (section) {
                     ShelfSection.Novels -> NovelsList(items, database, settings, query.orEmpty(), status, selected, onSelect = { selected = it }, actions)

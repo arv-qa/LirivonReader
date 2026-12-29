@@ -19,7 +19,6 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +68,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.arvqa.novelreader.data.BookMark
+import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.reader.ReadAloud
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
@@ -116,7 +116,7 @@ fun PagesReaderScreen(
     val activity = LocalActivity.current!!
     val scope = rememberCoroutineScope()
     val style = settings.bookStyle
-    val theme = style.colors(isSystemInDarkTheme())
+    val theme = style.colors(LocalMode.current.dark)
     val isComic = direction != null
     val chapter = part?.chapter
     var showBars by remember { mutableStateOf(false) }

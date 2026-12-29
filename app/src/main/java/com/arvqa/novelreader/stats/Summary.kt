@@ -36,14 +36,14 @@ internal enum class Period(val label: String, val words: String) {
 /** One bar of the chart, for the days [from] up to [to], with its short [name] or null for none, and in minutes the reading of each [ReadingKind]. */
 internal class Bar(val from: Long, val to: Long, val name: String?, val minutes: List<Float>)
 
-/** The bars of [period], the last of which has [today]. */
-internal fun barsOf(sessions: List<ReadingSession>, period: Period, today: LocalDate): List<Bar> {
+/** The bars of [period], the last of which has [today], with days named by [dayName]. */
+internal fun barsOf(sessions: List<ReadingSession>, period: Period, today: LocalDate, dayName: DateTimeFormatter = DAY_AND_MONTH): List<Bar> {
     val first = sessions.minOfOrNull { it.day }?.let(LocalDate::ofEpochDay) ?: today
     fun days(count: Long, name: (LocalDate) -> String?) = (count - 1 downTo 0).map { today.minusDays(it) }.map { Triple(it, it, name(it)) }
     val spans = when {
         period == Period.Week -> days(7) { it.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
         // A name every week, counted back from today.
-        period == Period.Month -> days(30) { day -> day.format(DAY_AND_MONTH).takeIf { (today.toEpochDay() - day.toEpochDay()) % 7 == 0L } }
+        period == Period.Month -> days(30) { day -> day.format(dayName).takeIf { (today.toEpochDay() - day.toEpochDay()) % 7 == 0L } }
         period == Period.Year || first > today.minusMonths(11).withDayOfMonth(1).minusDays(1) -> (11L downTo 0).map { today.withDayOfMonth(1).minusMonths(it) }
             .map { Triple(it, it.plusMonths(1).minusDays(1), it.month.getDisplayName(TextStyle.NARROW, Locale.getDefault())) }
         else -> (first.year..today.year).map { Triple(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31), it.toString()) }

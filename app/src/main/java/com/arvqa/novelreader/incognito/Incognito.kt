@@ -9,7 +9,6 @@ import android.database.sqlite.SQLiteException
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.webkit.WebView
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -75,14 +74,10 @@ internal fun hasBookAt(database: File, uri: String): Boolean {
     }
 }
 
-/** Which mode the screens are in, and how to go to the other one. */
-class Mode(val incognito: Boolean, val onSwitch: () -> Unit)
+/** Which mode the screens are in, whether they are [dark], which incognito mode always is, and how to go to the other mode. */
+class Mode(val incognito: Boolean, val dark: Boolean, val onSwitch: () -> Unit)
 
-val LocalMode = staticCompositionLocalOf { Mode(incognito = false, onSwitch = {}) }
-
-/** Whether the screens are dark: always in incognito mode, and otherwise when the phone is. */
-@Composable
-fun Mode.isDark() = incognito || isSystemInDarkTheme()
+val LocalMode = staticCompositionLocalOf { Mode(incognito = false, dark = false, onSwitch = {}) }
 
 private fun EditorInfo.dontLearn() {
     imeOptions = imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
