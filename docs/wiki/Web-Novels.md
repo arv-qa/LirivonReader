@@ -20,7 +20,8 @@ Each novel shows its cover, its site, the chapter you are at, how many chapters 
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | [Refresh all](#refresh-all), Full screen, and [Settings](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance): appearance, [reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats), [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), feedback, and About and updates. |
 
 - **Status:** mark a novel as Reading, Completed, On Hold, Dropped or Plan to Read.
-- **Select several:** press and hold a novel to select it, tap others to add them, then tap the bin <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/delete.png" width="20" height="20" align="top" alt="Bin"> to remove them. **Select all** takes every novel shown. ⋮ gives them all one status, and with one selected it can also open its chapter in a new tab.- **The banner** follows the season, with festive ones around Christmas, New Year and Diwali.
+- **Select several:** press and hold a novel to select it, tap others to add them, then tap the bin <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/delete.png" width="20" height="20" align="top" alt="Bin"> to remove them. **Select all** takes every novel shown. ⋮ gives them all one status, and with one selected it can also open its chapter in a new tab.
+- **The banner** follows the season, with festive ones around Christmas, New Year and Diwali.
 
 ### Refresh all
 
