@@ -26,19 +26,28 @@ import androidx.compose.ui.unit.dp
  */
 data class Adding(val address: String = "", val busy: Boolean = false, val note: String? = null)
 
-/** Asks for a chapter of a novel. Closing it while the page is being read leaves the reading to finish. */
+/** Asks for a chapter of a novel, or, with other words, for another address of one. Closing it while the page is being read leaves the reading to finish. */
 @Composable
-fun AddNovelDialog(adding: Adding, onChange: (Adding) -> Unit, onAdd: (address: String) -> Unit, onDismiss: () -> Unit) {
+fun AddNovelDialog(
+    adding: Adding,
+    onChange: (Adding) -> Unit,
+    onAdd: (address: String) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = "Add a novel",
+    label: String = "Chapter address",
+    help: String = "Give the address of any chapter. The novel's list has the chapters you open or download from then on, and the ones you opened before. You can also send a chapter here from Chrome: tap Share, then Lirivon.",
+    action: String = "Add",
+) {
     val address = pageAddress(adding.address)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add a novel") },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = adding.address,
                     onValueChange = { onChange(adding.copy(address = it, note = null)) },
-                    label = { Text("Chapter address") },
+                    label = { Text(label) },
                     enabled = !adding.busy,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -50,14 +59,11 @@ fun AddNovelDialog(adding: Adding, onChange: (Adding) -> Unit, onAdd: (address: 
                     }
                 } else {
                     adding.note?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Text(
-                        "Give the address of any chapter. The novel's list has the chapters you open or download from then on, and the ones you opened before. You can also send a chapter here from Chrome: tap Share, then Lirivon.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Text(help, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
-        confirmButton = { if (!adding.busy) Button(onClick = { address?.let(onAdd) }, enabled = address != null) { Text("Add") } },
+        confirmButton = { if (!adding.busy) Button(onClick = { address?.let(onAdd) }, enabled = address != null) { Text(action) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(if (adding.busy) "Hide" else "Cancel") } },
     )
 }

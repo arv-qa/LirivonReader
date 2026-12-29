@@ -57,6 +57,19 @@ class ChapterFilesTest {
     }
 
     @Test
+    fun aSavedChapterOpensAtItsNewAddress() {
+        val to = "https://lanterns.example/lantern/chapter-1"
+        files.save(row(1, ChapterState.Validating), chapter(1).copy(nextUrl = url(2)), now = 5)
+        // Work that fails leaves the chapter where it was.
+        assertThrows(IllegalStateException::class.java) { files.move(mapOf(url(1) to to)) { error("no") } }
+        assertEquals(url(2), files.open(url(1))?.nextUrl)
+        files.move(mapOf(url(1) to to, url(2) to "https://lanterns.example/lantern/chapter-2")) { dao.moveChapter(url(1), to) }
+        assertEquals(chapter(1).copy(url = to, nextUrl = "https://lanterns.example/lantern/chapter-2"), files.open(to))
+        assertNull(files.open(url(1)))
+        assertEquals(1, saved().size)
+    }
+
+    @Test
     fun aChapterThatIsNotVerifiedDoesNotOpen() {
         row(1, ChapterState.Pending)
         assertNull(files.open(url(1)))

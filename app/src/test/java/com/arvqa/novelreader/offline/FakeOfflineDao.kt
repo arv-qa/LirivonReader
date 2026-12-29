@@ -100,6 +100,27 @@ class FakeOfflineDao : OfflineDao {
     override fun setPlace(id: Long, url: String, title: String?, mode: String, text: String?, percent: Float, now: Long) =
         change(id) { it.copy(placeUrl = url, placeTitle = title, placeMode = mode, placeText = text, placePercent = percent, readAt = now) }
 
+    override fun setAddress(id: Long, site: String, indexUrl: String, pageUrl: String?, placeUrl: String?, endUrl: String?, ledOnUrl: String?) =
+        change(id) { it.copy(siteDomain = site, indexUrl = indexUrl, pageUrl = pageUrl, placeUrl = placeUrl, endUrl = endUrl, ledOnUrl = ledOnUrl, report = null, checkedAt = null) }
+
+    override fun moveChapter(from: String, to: String) {
+        chapter(from)?.let { rows[it.id] = it.copy(url = to, parts = null) }
+    }
+
+    /** What else the app keeps by a chapter's address is in other tables: [moved] has the addresses it was told of. */
+    val moved = HashMap<String, String>()
+
+    override fun moveProgress(from: String, to: String, site: String) {
+        moved[from] = to
+    }
+
+    override fun moveHighlights(from: String, to: String) = Unit
+    override fun moveBookmark(from: String, to: String) = Unit
+    override fun moveHistory(from: String, to: String) = Unit
+    override fun moveFinished(from: String, to: String) = Unit
+    override fun moveSessions(from: String, to: String) = Unit
+    override fun moveFinishedOf(from: String, to: String) = Unit
+
     override fun shelved(): List<OfflineNovel> = novels.values.filter { it.onShelf }
 
     /** The Reader Mode progress and novel statuses, which other tables hold. */

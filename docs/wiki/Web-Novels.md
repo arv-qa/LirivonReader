@@ -64,7 +64,16 @@ Chapters you have neither opened nor downloaded aren't listed, so the app doesn'
 - <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/sort.png" width="20" height="20" align="top" alt="Sort button"> sorts the list: first to last, last to first, last read, recently added or downloaded first.
 - **What it is about,** above the chapters, is the description from the novel's site. It shows its first line. Tap **More** for the rest and **Less** to close it.
 - **Check for new** looks for a chapter after the last one in the list. It joins the list when you open it. It also gets the novel's cover, status and description from the site again.
-- **⋮** edits the title, deletes the downloads or removes the novel. Removing a novel deletes your place and its saved chapters, but leaves your bookmarks, history and highlights.
+- **⋮** edits the title or the [address](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#change-a-novels-address), deletes the downloads or removes the novel. Removing a novel deletes your place and its saved chapters, but leaves your bookmarks, history and highlights.
+
+### Change a novel's address
+
+For a site that moved, or a novel you now read on another site: tap **⋮ > Edit address** on the novel's page, give the novel's page or one of its chapters at the new address, and tap **Save**. Lirivon opens it out of sight to check it.
+
+- **The site or the novel's folder only moved:** the chapters have the same names there. Your place, all the chapters, their downloads, bookmarks, highlights and reading stats move along.
+- **Another site, with other chapter addresses:** give the chapter you want to go on from. It becomes your place and joins the list. If the list has that chapter already, it takes the new address and keeps your place in it. The other chapters stay in the list at their old address, and their downloads still open.
+
+The address can't be changed while the novel is downloading. A page that can't be read, or that belongs to another novel on your shelf, changes nothing.
 
 ### Covers and the novel's status
 

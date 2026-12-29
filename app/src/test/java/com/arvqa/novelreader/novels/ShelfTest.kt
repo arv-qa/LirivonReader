@@ -2,6 +2,8 @@ package com.arvqa.novelreader.novels
 
 import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.ChapterProgress
+import com.arvqa.novelreader.data.ChapterState
+import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.data.OpenedPage
@@ -296,5 +298,94 @@ class ShelfTest {
         site.loads.clear()
         shelf.refreshEach()
         assertEquals(listOf(index, "$SITE/gone"), site.loads)
+    }
+
+    private val moved = "https://lanterns.example"
+
+    /** Reads chapter 2 of a list of 1, 2 and 5. */
+    private fun reading() {
+        site.linked(1..5, extra = "<a href='/lantern'>The Lantern Archive</a>")
+        add(1)
+        open(2)
+        open(5)
+        shelf.savePlace(chapterUrl(2), null, BrowseMode.Clean, "The lanterns thinned", 0.34f)
+        dao.setPage(1, index)
+        site.loads.clear()
+    }
+
+    @Test
+    fun aSiteThatMovedTakesTheWholeNovelAlong() {
+        reading()
+        dao.rows[3] = dao.rows.getValue(3).copy(state = ChapterState.Verified, sha256 = "x")
+        for (n in 1..5) site.chapter("$moved/lantern/chapter-$n", "Chapter $n", "<a href='/lantern'>The Lantern Archive</a>")
+        site.put("$moved/lantern", novelPage)
+        assertTrue(shelf.changeAddress(1, "$moved/lantern") is Readdressed.Done)
+        assertEquals(listOf(1, 2, 5).map { "$moved/lantern/chapter-$it" }, urls())
+        with(dao.novels.getValue(1)) {
+            assertEquals("lanterns.example", siteDomain)
+            assertEquals("$moved/lantern/chapter-1", indexUrl)
+            assertEquals("$moved/lantern", pageUrl)
+            assertEquals("$moved/lantern/chapter-2", placeUrl)
+            assertEquals("The lanterns thinned", placeText)
+            assertEquals(0.34f, placePercent)
+        }
+        assertEquals(ChapterState.Verified, dao.rows.getValue(3).state)
+        assertEquals("$moved/lantern/chapter-5", dao.moved[chapterUrl(5)])
+        // Only the page given and the reader's chapter are looked at.
+        assertEquals(listOf("$moved/lantern", "$moved/lantern/chapter-2"), site.loads)
+    }
+
+    @Test
+    fun aChapterUnderTheNovelsNewNameMovesThemAllToo() {
+        reading()
+        for (n in 1..5) site.chapter("$SITE/lantern-archive/chapter-$n", "Chapter $n")
+        assertTrue(shelf.changeAddress(1, "$SITE/lantern-archive/chapter-4") is Readdressed.Done)
+        assertEquals(listOf(1, 2, 5).map { "$SITE/lantern-archive/chapter-$it" }, urls())
+        assertEquals("$SITE/lantern-archive/chapter-2", dao.novels.getValue(1).placeUrl)
+    }
+
+    @Test
+    fun onAnotherSiteTheReaderGoesOnFromTheChapterGiven() {
+        reading()
+        val other = "https://other.example/b/77"
+        site.chapter("$other/ch-2-salt", "Chapter 2: Salt", "<a href='/b/77/ch-3-low-tide'>Next</a>")
+        site.chapter("$other/ch-3-low-tide", "Chapter 3: Low Tide", "<a href='/b/77/ch-2-salt'>Previous</a>")
+        assertTrue(shelf.changeAddress(1, "$other/ch-2-salt") is Readdressed.Done)
+        // The same chapter keeps the place in it.
+        assertEquals(listOf(chapterUrl(1), "$other/ch-2-salt", chapterUrl(5)), urls())
+        assertEquals("$other/ch-2-salt", dao.novels.getValue(1).placeUrl)
+        assertEquals(0.34f, dao.novels.getValue(1).placePercent)
+        assertEquals("other.example", dao.novels.getValue(1).siteDomain)
+        val next = pageKind(site.pages.getValue("$other/ch-3-low-tide").html, "$other/ch-3-low-tide") as PageKind.Chapter
+        assertEquals(1L, shelf.novelOf("$other/ch-3-low-tide", next, null)?.id)
+        // One the list doesn't have starts at its top.
+        site.chapter("https://third.example/x/chapter-4", "Chapter 4")
+        assertTrue(shelf.changeAddress(1, "https://third.example/x/chapter-4") is Readdressed.Done)
+        assertEquals(listOf(chapterUrl(1), "$other/ch-2-salt", "https://third.example/x/chapter-4", chapterUrl(5)), urls())
+        assertEquals(0f, dao.novels.getValue(1).placePercent)
+    }
+
+    @Test
+    fun anAddressThatCannotBeUsedChangesNothing() {
+        reading()
+        val before = dao.novels.getValue(1)
+        site.put("https://other.example/lantern", novelPage)
+        assertTrue((shelf.changeAddress(1, "https://other.example/lantern") as Readdressed.Failed).reason.contains("weren't found"))
+        assertTrue((shelf.changeAddress(1, "$SITE/gone") as Readdressed.Failed).reason.contains("doesn't exist"))
+        site.chapter("$SITE/salt/chapter-2", "Chapter 2")
+        shelf.add("$SITE/salt/chapter-2")
+        assertTrue(shelf.changeAddress(1, "$SITE/salt/chapter-2") is Readdressed.Failed)
+        assertEquals(before, dao.novels.getValue(1))
+        dao.setIntent(1, DownloadIntent.Running, null, 0)
+        assertTrue((shelf.changeAddress(1, chapterUrl(1)) as Readdressed.Failed).reason.contains("downloading"))
+    }
+
+    @Test
+    fun theSameSitesPageOnlyChangesWhereTheDetailsComeFrom() {
+        reading()
+        site.put("$SITE/novel/lantern", novelPage)
+        assertTrue(shelf.changeAddress(1, "$SITE/novel/lantern") is Readdressed.Done)
+        assertEquals("$SITE/novel/lantern", dao.novels.getValue(1).pageUrl)
+        assertEquals(chapters(1, 2, 5), urls())
     }
 }

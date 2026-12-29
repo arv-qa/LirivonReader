@@ -50,7 +50,7 @@ class NovelReaderApp : Application() {
 
     val downloads by lazy { Downloads(this) }
 
-    val shelf by lazy { Shelf(database.offline(), downloads.load, NovelCovers(this)::save) { work -> database.runInTransaction(work) } }
+    val shelf by lazy { Shelf(database.offline(), downloads.load, NovelCovers(this)::save, downloads::move) { work -> database.runInTransaction(work) } }
 
     val stats by lazy { ReadingStats(database.stats(), settings) }
 

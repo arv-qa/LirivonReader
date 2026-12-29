@@ -8,6 +8,7 @@ Everything Lirivon does, on one page.
 - [Covers, and whether a novel is finished](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#covers-and-the-novels-status), taken from its site
 - What a novel is about, from its site, on its page
 - A check for new chapters, and [Refresh all](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#refresh-all) for the whole shelf
+- A novel's title and [address](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#change-a-novels-address) can be changed, for when its site moves
 - Your place kept in every mode, to the paragraph
 - Statuses: Reading, Completed, On Hold, Dropped, Plan to Read
 - Seasonal and festive banners

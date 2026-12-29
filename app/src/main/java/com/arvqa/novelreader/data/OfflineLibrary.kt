@@ -285,6 +285,38 @@ interface OfflineDao {
     @Query("UPDATE offline_novel SET title = :title WHERE id = :id")
     fun setTitle(id: Long, title: String)
 
+    /** Gives the novel its new addresses, and forgets the report on the old ones. */
+    @Query(
+        "UPDATE offline_novel SET site_domain = :site, index_url = :indexUrl, page_url = :pageUrl, place_url = :placeUrl, " +
+            "end_url = :endUrl, led_on_url = :ledOnUrl, report = NULL, checked_at = NULL WHERE id = :id",
+    )
+    fun setAddress(id: Long, site: String, indexUrl: String, pageUrl: String?, placeUrl: String?, endUrl: String?, ledOnUrl: String?)
+
+    @Query("UPDATE offline_chapter SET url = :to, parts = NULL WHERE url = :from")
+    fun moveChapter(from: String, to: String)
+
+    @Query("UPDATE OR REPLACE chapter_progress SET chapter_url = :to, site_domain = :site WHERE chapter_url = :from")
+    fun moveProgress(from: String, to: String, site: String)
+
+    @Query("UPDATE highlight SET chapter_url = :to WHERE chapter_url = :from")
+    fun moveHighlights(from: String, to: String)
+
+    @Query("UPDATE OR REPLACE bookmark SET url_key = :to, url = :to WHERE url_key = :from")
+    fun moveBookmark(from: String, to: String)
+
+    @Query("UPDATE history SET url = :to WHERE url = :from")
+    fun moveHistory(from: String, to: String)
+
+    @Query("UPDATE OR REPLACE finished SET part = :to WHERE part = :from")
+    fun moveFinished(from: String, to: String)
+
+    /** The reading stats name a novel by its address. */
+    @Query("UPDATE reading_session SET item = :to WHERE item = :from")
+    fun moveSessions(from: String, to: String)
+
+    @Query("UPDATE finished SET item = :to WHERE item = :from")
+    fun moveFinishedOf(from: String, to: String)
+
     @Query("UPDATE offline_novel SET status = :status WHERE id = :id")
     fun setStatus(id: Long, status: String)
 

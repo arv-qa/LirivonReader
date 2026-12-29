@@ -300,6 +300,7 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Dates and times** can be written the way you are used to.
 - **[Refresh all](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#refresh-all).** One tap gets the newest cover, status and description of every web novel, and marks the ones with a new chapter.
 - **What a novel is about.** Its page shows the description from its site. Tap More to read all of it.
+- **[Change a novel's address](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#change-a-novels-address)** when its site moved, or when you go on reading it on another site.
 - **Shorter menus.** Select is gone from the ⋮ menus. Press and hold a novel, book or comic instead.
 
 ---
