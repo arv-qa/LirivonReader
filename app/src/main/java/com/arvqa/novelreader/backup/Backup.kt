@@ -277,6 +277,8 @@ internal fun OfflineNovel.toJson() = JSONObject()
     .put("place_text", placeText)
     .put("place_percent", placePercent.toDouble())
     .put("read_at", readAt)
+    .put("page_url", pageUrl)
+    .put("site_status", siteStatus)
     .put("updated_at", updatedAt)
 
 internal fun novelFrom(json: JSONObject) = OfflineNovel(
@@ -292,4 +294,6 @@ internal fun novelFrom(json: JSONObject) = OfflineNovel(
     placeText = json.optStringOrNull("place_text"),
     placePercent = json.optDouble("place_percent", 0.0).toFloat(),
     readAt = if (json.isNull("read_at")) null else json.getLong("read_at"),
+    pageUrl = json.optStringOrNull("page_url")?.takeIf(::isWebUrl),
+    siteStatus = json.optStringOrNull("site_status"),
 )

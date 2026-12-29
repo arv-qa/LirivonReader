@@ -19,6 +19,7 @@ import com.arvqa.novelreader.incognito.INCOGNITO_PROCESS
 import com.arvqa.novelreader.incognito.IncognitoStorage
 import com.arvqa.novelreader.incognito.hasBookAt
 import com.arvqa.novelreader.incognito.otherDatabase
+import com.arvqa.novelreader.novels.NovelCovers
 import com.arvqa.novelreader.novels.Shelf
 import com.arvqa.novelreader.offline.Downloads
 import com.arvqa.novelreader.settings.Settings
@@ -49,7 +50,7 @@ class NovelReaderApp : Application() {
 
     val downloads by lazy { Downloads(this) }
 
-    val shelf by lazy { Shelf(database.offline(), downloads.load) { work -> database.runInTransaction(work) } }
+    val shelf by lazy { Shelf(database.offline(), downloads.load, NovelCovers(this)::save) { work -> database.runInTransaction(work) } }
 
     val stats by lazy { ReadingStats(database.stats(), settings) }
 

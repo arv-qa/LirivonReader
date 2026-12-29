@@ -3,6 +3,7 @@ package com.arvqa.novelreader.novels
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -52,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +62,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +79,7 @@ import com.arvqa.novelreader.books.Options
 import com.arvqa.novelreader.books.SearchBar
 import com.arvqa.novelreader.books.SwitchModeItem
 import com.arvqa.novelreader.books.ViewOptions
+import com.arvqa.novelreader.books.decode
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.DownloadIntent
 import com.arvqa.novelreader.data.HISTORY_DAYS
@@ -91,6 +97,7 @@ import com.arvqa.novelreader.offline.SavedChapter
 import com.arvqa.novelreader.settings.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The parts of Web Novels, in the order of the side menu. */
 enum class ShelfSection(val icon: Int) {
@@ -344,7 +351,7 @@ private fun NovelsList(
 private fun NovelCell(item: ShelfItem, onClick: () -> Unit, onSelect: () -> Unit, picked: Boolean?, onAdd: () -> Unit) {
     Column(Modifier.combinedClickable(onLongClick = onSelect, onClick = onClick)) {
         Box {
-            NovelTile(item.title, Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE), MaterialTheme.typography.displayMedium)
+            NovelCover(item, Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE), MaterialTheme.typography.displayMedium)
             if (picked != null) {
                 Surface(Modifier.align(Alignment.TopEnd).padding(4.dp), shape = RoundedCornerShape(4.dp)) { Checkbox(picked, onCheckedChange = null, Modifier.padding(4.dp)) }
             }
@@ -373,7 +380,7 @@ private fun NovelRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().combinedClickable(onLongClick = onSelect, onClick = onClick).padding(vertical = 8.dp),
     ) {
-        NovelTile(item.title)
+        NovelCover(item)
         Column(Modifier.weight(1f)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -435,6 +442,20 @@ internal fun RemoveDialog(title: String, onDismiss: () -> Unit, onRemove: () -> 
 }
 
 private val TILE_COLORS = listOf(0xFF24404E, 0xFF5B2333, 0xFF2D2A55, 0xFF455F3F, 0xFF4A6B8A, 0xFF6B4A2B).map(::Color)
+
+/** The novel's cover, or its [NovelTile] while there is none. */
+@Composable
+internal fun NovelCover(item: ShelfItem, modifier: Modifier = Modifier, letter: TextStyle = MaterialTheme.typography.titleLarge) {
+    val app = LocalContext.current.applicationContext
+    val novel = item.counts?.novel
+    // Keyed by when it was saved, so a new one shows at once.
+    val cover by produceState<ImageBitmap?>(null, novel?.id, novel?.coverAt) {
+        value = if (novel?.coverAt == null) null else withContext(Dispatchers.IO) { decode(novelCover(app, novel.id)) }
+    }
+    val picture = cover
+    if (picture == null) NovelTile(item.title, modifier, letter)
+    else Image(picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.size(width = 48.dp, height = 60.dp).clip(RoundedCornerShape(6.dp)))
+}
 
 /** Stands in for a cover: the novel's first letter on a colour of its own. */
 @Composable

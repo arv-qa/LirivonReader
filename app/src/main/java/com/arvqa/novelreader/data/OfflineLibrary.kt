@@ -37,6 +37,8 @@ enum class SampleResult { NotTested, Passed, Failed }
  * [com.arvqa.novelreader.browser.BrowseMode] name it was read in, [placeText] the text that was
  * at the top, or null for the chapter's start, [placePercent] how far through the chapter that is
  * (0 to 1), and [readAt] when. [status] is a [com.arvqa.novelreader.library.ReadingStatus] name.
+ * [pageUrl] is the novel's own page on its site, once a chapter has linked to it. From there come [siteStatus],
+ * a [com.arvqa.novelreader.novels.SiteStatus] name, and the cover, saved at [coverAt] or null when there is none.
  */
 @Entity(tableName = "offline_novel", indices = [Index("index_url", unique = true)])
 data class OfflineNovel(
@@ -57,6 +59,9 @@ data class OfflineNovel(
     @ColumnInfo(name = "place_text") val placeText: String? = null,
     @ColumnInfo(name = "place_percent", defaultValue = "0") val placePercent: Float = 0f,
     @ColumnInfo(name = "read_at") val readAt: Long? = null,
+    @ColumnInfo(name = "page_url") val pageUrl: String? = null,
+    @ColumnInfo(name = "site_status") val siteStatus: String? = null,
+    @ColumnInfo(name = "cover_at") val coverAt: Long? = null,
 )
 
 /** Puts the novels downloaded before version 7 on the shelf. Ones only checked for a download stay off it. */
@@ -273,6 +278,15 @@ interface OfflineDao {
 
     @Query("UPDATE offline_novel SET status = :status WHERE id = :id")
     fun setStatus(id: Long, status: String)
+
+    @Query("UPDATE offline_novel SET page_url = :pageUrl WHERE id = :id")
+    fun setPage(id: Long, pageUrl: String)
+
+    @Query("UPDATE offline_novel SET site_status = :siteStatus WHERE id = :id")
+    fun setSiteStatus(id: Long, siteStatus: String)
+
+    @Query("UPDATE offline_novel SET cover_at = :now WHERE id = :id")
+    fun setCover(id: Long, now: Long)
 
     /** Changes only where the reader stopped, so it can't undo a download's change to the row. */
     @Query(

@@ -936,7 +936,7 @@ internal fun Cover(book: Book, library: BookLibrary, modifier: Modifier) {
 
 internal const val COVER_SHAPE = 2f / 3f
 
-private fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.path)?.asImageBitmap()
+internal fun decode(cover: File): ImageBitmap? = BitmapFactory.decodeFile(cover.path)?.asImageBitmap()
 
 /** What can be done with the selected [books] besides removing them, most of it only with one. Each calls [onDone] first. */
 @Composable

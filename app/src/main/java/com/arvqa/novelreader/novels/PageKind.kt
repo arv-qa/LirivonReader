@@ -12,8 +12,8 @@ import org.jsoup.Jsoup
 
 /** What a web page is, as far as the shelf cares. */
 sealed interface PageKind {
-    /** A chapter named [name] of the novel [title]. [prev] and [next] are the chapters beside it. */
-    class Chapter(val title: String, val name: String, val prev: String?, val next: String?) : PageKind
+    /** A chapter named [name] of the novel [title]. [prev] and [next] are the chapters beside it, and [novel] the novel's own page. */
+    class Chapter(val title: String, val name: String, val prev: String?, val next: String?, val novel: String? = null) : PageKind
 
     data object Other : PageKind
 }
@@ -28,7 +28,7 @@ fun pageKind(html: String, url: String): PageKind {
     if (!CHAPTER.containsMatchIn(title) && !CHAPTER.containsMatchIn(path)) return PageKind.Other
     val chapter = (ChapterExtractor.extract(doc, url) as? ExtractionResult.Success)?.chapter ?: return PageKind.Other
     val name = listTitle(chapter.chapterTitle).ifEmpty { chapterName(title) }
-    return PageKind.Chapter(novelOfChapter(title), name, chapter.prevUrl?.let(::normalizeUrl), chapter.nextUrl?.let(::normalizeUrl))
+    return PageKind.Chapter(novelOfChapter(title), name, chapter.prevUrl?.let(::normalizeUrl), chapter.nextUrl?.let(::normalizeUrl), novelLink(doc, url))
 }
 
 /** The part of a page's [title] that names a chapter, or "". */

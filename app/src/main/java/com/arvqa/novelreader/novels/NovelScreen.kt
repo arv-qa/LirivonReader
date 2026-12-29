@@ -106,6 +106,7 @@ fun NovelScreen(
                 false -> "No new chapters"
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            shelf.fetchDetails(id)
         }
     }
 
@@ -219,10 +220,10 @@ private fun Head(
     val counts = item.counts ?: return
     Column(Modifier.padding(horizontal = 16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NovelTile(item.title)
+            NovelCover(item)
             Column {
                 Text(item.title, style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                Text(item.site, style = MaterialTheme.typography.bodySmall)
+                Text(listOfNotNull(item.site, SiteStatus.from(counts.novel.siteStatus)?.label).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                 StatusButton(item.status, onStatus)
             }
         }

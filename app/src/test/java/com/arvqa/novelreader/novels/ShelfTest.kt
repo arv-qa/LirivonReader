@@ -19,7 +19,8 @@ import org.junit.Test
 class ShelfTest {
     private val site = FakeSite()
     private val dao = FakeOfflineDao()
-    private val shelf = Shelf(dao, site.load) { it() }
+    private val covers = ArrayList<List<String>>()
+    private val shelf = Shelf(dao, site.load, { _, addresses -> covers += addresses; addresses.isNotEmpty() }) { it() }
     private val index = "$SITE/lantern"
 
     private fun add(n: Int) = shelf.add(chapterUrl(n))
@@ -215,5 +216,48 @@ class ShelfTest {
         dao.setPlace(1, chapterUrl(5), null, "Clean", null, 0f, 30)
         dao.adoptProgress()
         assertEquals(chapterUrl(5), dao.novels.getValue(1).placeUrl)
+    }
+
+    private val novelPage = "<html><head><meta property='og:image' content='/lantern.jpg'></head><body><p>Status: Hiatus</p></body></html>"
+
+    @Test
+    fun theNovelsOwnPageGivesItsCoverAndStatus() {
+        site.linked(1..2, extra = "<a href='/lantern'>The Lantern Archive</a>")
+        site.put(index, novelPage)
+        add(1)
+        shelf.readDetails(1, now = 7)
+        assertEquals(listOf(listOf("$SITE/lantern.jpg")), covers)
+        with(dao.novels.getValue(1)) {
+            assertEquals(index, pageUrl)
+            assertEquals("Hiatus", siteStatus)
+            assertEquals(7L, coverAt)
+        }
+        // What was known stays when the page can't be read or says nothing.
+        site.put(index, "<html><body>Back soon</body></html>", status = 503)
+        shelf.readDetails(1, now = 9)
+        site.put(index, "<html><body>New look</body></html>")
+        shelf.readDetails(1, now = 9)
+        assertEquals("Hiatus", dao.novels.getValue(1).siteStatus)
+        assertEquals(7L, dao.novels.getValue(1).coverAt)
+    }
+
+    @Test
+    fun aNovelFromBeforeGetsItsPageWhenCheckedForNewChapters() {
+        site.linked(1..2)
+        add(2)
+        shelf.readDetails(1)
+        assertNull(dao.novels.getValue(1).pageUrl)
+        assertEquals(chapters(2), site.loads)
+        site.linked(1..2, extra = "<a href='/lantern'>The Lantern Archive</a>")
+        assertEquals(false, shelf.hasNext(1))
+        assertEquals(index, dao.novels.getValue(1).pageUrl)
+    }
+
+    @Test
+    fun aNovelWithAnIndexGetsItsDetailsFromThere() {
+        indexed(1..3)
+        site.put(index, novelPage)
+        shelf.readDetails(1)
+        assertEquals("Hiatus", dao.novels.getValue(1).siteStatus)
     }
 }

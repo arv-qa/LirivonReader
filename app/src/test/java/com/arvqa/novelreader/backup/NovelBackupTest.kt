@@ -20,12 +20,13 @@ class NovelBackupTest {
     private val saved = OfflineNovel(
         title = "The Lantern Road", siteDomain = "a.example", indexUrl = "https://a.example/i", updatedAt = 1, onShelf = true, status = "Completed",
         placeUrl = "https://a.example/9", placeTitle = "Nine", placeMode = "Clean", placeText = "text", placePercent = 0.5f, readAt = 50,
+        pageUrl = "https://a.example/n", siteStatus = "Hiatus",
     )
 
     @Test
     fun aNovelComesBackAsItWas() {
         assertEquals(saved, novelFrom(saved.toJson()))
-        val unread = saved.copy(title = null, status = null, placeUrl = null, placeTitle = null, placeMode = null, placeText = null, placePercent = 0f, readAt = null)
+        val unread = saved.copy(title = null, status = null, placeUrl = null, placeTitle = null, placeMode = null, placeText = null, placePercent = 0f, readAt = null, pageUrl = null, siteStatus = null)
         assertEquals(unread, novelFrom(unread.toJson()))
     }
 

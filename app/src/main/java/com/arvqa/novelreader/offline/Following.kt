@@ -117,8 +117,8 @@ private fun OfflineDao.listAmong(rows: MutableList<Listed>, id: Long, url: Strin
 internal fun listTitle(heading: String?): String = heading?.takeIf { CHAPTER_TEXT.containsMatchIn(it) }.orEmpty()
 
 private val CHAPTER_TEXT = Regex("\\d|chapter|episode|prologue|epilogue|第.{1,8}[章话話回节節]|序章|番外", RegexOption.IGNORE_CASE)
-private val DATED = Regex("/20\\d\\d/\\d\\d/")
+internal val DATED = Regex("/20\\d\\d/\\d\\d/")
 private val DIGITS = Regex("\\d+")
 private val CHAPTER_PART = Regex("(chapters?|episodes?|\\bch|\\bep)([\\s._-]*\\d|/)", RegexOption.IGNORE_CASE)
 private val CHAPTER_NUMBER = Regex("(?:chapter|episode|\\bch|\\bep)[\\s._-]*(\\d+(?:\\.\\d+)?)|第\\s*(\\d+)", RegexOption.IGNORE_CASE)
-private val NO_NAME = setOf("read", "reader", "novel", "novels", "book", "books", "story", "stories", "series", "fiction", "chapter", "chapters")
+internal val NO_NAME = setOf("read", "reader", "novel", "novels", "book", "books", "story", "stories", "series", "fiction", "chapter", "chapters")

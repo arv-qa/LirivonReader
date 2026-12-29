@@ -90,6 +90,9 @@ class FakeOfflineDao : OfflineDao {
     override fun shelve(id: Long) = change(id) { it.copy(onShelf = true) }
     override fun setTitle(id: Long, title: String) = change(id) { it.copy(title = title) }
     override fun setStatus(id: Long, status: String) = change(id) { it.copy(status = status) }
+    override fun setPage(id: Long, pageUrl: String) = change(id) { it.copy(pageUrl = pageUrl) }
+    override fun setSiteStatus(id: Long, siteStatus: String) = change(id) { it.copy(siteStatus = siteStatus) }
+    override fun setCover(id: Long, now: Long) = change(id) { it.copy(coverAt = now) }
 
     override fun setPlace(id: Long, url: String, title: String?, mode: String, text: String?, percent: Float, now: Long) =
         change(id) { it.copy(placeUrl = url, placeTitle = title, placeMode = mode, placeText = text, placePercent = percent, readAt = now) }
