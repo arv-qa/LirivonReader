@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/incognito.png" width="20" height="20" align="top" alt="Incognito"> A second, separate library in the app. It has its own web novels, books, comics, history, bookmarks, settings and website sign-ins, and it keeps them until you remove them. History is kept for 90 days, as in normal mode. Nothing you do in one mode shows in the other.
+<img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/incognito.png" width="20" height="20" align="top" alt="Incognito"> A second, separate library in the app. It has its own web novels, books, comics, history, bookmarks, reading stats, settings and website sign-ins, and it keeps them until you remove them. History is kept for 90 days, as in normal mode. Nothing you do in one mode shows in the other.
 
 | The way in | The lock | Its own shelf | Its own library |
 | :-: | :-: | :-: | :-: |

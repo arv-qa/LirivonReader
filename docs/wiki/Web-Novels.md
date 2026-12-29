@@ -17,7 +17,7 @@ Each novel shows its site, the chapter you are at, how many chapters are saved o
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/search.png" width="20" height="20" align="top" alt="Magnifier"> | Searches by title or address. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> | Switches between list and grid, sorts by last read, title or date added, and shows only one status. A dot means a filter is on. |
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/add.png" width="20" height="20" align="top" alt="Plus button"> | Adds a novel. |
-| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), full screen, send feedback, and About and updates. |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button"> | Select, [reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats), [storage and backups](https://github.com/arv-qa/LirivonReader/wiki/Backups-and-Storage), full screen, send feedback, and About and updates. |
 
 - **Status:** mark a novel as Reading, Completed, On Hold, Dropped or Plan to Read.
 - **Select several:** press and hold a novel to select it, tap others to add them, then tap the bin <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/delete.png" width="20" height="20" align="top" alt="Bin"> to remove them. **Select all** takes every novel shown. ⋮ gives them all one status, and with one selected it can also open its chapter in a new tab.
@@ -64,7 +64,7 @@ Chapters you have neither opened nor downloaded aren't listed, so the app doesn'
 
 A chapter in [Clean Web or Normal Web](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes) shows the novel's name at the top, and Previous and Next at the bottom.
 
-- **Previous and Next** go to the chapters beside this one. The bar between them shows the chapter and how far down it you are.
+- **Previous and Next** go to the chapters beside this one. The bar between them shows the chapter, how far down it you are and, once the app knows [your pace](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#time-left), how long the rest takes.
 - **At the top,** the arrow goes back to your shelf, <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/view_list.png" width="20" height="20" align="top" alt="Chapters button"> opens the novel's page, and the square with a number shows your tabs. Your phone's Back goes to the page before.
 - **Your place saves itself** as you scroll, in all three modes. Only chapters of the novel move it.
 - **⋮** has:

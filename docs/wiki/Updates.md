@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.5.0. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 8.6.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -11,7 +11,7 @@ Each version installs over the one before and keeps your data. The downloads are
 | [Version 5](#version-5) | Whole novels to read offline |
 | [Version 6](#version-6) | Books, the welcome screen and automatic backups |
 | [Version 7](#version-7) | The Web Novels shelf, more book formats, and Comics |
-| [Version 8](#version-8) | The name Lirivon, incognito mode, and chapter lists that follow your reading |
+| [Version 8](#version-8) | The name Lirivon, incognito mode, chapter lists that follow your reading, and reading stats |
 
 > Up to version 7.6.0 the app was called NovelReader. Some things named below, such as the address bar and incognito tabs, were removed or replaced in a later version. [All features](https://github.com/arv-qa/LirivonReader/wiki/All-Features) lists what the app has now.
 
@@ -256,7 +256,7 @@ Each version installs over the one before and keeps your data. The downloads are
 
 - **Fixed:** in 8.2.2, nothing happened when you tapped Go to incognito mode. Your incognito library is as you left it.
 
-### [8.5.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.5.0) · 29 December 2026 · latest
+### [8.5.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.5.0) · 29 December 2026
 
 **Go on reading at once, and see that your library is safe.**
 
@@ -267,6 +267,16 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Name a book yourself.** You can correct the title and author your library shows. The file stays as it is.
 - **Fewer warnings.** The app asks about copy protection only when a book says it is protected.
 - **Fixed:** a MOBI book with a damaged title now opens.
+
+### [8.6.0](https://github.com/arv-qa/LirivonReader/releases/tag/v8.6.0) · 29 December 2026 · latest
+
+**See how much you read.**
+
+- **[Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats).** A new screen in the ⋮ menu shows how long you read web novels, books and comics, what you finished, and how many days in a row you have read.
+- **Goals.** Choose how many minutes to read each day, or how many books this year.
+- **Time left.** The app learns your pace and says how long the rest of a chapter or book takes.
+- **Today's reading** is on the welcome screen.
+- **It stays with you.** The numbers are only on your phone and in your backups, and you can turn them off.
 
 ---
 

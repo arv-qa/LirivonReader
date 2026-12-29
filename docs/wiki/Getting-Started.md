@@ -19,7 +19,7 @@ A newer version installs over the old one and keeps your novels, books and place
 
 Each time Lirivon starts, it asks what to open: **Web Novels** or **Books**. Comics are inside Books. The screen doesn't appear when you come back to the app from another one, or when you open a book or share a novel's page from another app.
 
-**Continue reading** has the novel, the book and the comic you read last. Tap one to go straight to your place in it.
+**Continue reading** has the novel, the book and the comic you read last. Tap one to go straight to your place in it. Above it is how long you read today and your streak, once you have read something. Tap it for your [reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats).
 
 You can change section at any time from the side menu <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/menu.png" width="20" height="20" align="top" alt="Menu button">, with **Go to Books** or **Go to Web Novels**.
 
