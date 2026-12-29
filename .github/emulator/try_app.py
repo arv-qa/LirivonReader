@@ -95,7 +95,8 @@ def make_book(path):
 def try_app(apk):
     abis = adb("shell", "getprop", "ro.product.cpu.abilist").strip()
     print("The phone runs", abis, flush=True)
-    adb("install", "-r", apk)
+    # A library in the APK also has x86_64 code, which the emulator would pick by itself, but the app's own hasn't.
+    adb("install", "-r", "--abi", "arm64-v8a", apk)
     adb("shell", "pm", "grant", APP, "android.permission.POST_NOTIFICATIONS")
     adb("logcat", "-b", "crash", "-c")
 
