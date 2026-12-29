@@ -3,6 +3,7 @@ package com.arvqa.novelreader.browser
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -137,9 +138,7 @@ fun BrowserScreen(
     resume: ShelfItem?,
     onResumed: () -> Unit,
     onAddBook: (url: String) -> Unit,
-    onStats: () -> Unit,
-    onStorage: () -> Unit,
-    onAbout: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val progress = database.chapterProgress()
@@ -188,6 +187,14 @@ fun BrowserScreen(
     val bookmarked by remember(pageKey) { database.bookmarks().isSaved(pageKey) }.collectAsState(false)
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+
+    fun refreshAll() {
+        if (shelf.refreshingAll != null) return shelf.stopRefreshing()
+        if (context.getSystemService(ConnectivityManager::class.java).activeNetwork == null) return toast("There is no internet connection")
+        // It goes on when this screen is gone, so only the app itself is kept for the message.
+        val app = context.applicationContext
+        shelf.refreshAll { result -> app.mainExecutor.execute { Toast.makeText(app, result, Toast.LENGTH_LONG).show() } }
+    }
 
     /** Leaves the shelf and what is open over it for the selected tab's page. */
     fun showPage() {
@@ -969,6 +976,7 @@ fun BrowserScreen(
                 onSection = { section = it },
                 openTabs = tabs.all.count { it.url.isNotEmpty() },
                 offline = savedChapters,
+                refreshing = shelf.refreshingAll,
                 actions = ShelfActions(
                     onNovel = { novelPage = it },
                     onContinue = ::continueNovel,
@@ -988,9 +996,8 @@ fun BrowserScreen(
                     onRemoveOffline = { urls -> scope.launch(Dispatchers.IO) { offline.remove(urls) } },
                     onTabs = { showTabs = true },
                     onBooks = onBooks,
-                    onStats = onStats,
-                    onStorage = onStorage,
-                    onAbout = onAbout,
+                    onRefresh = ::refreshAll,
+                    onSettings = onSettings,
                 ),
             )
         }

@@ -66,4 +66,25 @@ class NovelPageTest {
         assertEquals(listOf("$SITE/banner", "https://img.example/lantern.webp", "$SITE/covers/lantern.jpg"), page("", head).covers)
         assertEquals(emptyList<String>(), page("<img src='/a.png'>").covers)
     }
+
+    private val start = "Eli lights the lanterns of a road that nobody walks."
+
+    private fun book(description: String) = "<script type='application/ld+json'>${JSONObject().put("@type", "Book").put("description", description)}</script>"
+
+    /** As on NovelFull, Wuxiaworld, Royal Road, Webnovel and Novtales. */
+    @Test
+    fun theSummaryIsWhatThePageSaysOfTheNovel() {
+        val other = "<div class='synopsis'>Salt is about someone else, in another novel altogether.</div>"
+        assertEquals("$start\n\nThen one does.", page("<div class='desc-text'><p>$start</p> <p>Then <b>one</b> does.</p></div>$other").summary)
+        assertEquals("$start\n\nThen one does.", page("<h4>Synopsis</h4><div><span>$start<br><br>Then one does.</span></div><h4>Details</h4><div>The team that translated it, and more.</div>").summary)
+        assertEquals("$start\n\nThen one does.", page(other, book("<p>$start</p>\n<p>Then one does.</p>")).summary)
+        assertEquals("$start Then one does.", page("<div class='j_synopsis'><p>$start Then one does.</p></div>$other", book(start)).summary)
+        assertEquals(start, page("<p class='nv-desc-fade'>$start</p><button class='nv-desc-more'>Read more of this novel, all of it, right here</button>").summary)
+    }
+
+    @Test
+    fun aPageThatOnlyAdvertisesHasNoSummary() {
+        assertNull(page("<div class='summary'>4.5</div>", "<meta name='description' content='Read The Lantern Road online free from your mobile, tablet or PC.'>").summary)
+        assertEquals(start, page("", "<meta property='og:description' content='$start'>").summary)
+    }
 }

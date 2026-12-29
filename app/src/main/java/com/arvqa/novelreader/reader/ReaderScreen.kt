@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,6 +85,7 @@ import com.arvqa.novelreader.data.Highlight
 import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
+import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.settings.ReaderTheme
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
@@ -158,7 +158,7 @@ fun ReaderScreen(
         }
     }
 
-    val theme = settings.theme ?: if (isSystemInDarkTheme()) ReaderTheme.Dark else ReaderTheme.Sepia
+    val theme = settings.theme ?: if (LocalMode.current.dark) ReaderTheme.Dark else ReaderTheme.Sepia
     val font = settings.font.family
     val fontSize = settings.fontSizeSp
     val scope = rememberCoroutineScope()

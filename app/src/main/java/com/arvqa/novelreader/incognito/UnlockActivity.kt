@@ -28,12 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.MainActivity
+import com.arvqa.novelreader.NovelReaderApp
 
 /** Whether incognito mode is unlocked. Android closing its process locks it too. */
 internal object Lock {
@@ -57,8 +57,8 @@ class UnlockActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         setContent {
-            MaterialTheme(darkColorScheme()) {
-                CompositionLocalProvider(LocalMode provides Mode(incognito = true, onSwitch = ::leave)) {
+            MaterialTheme((application as NovelReaderApp).settings.darkTheme.colors()) {
+                CompositionLocalProvider(LocalMode provides Mode(incognito = true, dark = true, onSwitch = ::leave)) {
                     BackHandler { leave() }
                     Surface(Modifier.fillMaxSize()) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

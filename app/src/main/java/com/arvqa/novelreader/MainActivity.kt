@@ -5,9 +5,11 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateFormat
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -19,10 +21,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
@@ -41,6 +43,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import com.arvqa.novelreader.about.AboutScreen
+import com.arvqa.novelreader.appearance.AppearanceScreen
+import com.arvqa.novelreader.appearance.DateTimeFormats
+import com.arvqa.novelreader.appearance.LocalDateTimeFormats
+import com.arvqa.novelreader.appearance.isDark
 import com.arvqa.novelreader.backup.RestoreBackup
 import com.arvqa.novelreader.books.BooksScreen
 import com.arvqa.novelreader.books.dropRestoredBookPages
@@ -51,10 +57,10 @@ import com.arvqa.novelreader.incognito.IncognitoActivity
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.incognito.Mode
 import com.arvqa.novelreader.incognito.PrivateTyping
-import com.arvqa.novelreader.incognito.isDark
 import com.arvqa.novelreader.novels.ShelfItem
 import com.arvqa.novelreader.novels.pageAddress
 import com.arvqa.novelreader.reader.ReadAloud
+import com.arvqa.novelreader.settings.SettingsScreen
 import com.arvqa.novelreader.stats.StatsScreen
 import com.arvqa.novelreader.stats.TodayLine
 import com.arvqa.novelreader.storage.FolderAccess
@@ -72,6 +78,9 @@ open class MainActivity : FragmentActivity() {
 
     /** The novel picked on the welcome screen, until it opens. */
     private var novelToResume by mutableStateOf<ShelfItem?>(null)
+
+    /** The phone's 24-hour clock setting. */
+    private var phoneHas24 by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         dropRestoredBookPages(supportFragmentManager) { super.onCreate(savedInstanceState) }
@@ -98,21 +107,23 @@ open class MainActivity : FragmentActivity() {
                 bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 if (app.settings.fullScreen) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
             }
-            val mode = Mode(app.incognito, ::switchMode)
-            val dark = mode.isDark()
+            val dark = app.incognito || app.settings.lightOrDark.isDark()
+            val colors = (if (dark) app.settings.darkTheme else app.settings.lightTheme).colors()
             // The bars' icons and the window behind the screens turn with the colours, as the phone's change doesn't restart this.
-            LaunchedEffect(dark) {
-                if (app.incognito) return@LaunchedEffect
-                enableEdgeToEdge()
-                window.setBackgroundDrawableResource(R.color.window)
+            LaunchedEffect(dark, colors.background) {
+                if (!app.incognito) SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }.let { enableEdgeToEdge(it, it) }
+                window.setBackgroundDrawable(ColorDrawable(colors.background.toArgb()))
             }
-            AppTheme(mode, dark) {
+            val formats = DateTimeFormats(app.settings.dateStyle, app.settings.timeStyle, phoneHas24)
+            AppTheme(Mode(app.incognito, dark, ::switchMode), colors, formats) {
                 var stats by rememberSaveable { mutableStateOf(false) }
                 // Under all others: Back from incognito mode goes to normal mode, not out of the app.
                 if (app.incognito) BackHandler { switchMode() }
                 // The camera cutout counts too, so the page stays clear of it when the status bar is hidden.
                 Scaffold(modifier = Modifier.fillMaxSize().then(if (welcome) BEHIND_WELCOME else Modifier), contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)) { padding ->
                     var link by rememberSaveable { mutableStateOf<String?>(null) }
+                    var settings by rememberSaveable { mutableStateOf(false) }
+                    var appearance by rememberSaveable { mutableStateOf(false) }
                     var storage by rememberSaveable { mutableStateOf(false) }
                     var about by rememberSaveable { mutableStateOf(false) }
                     // Web Novels stays underneath Books, so its tabs are as they were on return.
@@ -131,9 +142,7 @@ open class MainActivity : FragmentActivity() {
                             // The address behind a Download button often works only for a while.
                             app.books.addLink(it, keep = true)
                         },
-                        onStats = { stats = true },
-                        onStorage = { storage = true },
-                        onAbout = { about = true },
+                        onSettings = { settings = true },
                         modifier = Modifier.padding(padding),
                     )
                     if (app.settings.inBooks) {
@@ -145,11 +154,24 @@ open class MainActivity : FragmentActivity() {
                                 link = it
                                 app.settings.inBooks = false
                             },
+                            onSettings = { settings = true },
+                            modifier = Modifier.padding(padding),
+                        )
+                    }
+                    if (settings) {
+                        BackHandler { settings = false }
+                        SettingsScreen(
+                            onAppearance = { appearance = true },
                             onStats = { stats = true },
                             onStorage = { storage = true },
                             onAbout = { about = true },
+                            onBack = { settings = false },
                             modifier = Modifier.padding(padding),
                         )
+                    }
+                    if (appearance) {
+                        BackHandler { appearance = false }
+                        AppearanceScreen(app.settings, onBack = { appearance = false }, modifier = Modifier.padding(padding))
                     }
                     if (stats) {
                         BackHandler { stats = false }
@@ -207,6 +229,7 @@ open class MainActivity : FragmentActivity() {
         super.onResume()
         val app = application as NovelReaderApp
         app.stats.onScreen = true
+        phoneHas24 = DateFormat.is24HourFormat(this)
         if (!app.incognito) IncognitoActivity.close(this)
     }
 
@@ -265,11 +288,11 @@ open class MainActivity : FragmentActivity() {
     }
 }
 
-/** The app's colours. */
+/** The app's colours, and how it writes dates and times. */
 @Composable
-private fun AppTheme(mode: Mode, dark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(if (dark) darkColorScheme() else lightColorScheme()) {
-        CompositionLocalProvider(LocalMode provides mode) { PrivateTyping(content) }
+private fun AppTheme(mode: Mode, colors: ColorScheme, formats: DateTimeFormats, content: @Composable () -> Unit) {
+    MaterialTheme(colors) {
+        CompositionLocalProvider(LocalMode provides mode, LocalDateTimeFormats provides formats) { PrivateTyping(content) }
     }
 }
 

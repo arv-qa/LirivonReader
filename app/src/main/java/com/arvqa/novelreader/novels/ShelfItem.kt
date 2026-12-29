@@ -42,12 +42,13 @@ data class ShelfItem(
         }
     }
 
-    /** The line under the site: where the reader is, what is saved and the status. */
+    /** The line under the site: a new chapter, where the reader is, what is saved and the status. */
     val line: String get() {
         if (counts == null) return listOfNotNull(chapter, status.label.takeIf { status != ReadingStatus.Reading }).joinToString(" · ")
         val total = "%,d".format(java.util.Locale.US, counts.total)
         val started = chapterUrl != null
         return listOfNotNull(
+            "New chapter".takeIf { counts.hasNew },
             when {
                 !started && (counts.total == 0 || counts.followed) -> "Not started"
                 !started -> "Not started · $total chapters"

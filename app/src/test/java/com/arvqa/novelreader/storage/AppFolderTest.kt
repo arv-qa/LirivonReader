@@ -45,11 +45,7 @@ class AppFolderTest {
         assertEquals(null, folder.lastAt())
         folder.save("{}", LocalDateTime.of(2026, 12, 28, 21, 5))
         folder.save("{}", LocalDateTime.of(2026, 12, 29, 9, 41, 7))
-        val at = folder.lastAt()!!
-        assertEquals(LocalDateTime.of(2026, 12, 29, 9, 41, 7), at)
-        assertTrue(timeText(at, at.toLocalDate()).startsWith("Today, 9:41"))
-        assertTrue(timeText(at, at.toLocalDate().plusDays(1)).startsWith("Yesterday, "))
-        assertTrue("2026" in timeText(at, at.toLocalDate().plusDays(2)))
+        assertEquals(LocalDateTime.of(2026, 12, 29, 9, 41, 7), folder.lastAt())
     }
 
     @Test

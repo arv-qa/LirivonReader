@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.appearance.LocalDateTimeFormats
 import com.arvqa.novelreader.backup.AutoBackup
 import com.arvqa.novelreader.backup.CloudBackup
 import com.arvqa.novelreader.backup.CloudBackupRows
@@ -50,8 +51,6 @@ import com.arvqa.novelreader.settings.Settings
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -63,6 +62,7 @@ private class Used(val chapters: Long, val books: Long, val temporary: Long, val
 @Composable
 fun StorageScreen(folder: AppFolder, backups: AutoBackup, cloud: CloudBackup, database: AppDatabase, settings: Settings, library: BookLibrary, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val incognito = LocalMode.current.incognito
+    val formats = LocalDateTimeFormats.current
     val place by produceState<Place?>(null) { value = withContext(Dispatchers.IO) { folder.place } }
     val last by produceState<LastBackup?>(null) { if (!incognito) value = backups.last() }
     val used by produceState<Used?>(null) {
@@ -102,7 +102,7 @@ fun StorageScreen(folder: AppFolder, backups: AutoBackup, cloud: CloudBackup, da
                 Card(MaterialTheme.colorScheme.surfaceContainer) {
                     if (incognito) {
                         var byHandAt by remember { mutableStateOf(backups.byHandAt) }
-                        Line(R.drawable.ic_history, "Last backup", byHandAt?.let { timeText(it) } ?: "You haven't made one yet")
+                        Line(R.drawable.ic_history, "Last backup", byHandAt?.let { formats.dateAndTime(it) } ?: "You haven't made one yet")
                         Note("The file isn't encrypted. It can be restored only in incognito mode.")
                         BackupButtons(database, settings) {
                             backups.savedByHand()
@@ -150,11 +150,12 @@ fun StorageScreen(folder: AppFolder, backups: AutoBackup, cloud: CloudBackup, da
 /** When the [last] automatic backup was made, or that it failed. */
 @Composable
 private fun LastAutomatic(last: LastBackup) {
+    val formats = LocalDateTimeFormats.current
     val failedAt = last.failedAt
-    val before = last.at?.let(::timeText)
+    val before = last.at?.let { formats.dateAndTime(it) }
     if (failedAt != null) {
         val why = if (last.full) "The phone was out of storage." else "The backup couldn't be written."
-        Line(R.drawable.ic_close, "Last automatic backup failed", "${timeText(failedAt)}. $why" + if (before == null) "" else " The one before it is from ${before.replaceFirstChar { it.lowercase() }}.")
+        Line(R.drawable.ic_close, "Last automatic backup failed", "${formats.dateAndTime(failedAt)}. $why" + if (before == null) "" else " The one before it is from ${before.replaceFirstChar { it.lowercase() }}.")
     } else {
         Line(if (before == null) R.drawable.ic_history else R.drawable.ic_check, "Last automatic backup", before ?: "None yet")
     }
@@ -259,13 +260,3 @@ private fun Space(what: String, bytes: Long, note: String? = null) {
 
 /** How many bytes the files in [folders] have. */
 internal fun sizeOf(vararg folders: File): Long = folders.sumOf { folder -> folder.walk().filter { it.isFile }.sumOf { it.length() } }
-
-/** "Today, 9:41 AM", or with the date for a day before yesterday. */
-internal fun timeText(at: LocalDateTime, today: LocalDate = LocalDate.now()): String {
-    val day = when (at.toLocalDate()) {
-        today -> "Today"
-        today.minusDays(1) -> "Yesterday"
-        else -> at.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-    }
-    return "$day, ${at.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))}"
-}

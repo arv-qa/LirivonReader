@@ -11,6 +11,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 import org.jsoup.nodes.TextNode
 
 /** How far a novel's author is with it, as its site says. Not to be mixed up with the reader's own [com.arvqa.novelreader.library.ReadingStatus]. */
@@ -32,21 +33,22 @@ enum class SiteStatus(val label: String, words: String) {
     }
 }
 
-/** What a novel's own page says: the addresses that may be its cover, the likeliest first, and its [status]. */
-class NovelPage(val covers: List<String>, val status: SiteStatus?)
+/** What a novel's own page says: the addresses that may be its cover, the likeliest first, its [status], and a [summary] of what it is about. */
+class NovelPage(val covers: List<String>, val status: SiteStatus?, val summary: String?)
 
 /** Reads the novel's page at [url] from its [html] as rendered. */
 fun novelPage(html: String, url: String): NovelPage {
-    if (html.length > MAX_PAGE_CHARS) return NovelPage(emptyList(), null)
+    if (html.length > MAX_PAGE_CHARS) return NovelPage(emptyList(), null, null)
     val doc = Jsoup.parse(html, url)
+    val books = booksIn(doc)
     // Some sites draw a banner for the first, so the picture's shape decides once it is loaded.
-    val covers = listOfNotNull(doc.selectFirst("meta[property=og:image]")?.absUrl("content")) + bookImages(doc) +
+    val covers = listOfNotNull(doc.selectFirst("meta[property=og:image]")?.absUrl("content")) + bookImages(books, url) +
         listOfNotNull(doc.selectFirst("meta[name=image]")?.absUrl("content"))
-    return NovelPage(covers.filter { it.isNotEmpty() }.distinct(), labelledStatus(doc) ?: statusBadge(doc))
+    return NovelPage(covers.filter { it.isNotEmpty() }.distinct(), labelledStatus(doc) ?: statusBadge(doc), summaryIn(doc, books))
 }
 
-/** The pictures the page's data for search engines gives for a book. */
-private fun bookImages(doc: Document): List<String> {
+/** The pictures of [books], as addresses on the page at [url]. */
+private fun bookImages(books: List<JSONObject>, url: String): List<String> {
     val found = ArrayList<String>()
     fun image(value: Any?) {
         when (value) {
@@ -55,14 +57,50 @@ private fun bookImages(doc: Document): List<String> {
             is JSONArray -> image(value.opt(0))
         }
     }
+    books.forEach { image(it.opt("image")) }
+    return found.mapNotNull { runCatching { URI(url).resolve(it).toString() }.getOrNull() }
+}
+
+/** The books in the page's data for search engines. */
+private fun booksIn(doc: Document): List<JSONObject> {
+    val found = ArrayList<JSONObject>()
     fun visit(value: Any?) {
         when (value) {
             is JSONArray -> for (i in 0 until value.length()) visit(value.opt(i))
-            is JSONObject -> if (value.opt("@type") == "Book") image(value.opt("image")) else visit(value.opt("@graph"))
+            is JSONObject -> if (value.opt("@type") == "Book") found += value else visit(value.opt("@graph"))
         }
     }
     doc.select("script[type=application/ld+json]").forEach { script -> runCatching { visit(JSONTokener(script.data()).nextValue()) } }
-    return found.mapNotNull { runCatching { URI(doc.baseUri()).resolve(it).toString() }.getOrNull() }
+    return found
+}
+
+/**
+ * What the novel is about, with an empty line between paragraphs, or null when the page doesn't say. The data for
+ * search engines is surely about this novel but often cut short, so the page's own text goes before it when it begins alike.
+ */
+private fun summaryIn(doc: Document, books: List<JSONObject>): String? {
+    val book = books.firstNotNullOfOrNull { long(paragraphs(Jsoup.parseBodyFragment(it.optString("description")).body())) }
+    // Other novels, with summaries of their own, come after this one's.
+    val marked = doc.body().select(SUMMARY).firstNotNullOfOrNull { if (it.closest(NOT_A_SUMMARY) == null) long(paragraphs(it)) else null }
+    val headed = doc.body().select(":matchesOwn($SUMMARY_HEADING)").firstNotNullOfOrNull { heading -> heading.nextElementSibling()?.let { long(paragraphs(it)) } }
+    fun start(text: String) = text.filter(Char::isLetterOrDigit).take(30)
+    val summary = when {
+        book != null -> listOfNotNull(book, marked, headed).filter { start(it) == start(book) }.maxBy { it.length }
+        else -> marked ?: headed ?: listOf("meta[property=og:description]", "meta[name=description]")
+            .firstNotNullOfOrNull { doc.selectFirst(it)?.attr("content")?.trim()?.let(::long)?.takeUnless(ADVERT::containsMatchIn) }
+    }
+    return summary?.take(MAX_SUMMARY_CHARS)
+}
+
+/** [text], unless it is too short to be a summary. */
+private fun long(text: String) = text.takeIf { it.length >= MIN_SUMMARY_CHARS }
+
+private fun paragraphs(element: Element): String {
+    val copy = element.clone()
+    copy.select("script, style, button").remove()
+    // Reading the text turns a page's own line breaks into spaces, but leaves this mark.
+    copy.select("br, p, div, li").forEach { it.before(TextNode(PARAGRAPH)) }
+    return copy.text().split(PARAGRAPH).map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n\n")
 }
 
 /** The status beside the word "Status", which is inside the same element or in the one after it. */
@@ -107,6 +145,13 @@ private const val LABEL = "(?i)^\\s*(novel |series )?status\\s*(:.*)?$"
 private const val BADGE = "(?i)^\\s*(ongoing|completed|hiatus|dropped)\\s*$"
 private const val NOT_A_BADGE = "a, button, select, label, nav, header, footer, [role=menu], [role=listbox], [role=dialog]"
 private const val MAX_STATUS_CHARS = 40
+private const val SUMMARY = "[itemprop=description], [class*=synopsis], [class*=summary], [class*=desc], [id*=synopsis], [id*=summary], [id*=desc]"
+private const val SUMMARY_HEADING = "(?i)^\\s*(synopsis|summary|description)\\s*:?\\s*$"
+private const val NOT_A_SUMMARY = "a, button, nav, header, footer, aside, form, [role=dialog]"
+private const val MIN_SUMMARY_CHARS = 40
+private const val MAX_SUMMARY_CHARS = 5000
+private const val PARAGRAPH = "\u2029"
+private val ADVERT = Regex("\\bread\\b.*\\b(online|free)\\b", RegexOption.IGNORE_CASE)
 private val STATUS = Regex("^.*?status", RegexOption.IGNORE_CASE)
 private val NUMBER_BEFORE = Regex("^\\d+-")
 private val NUMBER_AFTER = Regex("-(chapter-)?\\d+([.-]\\d+)?$")

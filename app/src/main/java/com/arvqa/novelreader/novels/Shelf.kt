@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.arvqa.novelreader.browser.BrowseMode
 import com.arvqa.novelreader.data.Discovery
+import com.arvqa.novelreader.data.OfflineChapter
 import com.arvqa.novelreader.data.OfflineDao
 import com.arvqa.novelreader.data.OfflineNovel
 import com.arvqa.novelreader.data.isFollowed
@@ -36,6 +37,9 @@ sealed interface Added {
 
     data class Failed(val reason: String) : Added
 }
+
+/** The novel being refreshed, counted from 1, out of [total]. */
+class RefreshProgress(val at: Int, val total: Int)
 
 /** A chapter of a shelved [novel] and its [number] in the list, counted from 1, or 0 for a place the reader set on an unlisted page. */
 class Listed(val novel: OfflineNovel, val number: Int, val title: String?)
@@ -149,30 +153,89 @@ class Shelf(
      * out. It isn't listed until the reader opens it.
      */
     fun hasNext(id: Long): Boolean? {
-        val last = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }.maxByOrNull { it.listOrder } ?: return null
+        val last = lastOf(id) ?: return null
         refreshing = id
-        try {
-            var url = last.url
-            // The chapter can go on over a few pages before Next leads to another.
-            repeat(MAX_PARTS) {
-                val page = load(url)
-                if (problemOf(page, url) != null) return null
-                val chapter = pageKind(page.html, page.url) as? PageKind.Chapter ?: return null
-                chapter.novel?.let { dao.setPage(id, it) }
-                val next = chapter.next ?: return false
-                if (!isContinuation(last.url, next) { false }) {
-                    if (!mayFollow(last.url, next) || dao.chapter(next) != null) return false
-                    val after = load(next)
-                    problemOf(after, next)?.let { return if (it.retry || it.pause) null else false }
-                    val kind = pageKind(after.html, after.url) as? PageKind.Chapter ?: return false
-                    return sameNovel(next, kind.name, last.title)
-                }
-                url = next
-            }
-            return null
+        val next = try {
+            nextAfter(id, last)
         } finally {
             refreshing = null
         }
+        if (next == true) dao.setLedOn(id, last.url) else if (next == false) dao.setEnd(id, last.url)
+        return next
+    }
+
+    private fun lastOf(id: Long): OfflineChapter? = dao.chaptersOf(id).filter { it.discovery == Discovery.Discovered }.maxByOrNull { it.listOrder }
+
+    /** What [hasNext] says of novel [id], whose [last] listed chapter this is. */
+    private fun nextAfter(id: Long, last: OfflineChapter): Boolean? {
+        var url = last.url
+        // The chapter can go on over a few pages before Next leads to another.
+        repeat(MAX_PARTS) {
+            val page = load(url)
+            if (problemOf(page, url) != null) return null
+            val chapter = pageKind(page.html, page.url) as? PageKind.Chapter ?: return null
+            chapter.novel?.let { dao.setPage(id, it) }
+            val next = chapter.next ?: return false
+            if (!isContinuation(last.url, next) { false }) {
+                if (!mayFollow(last.url, next) || dao.chapter(next) != null) return false
+                val after = load(next)
+                problemOf(after, next)?.let { return if (it.retry || it.pause) null else false }
+                val kind = pageKind(after.html, after.url) as? PageKind.Chapter ?: return false
+                return sameNovel(next, kind.name, last.title)
+            }
+            url = next
+        }
+        return null
+    }
+
+    /** How far [refreshAll] is, or null while it isn't running. */
+    var refreshingAll by mutableStateOf<RefreshProgress?>(null)
+        private set
+
+    @Volatile private var stopped = false
+
+    /** Runs [refreshEach] by itself, then calls [done] off the main thread with what came of it, in a few words. */
+    fun refreshAll(done: (String) -> Unit) {
+        if (refreshingAll != null) return
+        stopped = false
+        refreshingAll = RefreshProgress(0, 0)
+        thread(name = "refresh-all") {
+            val result = runCatching { refreshEach() }.onFailure { SessionLog.log("Refresh all failed: ${it.javaClass.simpleName}", it) }
+            refreshingAll = null
+            done(result.getOrDefault("The novels couldn't be refreshed"))
+        }
+    }
+
+    /** Ends [refreshAll] after the novel it is at. */
+    fun stopRefreshing() {
+        stopped = true
+    }
+
+    /** Looks for a new chapter of each novel on the shelf, the last read first, and reads its details again. */
+    internal fun refreshEach(): String {
+        val novels = dao.shelved().sortedByDescending { it.readAt ?: 0 }
+        var read = 0
+        var failed = 0
+        for (novel in novels) {
+            if (stopped) break
+            refreshingAll = RefreshProgress(read + failed + 1, novels.size)
+            if (runCatching { refresh(novel) }.getOrDefault(false)) read++ else failed++
+        }
+        val new = dao.shelved().count { it.endUrl != null && it.endUrl == it.ledOnUrl && it.endUrl == lastOf(it.id)?.url }
+        SessionLog.log("Refresh all: $read of ${novels.size} read, $failed not, $new with a new chapter")
+        return listOfNotNull(
+            "Refreshed $read ${if (read == 1) "novel" else "novels"}",
+            if (new > 0) "$new with a new chapter" else null,
+            if (failed > 0) "$failed couldn't be read" else null,
+        ).joinToString(" · ")
+    }
+
+    /** Refreshes [novel] and says whether any of its pages could be read. */
+    private fun refresh(novel: OfflineNovel): Boolean {
+        // A chapter that led on goes on doing so, so its page isn't loaded again.
+        val known = novel.pageUrl != null && novel.ledOnUrl != null && novel.ledOnUrl == lastOf(novel.id)?.url
+        val checked = !known && hasNext(novel.id) != null
+        return readDetails(novel.id) || checked
     }
 
     /** Runs [readDetails] by itself, as nobody waits for it: it shows on the shelf once it is there. */
@@ -182,18 +245,20 @@ class Shelf(
         }
     }
 
-    /** Reads the cover and the status of novel [id] from its own page. What the page doesn't say stays as it was. */
-    internal fun readDetails(id: Long, now: Long = System.currentTimeMillis()) {
-        val novel = dao.novel(id) ?: return
-        val address = novel.pageUrl ?: novel.indexUrl.takeUnless { dao.isFollowed(novel) } ?: return
+    /** Reads the cover, the status and the summary of novel [id] from its own page, and says whether that could be read. What the page doesn't say stays as it was. */
+    internal fun readDetails(id: Long, now: Long = System.currentTimeMillis()): Boolean {
+        val novel = dao.novel(id) ?: return false
+        val address = novel.pageUrl ?: novel.indexUrl.takeUnless { dao.isFollowed(novel) } ?: return false
         val page = load(address)
         // A page that is gone often leads to the site's front page.
-        if (problemOf(page, address) != null || runCatching { URI(page.url).path }.getOrNull().orEmpty().trim('/').isEmpty()) return
+        if (problemOf(page, address) != null || runCatching { URI(page.url).path }.getOrNull().orEmpty().trim('/').isEmpty()) return false
         val details = novelPage(page.html, page.url)
         details.status?.let { dao.setSiteStatus(id, it.name) }
+        details.summary?.let { dao.setSummary(id, it) }
         val saved = saveCover(id, details.covers)
         if (saved) dao.setCover(id, now)
-        SessionLog.log("Novel details: ${if (saved) "a cover" else "no cover"}, ${details.status?.name ?: "no status"}")
+        SessionLog.log("Novel details: ${if (saved) "a cover" else "no cover"}, ${details.status?.name ?: "no status"}, ${if (details.summary != null) "a summary" else "no summary"}")
+        return true
     }
 
     /** The shelved novel that the chapter at [url] belongs to, and which chapter it is, or null. */
