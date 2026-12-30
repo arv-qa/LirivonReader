@@ -7,4 +7,5 @@
     <exclude domain="root" path="incognito" />
     <exclude domain="sharedpref" path="incognito_settings.xml" />
     <exclude domain="sharedpref" path="incognito_app_folder.xml" />
+    <exclude domain="sharedpref" path="incognito_book_folders.xml" />
 </full-backup-content>

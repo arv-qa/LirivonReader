@@ -91,6 +91,15 @@ class IncognitoTest {
     }
 
     @Test
+    fun everySettingsFileWithBooksIsLeftOutOfBackups() {
+        val names = listOf("settings", "app_folder", "book_folders")
+        for ((rules, copies) in listOf("data_extraction_rules" to 2, "full_backup_content" to 1)) {
+            val text = File("src/main/res/xml/$rules.xml").readText()
+            names.forEach { assertEquals("$rules: $it", copies, text.split("path=\"incognito_$it.xml\"").size - 1) }
+        }
+    }
+
+    @Test
     fun aFileTheOtherModeReadsStaysAccessible() {
         val there = otherDatabase(normal, incognito = false, NAME)
         assertEquals(incognito.getDatabasePath(NAME), there)

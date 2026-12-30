@@ -71,6 +71,17 @@ class OpenBookTest {
     }
 
     @Test
+    fun aBookWithContentsNestedWithoutEndIsDamaged() {
+        val app = RuntimeEnvironment.getApplication()
+        val contents = "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\"><body><nav epub:type=\"toc\">" +
+            "<ol><li><a href=\"one.xhtml\">One</a>".repeat(5_000) + "</li></ol>".repeat(5_000) + "</nav></body></html>"
+        val item = "<item id=\"nav\" properties=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\"/>"
+        val file = epub(app.cacheDir, more = mapOf("nav.xhtml" to contents), items = item)
+        val result = runBlocking { openBook(app, Uri.fromFile(file), File(app.cacheDir, "converted.epub")) }
+        assertEquals("This book is damaged and can't be opened", (result as OpenResult.Failed).reason)
+    }
+
+    @Test
     fun aProtectedEpubOpensOnlyWhenTheReaderAgrees() {
         val app = RuntimeEnvironment.getApplication()
         val rights = """<rights xmlns="http://ns.adobe.com/adept"/>"""
@@ -180,8 +191,8 @@ class OpenBookTest {
 
     private fun settle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
 
-    /** A book of one chapter, with [inside] as its text, and [more] files. */
-    private fun epub(folder: File, inside: String = "<p>Once.</p>", more: Map<String, String> = emptyMap()): File {
+    /** A book of one chapter, with [inside] as its text, and [more] files, listed as [items]. */
+    private fun epub(folder: File, inside: String = "<p>Once.</p>", more: Map<String, String> = emptyMap(), items: String = ""): File {
         val files = mapOf(
             "mimetype" to "application/epub+zip",
             "META-INF/container.xml" to """<?xml version="1.0"?>
@@ -191,7 +202,7 @@ class OpenBookTest {
                 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
                 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">1</dc:identifier>
                 <dc:title>A book</dc:title><dc:language>en</dc:language></metadata>
-                <manifest><item id="one" href="one.xhtml" media-type="application/xhtml+xml"/></manifest>
+                <manifest><item id="one" href="one.xhtml" media-type="application/xhtml+xml"/>$items</manifest>
                 <spine><itemref idref="one"/></spine></package>""",
             "one.xhtml" to """<html xmlns="http://www.w3.org/1999/xhtml"><head><title>One</title></head><body>$inside</body></html>""",
         )

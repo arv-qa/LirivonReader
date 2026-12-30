@@ -350,7 +350,8 @@ object ChapterExtractor {
     private fun chapterLink(doc: Document, content: Element, latin: Regex, cjk: List<String>, rel: String, fallback: String?): Element? {
         fun matches(a: Element): Boolean {
             val text = a.text().lowercase().trim { it.isWhitespace() || it in ARROWS }
-            return text.matches(latin) || cjk.any { text.startsWith(it) }
+            // A long text is no label, and slow to match.
+            return (text.length <= MAX_LINK && text.matches(latin)) || cjk.any { text.startsWith(it) }
         }
         return content.select("a[href]").firstOrNull(::matches)
             ?: doc.select("a[href]").firstOrNull(::matches)
@@ -362,6 +363,7 @@ object ChapterExtractor {
     private const val MIN_PARAGRAPHS = 5
     private const val MIN_REPEAT = 40
     private const val MAX_CELL = 200
+    private const val MAX_LINK = 100
     private const val SMALL_PICTURE = 60
     private const val ITALIC = 1
     private const val BOLD = 2

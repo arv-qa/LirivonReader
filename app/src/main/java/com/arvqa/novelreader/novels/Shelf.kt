@@ -58,14 +58,14 @@ class Listed(val novel: OfflineNovel, val number: Int, val title: String?)
 /**
  * The novels on the Web Novels shelf, in the tables of the offline library: each is the list of
  * the chapters opened or downloaded so far, and where the reader stopped. [load] renders a page out of
- * sight, [saveCover] keeps the first picture of a list of addresses that can be a novel's cover, and [transaction] runs database work as one step.
+ * sight, [saveCover] keeps the first picture of a list of addresses, from its page, that can be a novel's cover, and [transaction] runs database work as one step.
  * [moving] runs the work that gives chapters new addresses, by their old ones, and moves their saved text along. Everything here reads the database
  * or the network on the calling thread, so call it off the main thread.
  */
 class Shelf(
     private val dao: OfflineDao,
     private val load: (String) -> Page,
-    private val saveCover: (id: Long, addresses: List<String>) -> Boolean = { _, _ -> false },
+    private val saveCover: (id: Long, addresses: List<String>, page: String) -> Boolean = { _, _, _ -> false },
     private val moving: (moves: Map<String, String>, change: () -> Unit) -> Unit = { _, change -> change() },
     private val transaction: (() -> Unit) -> Unit,
 ) {
@@ -374,7 +374,7 @@ class Shelf(
         val details = novelPage(page.html, page.url)
         details.status?.let { dao.setSiteStatus(id, it.name) }
         details.summary?.let { dao.setSummary(id, it) }
-        val saved = saveCover(id, details.covers)
+        val saved = saveCover(id, details.covers, page.url)
         if (saved) dao.setCover(id, now)
         SessionLog.log("Novel details: ${if (saved) "a cover" else "no cover"}, ${details.status?.name ?: "no status"}, ${if (details.summary != null) "a summary" else "no summary"}")
         return true
