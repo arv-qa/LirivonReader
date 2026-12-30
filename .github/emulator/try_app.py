@@ -100,9 +100,16 @@ def open_book(how):
 
 def stop_pages():
     """Stops the process that draws web pages and books, as Android does when memory is short. The app must stay open."""
+    # The brackets keep the pattern from matching its own command. pkill and pgrep say nothing useful by their exit codes.
+    drawing = "'[w]ebview:sandboxed_process'"
     app = adb("shell", "pidof", APP)
-    adb("shell", "su", "0", "pkill", "-9", "-f", "'[w]ebview:sandboxed_process'")
+    before = set(adb("shell", "su", "0", "pgrep", "-f", drawing, check=False).split())
+    adb("shell", "su", "0", "pkill", "-9", "-f", drawing, check=False)
     time.sleep(10)
+    after = set(adb("shell", "su", "0", "pgrep", "-f", drawing, check=False).split())
+    print("page processes before and after stopping them:", before, after, flush=True)
+    if not before or before & after:
+        raise SystemExit("The process that draws the pages wasn't there to stop, or didn't stop")
     if adb("shell", "pidof", APP, check=False) != app:
         raise SystemExit("The app closed with the process that draws its pages")
 
