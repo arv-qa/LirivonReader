@@ -6,12 +6,12 @@
 Free, open source, no account, and about 5 MB to download.</p>
 
 <p align="center">
-<a href="https://github.com/arv-qa/LirivonReader/releases/tag/v9.6.0"><img src="https://img.shields.io/badge/latest%20version-9.6.0-6750A4" alt="Latest version: 9.6.0"></a>
+<a href="https://github.com/arv-qa/LirivonReader/releases/tag/v10.0.0"><img src="https://img.shields.io/badge/latest%20version-10.0.0-6750A4" alt="Latest version: 10.0.0"></a>
 <img src="https://img.shields.io/badge/Android-10%20or%20newer-6750A4" alt="Android 10 or newer">
 <a href="https://github.com/arv-qa/LirivonReader/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-6750A4" alt="Licence: Apache 2.0"></a>
 </p>
 
-<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download version 9.6.0</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
+<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download version 10.0.0</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
 
 | Welcome screen | Web Novels | Books | Comics |
 | :-: | :-: | :-: | :-: |
@@ -19,7 +19,7 @@ Free, open source, no account, and about 5 MB to download.</p>
 
 > Most pictures in this wiki are drawn previews of the app's design, not photos of a phone. The app on your phone may look a little different.
 
-**Latest version: [9.6.0](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-9), 30 December 2026.** Reader Mode shows a chapter's [pictures, italics and tables](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#pictures-and-tables) and has [more text settings](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#text-settings), and [read aloud](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#calls-headphones-and-the-lock-screen) pauses for calls and listens to your headphones' buttons.
+**Latest version: [10.0.0](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-10), 30 December 2026.** Books have [footnotes over the page, a line with your progress](https://github.com/arv-qa/LirivonReader/wiki/Books#read-a-book) and [your own fonts](https://github.com/arv-qa/LirivonReader/wiki/Books#your-own-fonts). New books in your folders [add themselves](https://github.com/arv-qa/LirivonReader/wiki/Books#add-books), the library can be [grouped by series or author](https://github.com/arv-qa/LirivonReader/wiki/Books#your-library), and pages turn more easily.
 
 ## What it does
 

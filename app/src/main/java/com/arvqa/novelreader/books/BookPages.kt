@@ -15,7 +15,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jsoup.Jsoup
 import org.readium.r2.navigator.DecorableNavigator
+import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.input.InputListener
@@ -38,6 +40,7 @@ internal class BookPages(
     private val book: Publication,
     start: Locator?,
     private val settings: Settings,
+    fonts: List<String>,
     private var colors: BookTheme,
     private val scope: CoroutineScope,
     private val window: Window,
@@ -48,6 +51,8 @@ internal class BookPages(
     private val onEditHighlight: (id: Long) -> Unit,
     private val onPicture: (Link) -> Unit,
     private val onLookUp: (LookUp, String) -> Unit,
+    private val onNote: (Note) -> Unit,
+    private val onFollow: (link: Link, left: Locator) -> Unit,
 ) : EpubNavigatorFragment.Listener, EpubNavigatorFragment.PaginationListener, InputListener {
     val fragment = EpubNavigatorFactory(book).createFragmentFactory(
         initialLocator = start,
@@ -57,6 +62,7 @@ internal class BookPages(
         // The screen already keeps the page clear of the camera cutout.
         configuration = EpubNavigatorFragment.Configuration {
             shouldApplyInsetsPadding = false
+            fonts.forEach { font -> addFontFamilyDeclaration(ownFamily(font)) { addFontFace { addSource(addressOf(font)) } } }
             selectionActionModeCallback = SelectionMenu(window.context, onHighlight = ::highlight, onCopy = ::copy, onLookUp = ::lookUp)
         },
     ).instantiate(EpubNavigatorFragment::class.java.classLoader!!, EpubNavigatorFragment::class.java.name) as EpubNavigatorFragment
@@ -229,6 +235,18 @@ internal class BookPages(
         val rightmost = pageIndex >= totalPages - 1
         firstInChapter = if (rightToLeft) rightmost else leftmost
         lastInChapter = if (rightToLeft) leftmost else rightmost
+    }
+
+    /** Shows a footnote over the page. Any other link in the book goes to its page. */
+    override fun shouldFollowInternalLink(link: Link, context: HyperlinkNavigator.LinkContext?): Boolean {
+        val text = (context as? HyperlinkNavigator.FootnoteContext)?.noteContent
+        // One without words, as a picture, can only be seen on its page.
+        if (text == null || Jsoup.parse(text).text().isBlank()) {
+            onFollow(link, place)
+            return true
+        }
+        onNote(Note(text, link))
+        return false
     }
 
     override fun onExternalLinkActivated(url: AbsoluteUrl) {

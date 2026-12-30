@@ -4,11 +4,14 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -32,6 +35,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
@@ -74,7 +78,7 @@ internal fun Bars(
 ) {
     // Where the finger is on the slider, until it lets go.
     var dragged by remember { mutableStateOf<Int?>(null) }
-    val at = dragged ?: ((place.locations.position ?: 1) - 1).coerceIn(0, (positions.size - 1).coerceAtLeast(0))
+    val at = dragged ?: placeIn(positions, place)
     @Composable
     fun PlaceSlider(modifier: Modifier = Modifier) {
         val layout = when (direction) {
@@ -138,12 +142,49 @@ internal fun Bars(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(chapterOf(positions[at]).orEmpty(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("${at * 100 / (positions.size - 1)}% · ${at + 1} of ${positions.size}", style = MaterialTheme.typography.bodySmall)
+                        Text("${percentAt(at, positions.size)}% · ${at + 1} of ${positions.size}", style = MaterialTheme.typography.bodySmall)
                         left(at)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
-                    if (returnTo != null) TextButton(onClick = onReturn) { Text("Back to ${returnTo.locations.position ?: "where you were"}") }
+                    if (returnTo != null) TextButton(onClick = onReturn) { Text(backTo(returnTo)) }
                 }
                 if (direction != ComicDirection.Webtoon) PlaceSlider()
+            }
+        }
+    }
+}
+
+/** Which of [positions] the reader is at in [place]. */
+internal fun placeIn(positions: List<Locator>, place: Locator): Int = ((place.locations.position ?: 1) - 1).coerceIn(0, (positions.size - 1).coerceAtLeast(0))
+
+/** How far through [count] pages the one with index [at] is. */
+internal fun percentAt(at: Int, count: Int): Int = at * 100 / (count - 1)
+
+private fun backTo(place: Locator) = "Back to ${place.locations.position ?: "where you were"}"
+
+/** How high the [ProgressLine] is, no more than the margin under a page in landscape. */
+internal val PROGRESS_LINE = 20.dp
+
+/** A line of small print at the bottom of the page, in the [colors] of the book: how far the reader is, the [chapter] and how long it still takes. */
+@Composable
+internal fun ProgressLine(percent: Int, chapter: String?, left: String?, colors: BookTheme, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().height(PROGRESS_LINE).padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        @Composable
+        fun Print(text: String, modifier: Modifier = Modifier) =
+            Text(text, modifier, color = colors.ink.copy(alpha = 0.7f), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Print("$percent%")
+        Print(chapter.orEmpty(), Modifier.weight(1f))
+        left?.let { Print(it) }
+    }
+}
+
+/** A button over the page that goes back to [place], which a link left, and one that closes it. */
+@Composable
+internal fun BackToPage(place: Locator, onReturn: () -> Unit, onClose: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(bottom = 32.dp), contentAlignment = Alignment.BottomCenter) {
+        Surface(shape = CircleShape, tonalElevation = 3.dp, shadowElevation = 3.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onReturn) { Text(backTo(place)) }
+                IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), contentDescription = "Stay on this page") }
             }
         }
     }

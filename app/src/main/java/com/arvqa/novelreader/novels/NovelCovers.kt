@@ -8,6 +8,8 @@ import android.webkit.WebSettings
 import androidx.core.graphics.scale
 import com.arvqa.novelreader.books.connect
 import com.arvqa.novelreader.browser.chromeUserAgent
+import com.arvqa.novelreader.browser.sameSite
+import com.arvqa.novelreader.offline.hostOf
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -17,9 +19,9 @@ internal fun novelCover(app: Context, id: Long) = File(app.filesDir, "novel-cove
 
 /** Downloads the covers of web novels. */
 class NovelCovers(private val app: Context) {
-    /** Keeps the first of the pictures at [addresses] that has a cover's shape as the cover of novel [id], and says whether one had. Blocks, so not on the main thread. */
-    fun save(id: Long, addresses: List<String>): Boolean {
-        val cover = addresses.firstNotNullOfOrNull { address -> runCatching { downloadPicture(app, address) }.getOrNull()?.let(::coverFrom) } ?: return false
+    /** Keeps the first of the pictures at [addresses], from the novel's page at [page], that has a cover's shape as the cover of novel [id], and says whether one had. Blocks, so not on the main thread. */
+    fun save(id: Long, addresses: List<String>, page: String): Boolean {
+        val cover = addresses.firstNotNullOfOrNull { address -> runCatching { downloadPicture(app, address, page) }.getOrNull()?.let(::coverFrom) } ?: return false
         val to = novelCover(app, id).apply { parentFile?.mkdirs() }
         to.outputStream().use { cover.compress(Bitmap.CompressFormat.JPEG, 85, it) }
         return true
@@ -39,9 +41,9 @@ class NovelCovers(private val app: Context) {
     }
 }
 
-/** The picture at [address], asked for as the [page] that shows it would. Blocks. */
-internal fun downloadPicture(app: Context, address: String, page: String? = null): ByteArray {
-    val connection = connect(address, chromeUserAgent(WebSettings.getDefaultUserAgent(app)), page) { CookieManager.getInstance().getCookie(it) }
+/** The picture at [address], asked for as the [page] that shows it would: with the site's cookies only when the picture is on the same site. Blocks. */
+internal fun downloadPicture(app: Context, address: String, page: String): ByteArray {
+    val connection = connect(address, chromeUserAgent(WebSettings.getDefaultUserAgent(app)), page) { if (onSameSite(it, page)) CookieManager.getInstance().getCookie(it) else null }
     try {
         if (connection.responseCode != 200) throw IOException("Status ${connection.responseCode}")
         val bytes = ByteArrayOutputStream()
@@ -58,6 +60,15 @@ internal fun downloadPicture(app: Context, address: String, page: String? = null
     } finally {
         connection.disconnect()
     }
+}
+
+/** Whether the addresses [a] and [b] are on one site, as img.example.com and www.example.com are. */
+internal fun onSameSite(a: String, b: String): Boolean {
+    val x = hostOf(a) ?: return false
+    val y = hostOf(b) ?: return false
+    // In example.co.uk the last two parts are no site of their own.
+    fun site(host: String) = host.split('.').let { parts -> parts.takeLast(if (parts.size > 2 && parts[parts.size - 2].length <= 3) 3 else 2) }
+    return sameSite(x, y) || site(x) == site(y)
 }
 
 private const val COVER_WIDTH = 480

@@ -6,6 +6,7 @@ import com.arvqa.novelreader.appearance.ColorTheme
 import com.arvqa.novelreader.appearance.DateStyle
 import com.arvqa.novelreader.appearance.LightOrDark
 import com.arvqa.novelreader.appearance.TimeStyle
+import com.arvqa.novelreader.books.BookGroup
 import com.arvqa.novelreader.books.BookSort
 import com.arvqa.novelreader.books.BookStyle
 import com.arvqa.novelreader.browser.BrowseMode
@@ -45,7 +46,9 @@ class SettingsTest {
         "aloud_continue" to false,
         "page_turn" to "Curl",
         "book_style" to style.toJson().toString(),
+        "book_progress" to false,
         "book_sort" to BookSort.entries.last().name,
+        "book_group" to BookGroup.entries.last().name,
         "books_as_list" to true,
         "book_history_enabled" to false,
         "in_books" to true,
@@ -83,7 +86,9 @@ class SettingsTest {
         aloudContinue = false
         pageTurn = PageTurn.Curl
         bookStyle = style
+        bookProgress = false
         bookSort = BookSort.entries.last()
+        bookGroup = BookGroup.entries.last()
         booksAsList = true
         bookHistoryEnabled = false
         inBooks = true
@@ -143,15 +148,28 @@ class SettingsTest {
         assertEquals(ColorTheme.Lavender, settings.lightTheme)
         assertEquals(ColorTheme.Dusk, settings.darkTheme)
         assertEquals(BookSort.LastRead, settings.bookSort)
+        assertEquals(BookGroup.None, settings.bookGroup)
         assertEquals(NovelSort.LastRead, settings.novelSort)
         assertEquals(ChapterSort.First, settings.chapterSort)
         assertEquals(DateStyle.Phone, settings.dateStyle)
         assertEquals(TimeStyle.Phone, settings.timeStyle)
         assertEquals(listOf(0, 0), listOf(settings.minutesGoal, settings.booksGoal))
-        val on = with(settings) { listOf(pageTurning, autoContinue, aloudContinue, bookHistoryEnabled, recordStats, downloadOnWifiOnly, historyEnabled) }
+        val on = with(settings) { listOf(pageTurning, bookProgress, autoContinue, aloudContinue, bookHistoryEnabled, recordStats, downloadOnWifiOnly, historyEnabled) }
         val off = with(settings) { listOf(justify, keepScreenOn, booksAsList, inBooks, fullScreen, novelsAsGrid, browsingRemoved) }
         assertEquals(listOf(true), on.distinct())
         assertEquals(listOf(false), off.distinct())
+    }
+
+    @Test
+    fun aBackupLeavesOutTheReadersFont() {
+        val settings = Settings(context)
+        settings.bookStyle = BookStyle(ownFont = "A.ttf")
+        val backup = settings.toJson()
+        settings.restore(JSONObject(backup.toString()))
+        assertEquals("A.ttf", settings.bookStyle.ownFont)
+        settings.bookStyle = BookStyle()
+        settings.restore(JSONObject(backup.toString()))
+        assertNull(settings.bookStyle.ownFont)
     }
 
     @Test

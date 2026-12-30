@@ -69,6 +69,8 @@ internal fun SavedBook.toJson(): JSONObject = JSONObject()
     .put("keep", book.keep)
     .put("type", book.type)
     .put("direction", book.direction)
+    .put("series", book.series)
+    .put("series_number", book.seriesNumber)
     .put("categories", JSONArray(categories))
     .put(
         "marks",
@@ -118,6 +120,8 @@ internal fun savedBookFrom(json: JSONObject): SavedBook? {
             keep = json.optBoolean("keep"),
             type = json.optStringOrNull("type"),
             direction = json.optStringOrNull("direction"),
+            series = if (json.has("series")) json.getString("series") else null,
+            seriesNumber = if (json.has("series_number")) json.getDouble("series_number") else null,
         ),
         categories = if (categories == null) emptyList() else (0 until categories.length()).map { categories.getString(it) },
         marks = json.optJSONArray("marks").objects().map {

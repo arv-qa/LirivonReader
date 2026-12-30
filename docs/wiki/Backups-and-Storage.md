@@ -51,9 +51,9 @@ Tap **⋮ > Settings > Storage and backups**, then **Back up**, to save one file
 | Novels, their chapter lists and your place in each | Saved chapters |
 | Whether each novel is finished and what it is about, as its site says | The covers of web novels |
 | Reading progress, bookmarks, history and highlights | The book and comic files themselves |
-| Statuses and categories | Website sign-ins |
+| Statuses, categories and series | Website sign-ins |
 | Your list of books, with places, bookmarks, highlights and notes | The [incognito library](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode) |
-| [Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats) and goals | |
+| [Reading stats](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats) and goals | Fonts you added for books |
 | Settings, themes and date formats among them, with the spots you showed Reader Mode on each site | |
 
 After restoring on another phone, add the same book files again and each picks up where you left it. Books added by a link download again when you open them. To get the covers of your web novels back, tap **⋮ > Refresh all** on the shelf.

@@ -77,7 +77,8 @@ internal fun BooksList(
     var organising by remember { mutableStateOf(emptySet<Long>()) }
     var renaming by remember { mutableStateOf<Book?>(null) }
     val words = searchWords(query)
-    val books = sorted(chosen(all.orEmpty(), links, status, picked).filter { matches(words, it.title, it.author) }, settings.bookSort)
+    val books = sorted(chosen(all.orEmpty(), links, status, picked).filter { matches(words, it.title, it.author, it.series) }, settings.bookSort)
+    val groups = grouped(books, settings.bookGroup)
     val everything = query.isBlank() && status == null && picked == null
     val last = lastRead(all.orEmpty())
     val toggle = { book: Book -> onSelect(selected.toggled(book.id)) }
@@ -127,12 +128,19 @@ internal fun BooksList(
                     BookRow(last, library, onTap, onSelect = toggle, picked = selected?.contains(last.id)) { FilledTonalButton(onClick = { onOpen(last) }) { Text("Continue") } }
                 }
             }
-            items(books, key = { it.id }) { book ->
-                val ticked = selected?.contains(book.id)
-                if (settings.booksAsList) {
-                    BookRow(book, library, onTap, onSelect = toggle, picked = ticked) {}
-                } else {
-                    BookCell(book, library, onTap, onSelect = toggle, picked = ticked)
+            groups.forEach { (name, inside) ->
+                if (name != null && inside.isNotEmpty()) {
+                    item(key = "group $name", span = { GridItemSpan(maxLineSpan) }) {
+                        Text("$name · ${inside.size}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+                items(inside, key = { it.id }) { book ->
+                    val ticked = selected?.contains(book.id)
+                    if (settings.booksAsList) {
+                        BookRow(book, library, onTap, onSelect = toggle, picked = ticked) {}
+                    } else {
+                        BookCell(book, library, onTap, onSelect = toggle, picked = ticked)
+                    }
                 }
             }
         }
@@ -174,7 +182,7 @@ private fun BookRow(
         Cover(book, library, Modifier.width(56.dp))
         Column(Modifier.weight(1f)) {
             Text(book.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            book.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            listOfNotNull(book.author, seriesText(book)).joinToString(" · ").ifEmpty { null }?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             Text(percentRead(book), style = MaterialTheme.typography.bodySmall)
         }
         if (picked == null) button() else Checkbox(picked, onCheckedChange = null)
@@ -234,7 +242,7 @@ private fun BookMenu(books: List<Book>, library: BookLibrary, onOrganise: () -> 
     )
     val book = books.singleOrNull() ?: return
     DropdownMenuItem(
-        text = { Text("Edit title and author") },
+        text = { Text("Edit title, author and series") },
         onClick = {
             onDone()
             onRename(book)

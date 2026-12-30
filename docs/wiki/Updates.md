@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.6.0. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 10.0.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -13,6 +13,7 @@ Each version installs over the one before and keeps your data. The downloads are
 | [Version 7](#version-7) | The Web Novels shelf, more book formats, and Comics |
 | [Version 8](#version-8) | The name Lirivon, incognito mode, chapter lists that follow your reading, reading stats, covers for web novels, and dark mode |
 | [Version 9](#version-9) | Themes, one Settings screen, Refresh all, and what each web novel is about, less battery and memory use, read aloud that goes on, with Define and Translate, and pictures and tables in Reader Mode |
+| [Version 10](#version-10) | Footnotes, a progress line and your own fonts in books, folders that add new books, and series |
 
 > Up to version 7.6.0 the app was called NovelReader. Some things named below, such as the address bar and incognito tabs, were removed or replaced in a later version. [All features](https://github.com/arv-qa/LirivonReader/wiki/All-Features) lists what the app has now.
 
@@ -331,7 +332,7 @@ Each version installs over the one before and keeps your data. The downloads are
 - **[Add a novel](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#add-a-novel) from its own page** on WebNovel. It starts at the first chapter.
 - **Quicker news.** The app also looks for a new version when you come back to it.
 
-### [9.6.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.6.0) · 30 December 2026 · latest
+### [9.6.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.6.0) · 30 December 2026
 
 **Chapters look the way their authors wrote them, and read aloud behaves like a music player.**
 
@@ -339,6 +340,22 @@ Each version installs over the one before and keeps your data. The downloads are
 - **More [text settings](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#text-settings)** in Reader Mode: margins, justified text, brightness, and larger text.
 - **[Read aloud](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#calls-headphones-and-the-lock-screen)** pauses for a call and goes on after it. It also pauses when you unplug your headphones, and their buttons and the lock screen control it.
 - **The app stays open** when Android stops a web page or a book's page. It loads the page again.
+
+## Version 10
+
+### [10.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v10.0.0) · 30 December 2026 · latest
+
+**Books read the way you expect from a good e-reader.**
+
+- **[Footnotes](https://github.com/arv-qa/LirivonReader/wiki/Books#read-a-book)** open over the page, so you don't lose your place. After any other link in a book, a button takes you back.
+- **[Your progress](https://github.com/arv-qa/LirivonReader/wiki/Books#read-a-book)** is at the bottom of the page: how far you are, the chapter, and how long it still takes.
+- **[Your own fonts](https://github.com/arv-qa/LirivonReader/wiki/Books#your-own-fonts).** Read your books in any font file you have. Long words can be split at the end of a line.
+- **[New books add themselves](https://github.com/arv-qa/LirivonReader/wiki/Books#add-books).** Put a book in a folder you added before, and it is in your library the next time you open Books.
+- **[Series and authors](https://github.com/arv-qa/LirivonReader/wiki/Books#your-library).** Group your library by either one.
+- **Pages turn more easily.** A quick flick is enough, and no quick tap is lost.
+- **Books with many chapters** open without a pause.
+- **[What a novel is about](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels)** shows four lines instead of one.
+- **Fixed:** a damaged book or an unusual web page could close the app.
 
 ---
 

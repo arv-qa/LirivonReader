@@ -119,16 +119,16 @@ def send(*extras):
 
 
 def make_book(path):
-    chapter = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>{0}</title></head><body><h1>{0}</h1><p>{1}</p></body></html>'
+    chapter = '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>{0}</title></head><body><h1>{0}</h1><p>{1}</p></body></html>'
     with zipfile.ZipFile(path, "w") as book:
         book.writestr("mimetype", "application/epub+zip")
         book.writestr("META-INF/container.xml", '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
         book.writestr("book.opf", """<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
-<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">try</dc:identifier><dc:title>The Lyre</dc:title><dc:language>en</dc:language></metadata>
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">try</dc:identifier><dc:title>The Lyre</dc:title><dc:language>en</dc:language><meta name="calibre:series" content="Lakes"/><meta name="calibre:series_index" content="1"/></metadata>
 <manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" media-type="application/xhtml+xml"/><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/></manifest>
 <spine><itemref idref="a"/><itemref idref="b"/></spine></package>""")
         book.writestr("nav.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><ol><li><a href="a.xhtml">Morning</a></li><li><a href="b.xhtml">Evening</a></li></ol></nav></body></html>')
-        book.writestr("a.xhtml", chapter.format("Morning", "The lake was still.</p><p>A heron stood where the reeds end, and the first light lay on the water like a sheet of paper nobody had written on yet.</p><p>Mira put down the oars and listened."))
+        book.writestr("a.xhtml", chapter.format("Morning", "The lake was still.</p><p>A heron stood where the reeds end, and the first light lay on the water like a sheet of paper nobody had written on yet.</p><p>Mira put down the oars and listened.</p><p><a epub:type='noteref' href='#note'>See note</a></p><aside epub:type='footnote' id='note'><p>A grey one.</p></aside><p>Nothing moved."))
         book.writestr("b.xhtml", chapter.format("Evening", "The wind had come."))
 
 
@@ -207,8 +207,21 @@ def try_app(apk):
     see("Go to incognito mode")
     back()
 
+    # The library by series, as the book names its own.
+    tap("View and filters")
+    tap("Series")
+    back()
+    see("Lakes · 1")
+    picture("5-series")
+
     # What can be done with a book's text.
     open_book(lambda: tap("The Lyre"))
+    see("0%", whole=True)
+    tap("See note")
+    see("A grey one.")
+    picture("5-note")
+    tap("Go to the note")
+    tap("Back to 1")
     width, height = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
     _, y = see("The lake was still.")
     # Its second word, as the paragraph is as wide as the page.

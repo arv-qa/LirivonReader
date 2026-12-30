@@ -21,6 +21,7 @@ import java.io.RandomAccessFile
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Manifest
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.services.contentProtectionServiceFactory
@@ -30,6 +31,7 @@ import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.asset.Asset
 import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.asset.ContainerAsset
+import org.readium.r2.shared.util.data.CompositeContainer
 import org.readium.r2.shared.util.data.Container
 import org.readium.r2.shared.util.FileExtension
 import org.readium.r2.shared.util.format.Format
@@ -244,14 +246,24 @@ private suspend fun openEpub(context: Context, uri: Uri, mayOpenProtected: suspe
         return OpenResult.Failed("This book is too large")
     }
     var protected = false
-    val opener = PublicationOpener(EpubParser(NoInternet)) {
-        // Readium shows no page of a protected book, even one whose text isn't locked, so that is checked below.
-        protected = servicesBuilder.contentProtectionServiceFactory != null
-        servicesBuilder.contentProtectionServiceFactory = null
-        val manifest = manifest
-        container = TransformingContainer(container) { href, resource -> cleaned(manifest, href, resource) }
+    var prepared = false
+    val opened = try {
+        PublicationOpener(EpubParser(NoInternet)).open(asset, allowUserInteraction = false, onCreatePublication = {
+            // Readium 3.4.0 calls this twice.
+            if (prepared) return@open
+            prepared = true
+            // Readium shows no page of a protected book, even one whose text isn't locked, so that is checked below.
+            protected = servicesBuilder.contentProtectionServiceFactory != null
+            servicesBuilder.contentProtectionServiceFactory = null
+            val typeOf = typesIn(manifest)
+            container = CompositeContainer(FontFiles(context), TransformingContainer(container) { href, resource -> cleaned(typeOf(href), href, resource) })
+        })
+    } catch (e: StackOverflowError) {
+        // Its contents are nested without end.
+        asset.close()
+        return OpenResult.Failed(DAMAGED)
     }
-    val book = opener.open(asset, allowUserInteraction = false).getOrElse {
+    val book = opened.getOrElse {
         asset.close()
         return OpenResult.Failed(if (it is PublicationOpener.OpenError.FormatNotSupported) "This isn't an EPUB file" else DAMAGED)
     }
@@ -270,6 +282,22 @@ private suspend fun openEpub(context: Context, uri: Uri, mayOpenProtected: suspe
     return OpenResult.Opened(book)
 }
 
+/** The series that [book] says it is in, if any. */
+internal fun seriesOf(book: Publication): Series? =
+    book.metadata.belongsToSeries.firstOrNull { it.name.isNotBlank() }?.let { Series(it.name.trim(), it.position) }
+
+/** The series that the EPUB at [uri] is in, as a list of one or none, or null when the file can't be read. Quicker than [openBook], as no page is looked at. */
+internal suspend fun seriesAt(context: Context, uri: Uri): List<Series>? = withContext(Dispatchers.IO) {
+    // Another app reads the file for us, and may fail in any way.
+    if (runCatching { context.contentResolver.openInputStream(uri)!!.close() }.isFailure) return@withContext null
+    runCatching {
+        val asset = AssetRetriever(context.contentResolver, NoInternet).retrieve(uri.toAbsoluteUrl()!!).getOrNull() ?: return@runCatching null
+        val book = PublicationOpener(EpubParser(NoInternet)).open(asset, allowUserInteraction = false).getOrNull()
+        if (book == null) asset.close()
+        book?.let { opened -> seriesOf(opened).also { opened.close() } }
+    }.getOrNull().let(::listOfNotNull)
+}
+
 /** Whether any page of a protected book holds something other than markup, as locked ones do. */
 private suspend fun isLocked(asset: Asset): Boolean = asset is ContainerAsset && asset.container.entries
     .filter { it.extension?.value?.lowercase() in setOf("xhtml", "html", "htm") }
@@ -278,9 +306,28 @@ private suspend fun isLocked(asset: Asset): Boolean = asset is ContainerAsset &&
 private suspend fun unpackedSize(files: Container<Resource>): Long =
     files.entries.sumOf { files[it]?.length()?.getOrNull() ?: 0 }
 
-/** [resource] with its scripts removed when it is a page, by its type in the book's [manifest]. */
-private fun cleaned(manifest: Manifest, href: Url, resource: Resource): Resource {
-    val type = manifest.linkWithHref(href)?.mediaType
+/**
+ * Tells the type of a file by the [manifest], as its linkWithHref does. That one goes through the
+ * whole list for each file, which takes seconds in a book with thousands, so here the list is gone through once.
+ */
+private fun typesIn(manifest: Manifest): (Url) -> MediaType? {
+    val links = HashMap<Url, Link>()
+    fun add(more: List<Link>): Unit = more.forEach {
+        links.putIfAbsent(it.url().normalize(), it)
+        add(it.alternates)
+        add(it.children)
+    }
+    add(manifest.readingOrder)
+    add(manifest.resources)
+    add(manifest.links)
+    return { href ->
+        val url = href.normalize()
+        (links[url] ?: links[url.removeFragment()] ?: links[url.removeFragment().removeQuery()])?.mediaType
+    }
+}
+
+/** [resource] with its scripts removed when it is a page, by its [type] in the book. */
+private fun cleaned(type: MediaType?, href: Url, resource: Resource): Resource {
     val html = type?.matches(MediaType.HTML) == true || (type == null && href.extension?.value?.lowercase() in setOf("html", "htm"))
     // XML can hold scripts under any XML type. A file of another type is checked by its content, as a browser does when it doesn't know the type.
     val xml = type != null && type.subtype.contains("xml", ignoreCase = true)

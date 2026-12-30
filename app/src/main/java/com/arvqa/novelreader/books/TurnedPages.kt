@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
@@ -109,10 +110,12 @@ internal class TurnedPages(
             var zooming = false
             var forward: Boolean? = null
             var lifted = false
+            val finger = VelocityTracker()
             while (true) {
                 val event = awaitPointerEvent()
                 val change = event.changes.first()
                 val moved = change.position - down.position
+                finger.addPosition(change.uptimeMillis, change.position)
                 val up = event.changes.none { it.pressed }
                 val swipe = forward
                 if (swipe != null) {
@@ -120,8 +123,9 @@ internal class TurnedPages(
                     val pulled = ((if (swipe != rightToLeft) -moved.x else moved.x) / size.width).coerceAtLeast(0f)
                     if (lifted) curler.drag(pulled)
                     if (up) {
-                        val over = pulled > TURN_AFTER
-                        if (lifted) curler.release(over)
+                        val speed = finger.calculateVelocity().x.let { if (swipe != rightToLeft) -it else it }
+                        val over = turnsPage(pulled, speed / density)
+                        if (lifted) curler.release(over, speed / size.width)
                         else if (over && !canGo(swipe)) onEnd(swipe)
                         else if (over && settings.pageTurn == PageTurn.None) go(swipe)
                         return@awaitEachGesture

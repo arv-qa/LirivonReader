@@ -86,6 +86,8 @@ fun BooksScreen(library: BookLibrary, settings: Settings, onWebNovels: () -> Uni
         library.toOpenAt = null
     }
 
+    LaunchedEffect(Unit) { library.findNew() }
+
     BackHandler(onBack = onWebNovels)
     LibraryScreen(
         library, settings,
@@ -161,7 +163,7 @@ private fun LibraryScreen(library: BookLibrary, settings: Settings, onOpen: (id:
                 if (selected != null) {
                     // The list shows the bar of the selection instead.
                 } else if (words != null) {
-                    SearchBar(words, "Search by title or author", onChange = { query = it }, onClose = { query = null })
+                    SearchBar(words, "Search by title, author or series", onChange = { query = it }, onClose = { query = null })
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(64.dp).padding(horizontal = 4.dp)) {
                         IconButton(onClick = { scope.launch { menu.open() } }) {
@@ -254,6 +256,7 @@ private fun ViewButton(
             Column(Modifier.width(304.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ViewOptions(settings.booksAsList) { settings.booksAsList = it }
                 Options("Sort by", BookSort.entries, settings.bookSort, { settings.bookSort = it }) { it.label }
+                Options("Group by", BookGroup.entries, settings.bookGroup, { settings.bookGroup = it }) { it.label }
                 Options("Status", listOf(null) + ReadingStatus.entries, status, onStatus) { it?.label ?: "Any" }
                 Options("Category", listOf(null) + categories.map { it.id }, category, onCategory) { id -> categories.firstOrNull { it.id == id }?.name ?: "All" }
                 HorizontalDivider()

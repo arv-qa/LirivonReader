@@ -22,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.data.BookMark
+import org.readium.r2.shared.DelicateReadiumApi
 import org.readium.r2.shared.publication.Link
+import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.Url
 
@@ -31,18 +33,31 @@ class ContentsEntry(val title: String, val link: Link, val depth: Int, val file:
 
 /** The book's own table of contents as one list, or its files when it has none. */
 fun contentsOf(book: Publication): List<ContentsEntry> {
+    val fileOf = filesOf(book)
     fun entries(links: List<Link>, depth: Int): List<ContentsEntry> = links.flatMap { link ->
-        listOf(ContentsEntry(link.title?.trim().orEmpty().ifEmpty { "Untitled" }, link, depth, fileOf(book, link.url()))) + entries(link.children, depth + 1)
+        listOf(ContentsEntry(link.title?.trim().orEmpty().ifEmpty { "Untitled" }, link, depth, fileOf(link.url()))) + entries(link.children, depth + 1)
     }
     return entries(book.tableOfContents, 0).ifEmpty {
         book.readingOrder.mapIndexed { i, link -> ContentsEntry(link.title ?: "Section ${i + 1}", link, 0, i) }
     }
 }
 
-/** The place in the book of the file that [url] is in, or -1. */
-fun fileOf(book: Publication, url: Url): Int {
-    val file = url.removeFragment()
-    return book.readingOrder.indexOfFirst { it.url().isEquivalent(file) }
+/** Tells the place in the [book] of the file that an address is in, or -1. The files are gone through once, as a book can have thousands. */
+@OptIn(DelicateReadiumApi::class)
+fun filesOf(book: Publication): (Url) -> Int {
+    fun name(url: Url) = url.removeFragment().normalize().toString()
+    val files = HashMap<String, Int>()
+    book.readingOrder.forEachIndexed { i, link -> files.putIfAbsent(name(link.url()), i) }
+    return { files[name(it)] ?: -1 }
+}
+
+/** Which of the [contents] each of the [book]'s [positions] is in, as [currentEntry] says. */
+internal fun chaptersOf(book: Publication, contents: List<ContentsEntry>, positions: List<Locator>): List<Int> {
+    val fileOf = filesOf(book)
+    val files = contents.map { it.file }
+    // A file has many positions.
+    val entries = HashMap<Url, Int>()
+    return positions.map { at -> entries.getOrPut(at.href) { currentEntry(files, fileOf(at.href)) } }
 }
 
 /**

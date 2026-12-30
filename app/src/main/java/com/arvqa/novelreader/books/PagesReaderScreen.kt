@@ -56,6 +56,7 @@ import com.arvqa.novelreader.stats.PagesSeen
 import com.arvqa.novelreader.stats.ReadItem
 import com.arvqa.novelreader.stats.leftInPages
 import com.arvqa.novelreader.stats.rememberPace
+import com.arvqa.novelreader.stats.timeFor
 import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -185,10 +186,17 @@ fun PagesReaderScreen(
 
     // Comics keep their own colours.
     val paper = if (isComic) Color.Black else theme.paper
+    val showLine = settings.bookProgress && !isComic && book.pageCount > 1
     Surface(modifier.fillMaxSize(), color = paper) {
+        if (showLine) {
+            Box(contentAlignment = Alignment.BottomCenter) {
+                ProgressLine(percentAt(page, book.pageCount), "${page + 1} of ${book.pageCount}", pace?.let { "${timeFor(book.pageCount - page, it)} left" }, theme)
+            }
+        }
         Box(
             Modifier
                 .fillMaxSize()
+                .padding(bottom = if (showLine) PROGRESS_LINE else 0.dp)
                 .clipToBounds()
                 .onSizeChanged { pages.size = it }
                 .pointerInput(pages, direction == ComicDirection.Webtoon) {

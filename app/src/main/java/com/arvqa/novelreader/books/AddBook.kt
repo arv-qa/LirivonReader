@@ -21,10 +21,13 @@ class NewFile(val fingerprint: String, val uri: String, val lasting: Boolean, va
 
 /** What opening a file to add it found out. */
 sealed interface Inspected {
-    class Readable(val title: String, val author: String?, val type: BookType = BookType.Book) : Inspected
+    class Readable(val title: String, val author: String?, val type: BookType = BookType.Book, val series: Series? = null) : Inspected
 
     class Refused(val reason: String) : Inspected
 }
+
+/** The series a book is in, and its [number] there. */
+class Series(val name: String, val number: Double?)
 
 sealed interface AddResult {
     class Added(val id: Long, val isComic: Boolean) : AddResult
@@ -60,6 +63,7 @@ internal suspend fun addBook(
                 Book(
                     fingerprint = file.fingerprint, uri = file.uri, title = found.title, author = found.author, addedAt = now,
                     link = file.link, keep = file.keep, type = found.type.name,
+                    series = found.series?.name.orEmpty(), seriesNumber = found.series?.number,
                 ),
             ),
             isComic = found.type != BookType.Book,

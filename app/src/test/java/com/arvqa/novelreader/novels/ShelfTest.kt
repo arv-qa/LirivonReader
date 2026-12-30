@@ -22,7 +22,7 @@ class ShelfTest {
     private val site = FakeSite()
     private val dao = FakeOfflineDao()
     private val covers = ArrayList<List<String>>()
-    private val shelf = Shelf(dao, site.load, { _, addresses -> covers += addresses; addresses.isNotEmpty() }) { it() }
+    private val shelf = Shelf(dao, site.load, { _, addresses, _ -> covers += addresses; addresses.isNotEmpty() }) { it() }
     private val index = "$SITE/lantern"
 
     private fun add(n: Int) = shelf.add(chapterUrl(n))

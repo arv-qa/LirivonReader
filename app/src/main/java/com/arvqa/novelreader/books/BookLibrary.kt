@@ -9,6 +9,7 @@ import android.provider.OpenableColumns
 import android.webkit.CookieManager
 import android.webkit.URLUtil
 import android.webkit.WebSettings
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -61,6 +62,13 @@ class BookLibrary(
     private val scope: CoroutineScope = MainScope()
     private val adding = Mutex()
     private val resolver = app.contentResolver
+    private val folders = BookFolders(app)
+
+    /** Whether [findNew] is at work. */
+    private var looking = false
+
+    /** The reader's own fonts. */
+    val fonts by lazy { BookFonts(app) }
 
     /** How far adding books has come, or null when none are being added. */
     var progress by mutableStateOf<String?>(null)
@@ -90,6 +98,7 @@ class BookLibrary(
         scope.launch {
             adding.withLock { followCopies() }
             findComics()
+            findSeries()
         }
         edit { shelf.deleteVisitsBefore(LocalDate.now().toEpochDay() - HISTORY_DAYS) }
     }
@@ -149,8 +158,50 @@ class BookLibrary(
         takeAccess(tree)
         progress = "Looking for books"
         val files = withContext(Dispatchers.IO) { booksIn(rootOf(tree)) }
+        saw(tree.toString(), files)
+        addAll(toAdd(files))
+    }
+
+    /** What to add for [files] in a folder: a comic for each folder of comic files, and a book for each other file. */
+    private fun toAdd(files: List<FoundFile>): List<ToAdd> {
         val comics = comicFolders(files, FoundFile::name, FoundFile::parent)
-        addAll(comics.map { ToAdd(it.first().parent, lasting = true, chapters = it) } + (files - comics.flatten().toSet()).map { ToAdd(it.uri, lasting = true) })
+        return comics.map { ToAdd(it.first().parent, lasting = true, chapters = it) } + (files - comics.flatten().toSet()).map { ToAdd(it.uri, lasting = true) }
+    }
+
+    /** Remembers the [files] in [folder], and the folders that they are chapters of. */
+    private fun saw(folder: String, files: List<FoundFile>) = folders.saw(folder, (files.map { it.uri } + toAdd(files).map { it.uri }).map { it.toString() })
+
+    /** Adds the books that came into the folders the reader added, since the last time. */
+    fun findNew() {
+        if (looking) return
+        looking = true
+        scope.launch {
+            try {
+                keepOldFolders()
+                val found = withContext(Dispatchers.IO) { folders.all.associateWith { booksIn(rootOf(Uri.parse(it))) } }
+                val new = found.flatMap { (folder, files) -> folders.seenIn(folder).let { seen -> toAdd(files).filter { it.uri.toString() !in seen } } }
+                // Before they are added, so a file that can't be is tried only once.
+                found.forEach { (folder, files) -> if (files.isNotEmpty()) saw(folder, files) }
+                if (new.isEmpty()) return@launch
+                val results = busy("Adding") { addAll(new, quietly = true) }
+                val added = results.filterIsInstance<AddResult.Added>()
+                if (added.isNotEmpty()) Toast.makeText(app, addedMessage(added.size, 0, emptyList(), added.count { it.isComic }), Toast.LENGTH_LONG).show()
+            } finally {
+                looking = false
+            }
+        }
+    }
+
+    /** Keeps the folders that versions before 10 added books from. What is in them now counts as seen, as it may hold books the reader removed. */
+    private suspend fun keepOldFolders() {
+        val books = dao.all().first()
+        val old = resolver.persistedUriPermissions.map { it.uri }
+            .filter { tree -> DocumentsContract.isTreeUri(tree) && tree.toString() !in folders.all && books.any { it.uri.startsWith("$tree/document/") } }
+        for (tree in old) {
+            val files = withContext(Dispatchers.IO) { booksIn(rootOf(tree)) }
+            // None when the memory card is out.
+            if (files.isNotEmpty()) saw(tree.toString(), files)
+        }
     }
 
     /** Points the comic [book], whose chapters are in a folder, at the one in [tree], where the reader found it. */
@@ -225,6 +276,15 @@ class BookLibrary(
             // One that can't be read now is looked at again next time.
             val comic = isComic(app, Uri.parse(book.uri)) ?: continue
             dao.setType(book.id, (if (comic) BookType.Comic else BookType.Book).name)
+        }
+    }
+
+    /** Finds the series of the books added before version 10. */
+    private suspend fun findSeries() {
+        for (book in dao.all().first().filter { it.series == null && it.type != null }) {
+            // One that can't be read now is looked at again next time.
+            val found = (if (book.type == BookType.Book.name) seriesAt(app, Uri.parse(book.uri)) else emptyList()) ?: continue
+            dao.setSeries(book.id, found.firstOrNull()?.name.orEmpty(), found.firstOrNull()?.number)
         }
     }
 
@@ -356,8 +416,8 @@ class BookLibrary(
     /** A file to add, and whether it can be read again later. With [chapters], it is a folder with those of a comic. */
     private class ToAdd(val uri: Uri, val lasting: Boolean, val chapters: List<FoundFile>? = null)
 
-    /** Adds [files], and sums up in [message]. */
-    private suspend fun addAll(files: List<ToAdd>): List<AddResult> {
+    /** Adds [files], and sums up in [message] unless [quietly]. */
+    private suspend fun addAll(files: List<ToAdd>, quietly: Boolean = false): List<AddResult> {
         val refused = mutableListOf<Pair<String, String>>()
         val results = files.mapIndexed { i, file ->
             if (files.size > 1) progress = "Adding ${i + 1} of ${files.size}"
@@ -369,7 +429,7 @@ class BookLibrary(
         }
         val added = results.count { it is AddResult.Added }
         SessionLog.log("Books: $added added, ${results.size - added - refused.size} already here, ${refused.size} refused")
-        message = summary(results, refused)
+        if (!quietly) message = summary(results, refused)
         return results
     }
 
@@ -519,6 +579,7 @@ class BookLibrary(
                     Inspected.Readable(
                         title = book.metadata.title?.trim().orEmpty().ifEmpty { titleFrom(name) },
                         author = book.metadata.authors.joinToString(", ") { it.name }.ifBlank { null },
+                        series = seriesOf(book),
                     )
                 } finally {
                     book.close()

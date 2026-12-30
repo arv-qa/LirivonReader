@@ -8,7 +8,7 @@ import android.view.PixelCopy
 import android.view.View
 import android.view.Window
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,24 +57,39 @@ class PageCurler(
 ) {
     /** The page going away over the book, or null when no page is turning. It slides flat when [slide]. */
     class Curl(val page: ImageBitmap, val toLeft: Boolean, val slide: Boolean) {
-        val progress = Animatable(0f)
+        val progress = Animatable(0f).apply { updateBounds(0f, 1f) }
     }
 
     var curl by mutableStateOf<Curl?>(null)
         private set
 
-    private var finger by mutableFloatStateOf(0f)
-    private var released = CompletableDeferred<Boolean>()
-    private var turning: Job? = null
+    /** A turn from its first touch on: how far the finger pulled the page, how it let go, and whether the next turn waits for it. */
+    private class Turn {
+        var finger by mutableFloatStateOf(0f)
+        val released = CompletableDeferred<LetGo>()
+        val hurried = CompletableDeferred<Unit>()
+        lateinit var job: Job
+    }
 
-    /** Starts a turn that follows [drag] until [release]. False while another page is turning. */
+    /** The page goes over when [over], otherwise it falls back. It moves on at [speed], in pages a second. */
+    private class LetGo(val over: Boolean, val speed: Float)
+
+    private var last: Turn? = null
+
+    /**
+     * Starts a turn that follows [drag] until [release]. A turn that is still going over is
+     * finished at once. False while a finger holds a page.
+     */
     fun start(forward: Boolean, toLeft: Boolean, slide: Boolean = false): Boolean {
-        if (turning?.isActive == true) return false
-        finger = 0f
-        released = CompletableDeferred()
-        turning = scope.launch {
+        val before = last?.takeIf { it.job.isActive }
+        if (before?.released?.isCompleted == false) return false
+        before?.hurried?.complete(Unit)
+        val turn = Turn()
+        last = turn
+        turn.job = scope.launch {
+            before?.job?.join()
             try {
-                turn(forward, toLeft, slide)
+                turn(turn, forward, toLeft, slide, afterAnother = before != null)
             } finally {
                 curl = null
             }
@@ -84,35 +99,46 @@ class PageCurler(
 
     /** How far the finger has pulled the page, from 0 to 1. */
     fun drag(progress: Float) {
-        finger = progress.coerceIn(0f, 1f)
+        last?.finger = progress.coerceIn(0f, 1f)
     }
 
-    /** Lets go of the page: it goes over when [over], otherwise it falls back. */
-    fun release(over: Boolean) {
-        released.complete(over)
+    /** Lets go of the page at [speed], in pages a second: it goes over when [over], otherwise it falls back. */
+    fun release(over: Boolean, speed: Float = 0f) {
+        last?.released?.complete(LetGo(over, speed))
     }
 
-    private suspend fun turn(forward: Boolean, toLeft: Boolean, slide: Boolean) {
-        // Gone from the screen after two frames, so not in the picture.
-        if (hideControls()) repeat(2) { withFrameNanos {} }
+    private suspend fun turn(turn: Turn, forward: Boolean, toLeft: Boolean, slide: Boolean, afterAnother: Boolean) {
+        // Gone from the screen after two frames, so not in the picture. So is the page of the turn before.
+        if (hideControls() || afterAnother) repeat(2) { withFrameNanos {} }
         val picture = copyOf(view(), window)
         if (picture == null) {
             // No picture, no curl, but the page still turns.
-            if (released.await()) go(forward)
+            if (turn.released.await().over) go(forward)
             return
         }
         val curl = Curl(picture.asImageBitmap(), toLeft, slide)
         this.curl = curl
-        // The picture has to be on screen before the page under it changes.
-        repeat(2) { withFrameNanos {} }
-        go(forward)
-        val over = coroutineScope {
-            val following = launch { snapshotFlow { finger }.collect { curl.progress.snapTo(it) } }
-            released.await().also { following.cancel() }
+        val letGo = coroutineScope {
+            val following = launch { snapshotFlow { turn.finger }.collect { curl.progress.snapTo(it) } }
+            // The picture has to be on screen before the page under it changes.
+            repeat(2) { withFrameNanos {} }
+            go(forward)
+            turn.released.await().also { following.cancel() }
         }
-        val left = if (over) 1f - curl.progress.value else curl.progress.value
-        curl.progress.animateTo(if (over) 1f else 0f, tween((TURN_MS * left).toInt().coerceAtLeast(100)))
-        if (!over) {
+        coroutineScope {
+            // A finger that was turning back as it let go doesn't pull the page that way first.
+            val speed = if (letGo.over) letGo.speed.coerceAtLeast(0f) else letGo.speed.coerceAtMost(0f)
+            val moving = launch { curl.progress.animateTo(if (letGo.over) 1f else 0f, spring(stiffness = TURN_STIFFNESS), speed) }
+            val hurrying = launch {
+                turn.hurried.await()
+                // The next turn takes a picture of the page under this one, which has to be drawn by then.
+                delay(DRAWN_MS)
+                moving.cancel()
+            }
+            moving.join()
+            hurrying.cancel()
+        }
+        if (!letGo.over) {
             go(!forward)
             // The page that comes back needs a moment to be drawn under the picture.
             delay(RETURN_MS)
@@ -120,8 +146,20 @@ class PageCurler(
     }
 }
 
-private const val TURN_MS = 450
+/** The page goes on at the speed of the finger and slows down, over about 300 ms. */
+private const val TURN_STIFFNESS = 400f
+private const val DRAWN_MS = 50L
 private const val RETURN_MS = 200L
+
+/** How much of the screen a swipe has to cross to turn the page. */
+private const val TURN_AFTER = 1 / 3f
+
+/** How much of it a quick swipe has to cross, and how many dp a second that is, as elsewhere in Android. */
+private const val FLICK_AFTER = 0.15f
+private const val FLICK_SPEED = 400
+
+/** Whether a swipe that [pulled] the page this far, from 0 to 1, turns it when let go at [speed], in dp a second. */
+internal fun turnsPage(pulled: Float, speed: Float): Boolean = pulled > TURN_AFTER || pulled > FLICK_AFTER && speed > FLICK_SPEED
 
 /** What [window] shows in [view]'s place, or null when it can't be copied. */
 private suspend fun copyOf(view: View, window: Window): Bitmap? {

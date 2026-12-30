@@ -217,6 +217,14 @@ class ChapterExtractorTest {
         assertEquals("https://n.example/c/2", chapter.nextUrl)
     }
 
+    @Test
+    fun aVeryLongLinkIsNoNextLink() {
+        val text = (1..6).joinToString("") { "<p>Paragraph $it. ${"The lanterns thinned as Eli walked on. ".repeat(3)}</p>" }
+        val page = "<html><body><h1>Chapter 1</h1><div>$text</div><a href='/c/9'>${"next".repeat(20_000)}</a><a href='/c/2'>Next</a></body></html>"
+        val chapter = (ChapterExtractor.extract(page, "https://n.example/c/1") as ExtractionResult.Success).chapter
+        assertEquals("https://n.example/c/2", chapter.nextUrl)
+    }
+
     /** WebNovel's phone site, which adds the next chapters to the page as the reader scrolls. */
     @Test
     fun webNovelGivesTheAddressedChapterOfSeveral() {

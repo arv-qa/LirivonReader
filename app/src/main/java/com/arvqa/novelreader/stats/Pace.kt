@@ -36,6 +36,12 @@ internal fun leftInBook(chapters: List<Int>, at: Int, pace: Double): String? {
     return "About ${timeFor(chapter, pace)} left in the chapter, ${timeFor(book, pace)} in the book"
 }
 
+/** How long the chapter takes from the page with index [at] on, given the [chapters] the pages of the book are in. */
+internal fun leftInChapter(chapters: List<Int>, at: Int, pace: Double): String? {
+    val here = chapters.getOrNull(at) ?: return null
+    return "${timeFor(chapters.drop(at).takeWhile { it == here }.size, pace)} left"
+}
+
 /**
  * How long a book of [pages] takes from the one with index [at] on. A comic with a file for each
  * chapter has [chaptersAfter] this one, which are taken to be as long.

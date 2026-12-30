@@ -4,7 +4,9 @@ import com.arvqa.novelreader.offline.FakeSite.Companion.SITE
 import org.json.JSONObject
 import org.jsoup.Jsoup
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -95,5 +97,16 @@ class NovelPageTest {
         assertEquals("https://m.webnovel.com/book/22", novelLink(Jsoup.parse("<a href='/book/22/61'>Next chapter</a>", chapter), chapter))
         val page = novelPage("<html><head><meta property='og:image' content='https://book-pic.webnovel.com/bookcover/22/300/300.jpg'></head><body></body></html>", "https://m.webnovel.com/book/lantern_22")
         assertEquals("https://book-pic.webnovel.com/bookcover/22?imageMogr2/thumbnail/600x", page.covers.first())
+    }
+
+    @Test
+    fun picturesOfOneSiteAreToldFromThoseOfOthers() {
+        assertTrue(onSameSite("https://img.example.com/a.jpg", "https://www.example.com/novel/1"))
+        assertTrue(onSameSite("https://example.com/a.jpg", "https://m.example.com/novel/1"))
+        assertTrue(onSameSite("https://img.example.co.uk/a.jpg", "https://www.example.co.uk/novel/1"))
+        assertTrue(onSameSite("https://img.abc.com/a.jpg", "https://abc.com/novel/1"))
+        assertFalse(onSameSite("https://bank.example/a.jpg", "https://novels.example/1"))
+        assertFalse(onSameSite("https://other.co.uk/a.jpg", "https://example.co.uk/1"))
+        assertFalse(onSameSite("https://notexample.com/a.jpg", "https://example.com/1"))
     }
 }
