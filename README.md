@@ -26,7 +26,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 
 ## Books
 
-![Design previews of the library, several books selected, a book being read, and its text settings](docs/design/books.png)
+![Design previews of the library, a book with the progress line and the way back after a link, a footnote over the page, and the text settings](docs/design/books.png)
 
 - **Add books** from files, a whole folder, or a link, including share links from Google Drive, Dropbox and OneDrive. New books in a folder you added are found by themselves. Files on the phone are read from where they are.
 - **Your library** is a grid of covers or a list, with search, sorting, reading status, your own categories, and groups by series or author. **Continue** opens the last book at your place.

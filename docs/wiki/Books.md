@@ -65,6 +65,10 @@ Tap the middle of the page to show or hide the controls.
 - **Read aloud:** tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/play_arrow.png" width="20" height="20" align="top" alt="Play button"> to hear the chapter from the page you are on. It goes on with the screen off and from chapter to chapter, and your place moves along. It [pauses for calls](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#calls-headphones-and-the-lock-screen) and follows the buttons on your headphones. The controls then show a bar for the [speed, voice and sleep timer](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#read-aloud).
 - **Pictures:** tap one to see it on the whole screen, and pinch to zoom.
 
+| A footnote | Your progress, and the way back after a link |
+| :-: | :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/book-note.png" width="230" alt="Drawn preview: A footnote over the page"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/book-page.png" width="230" alt="Drawn preview: The progress line and the Back to button"> |
+
 ### How a book looks
 
 Tap **Aa**. Your choices apply to all your books.
