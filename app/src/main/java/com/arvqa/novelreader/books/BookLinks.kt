@@ -84,9 +84,10 @@ internal fun answer(status: Int, type: String?, start: ByteArray): Answer = when
 
 /**
  * Asks for [address] as the web pages do, with its [agent] and [cookies], and goes where the
- * site sends it. Android allows only https here, as it does in web pages.
+ * site sends it. Some sites give a picture only to a [page] of theirs. Android allows only https here,
+ * as it does in web pages.
  */
-internal fun connect(address: String, agent: String, cookies: (url: String) -> String?): HttpURLConnection {
+internal fun connect(address: String, agent: String, page: String? = null, cookies: (url: String) -> String?): HttpURLConnection {
     // Some sites give a cookie on the way and refuse the file without it.
     val given = CookieManager()
     var url = secure(address)
@@ -96,6 +97,8 @@ internal fun connect(address: String, agent: String, cookies: (url: String) -> S
             connectTimeout = 15_000
             readTimeout = 30_000
             setRequestProperty("User-Agent", agent)
+            // The site alone, as browsers tell others.
+            if (page != null) setRequestProperty("Referer", URL(page).let { "${it.protocol}://${it.authority}/" })
         }
         val uri = URL(url).toURI()
         val sent = listOfNotNull(cookies(url)) + given.get(uri, emptyMap())["Cookie"].orEmpty()

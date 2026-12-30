@@ -65,11 +65,11 @@ fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean =
     }
 }
 
-private fun percent(level: Float) = (level * 100).roundToInt()
+internal fun percent(level: Float) = (level * 100).roundToInt()
 
 /** A slider named [title], moving in steps of [step], or freely when that is 0. */
 @Composable
-private fun Level(title: String, shown: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float = 0f, onChange: (Float) -> Unit) {
+internal fun Level(title: String, shown: String, value: Float, range: ClosedFloatingPointRange<Float>, step: Float = 0f, onChange: (Float) -> Unit) {
     Row(Modifier.fillMaxWidth()) {
         Text(title, style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.weight(1f))

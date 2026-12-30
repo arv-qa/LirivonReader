@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.reader
 
+import com.arvqa.novelreader.extract.ReaderBlock
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -21,5 +22,12 @@ class ReaderFindTest {
     @Test
     fun anEmptyQueryFindsNothing() {
         assertEquals(emptyList<FindMatch>(), findMatches(listOf("text"), ""))
+    }
+
+    @Test
+    fun aTablesCellsAreFoundInItsText() {
+        val table = ReaderBlock.Table(listOf(listOf("Name", "Eli"), listOf("", "x"), listOf("Level")))
+        val starts = cellStarts(table)
+        table.rows.forEachIndexed { r, row -> row.forEachIndexed { c, cell -> assertEquals(cell, table.text.substring(starts[r][c], starts[r][c] + cell.length)) } }
     }
 }

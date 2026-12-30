@@ -36,8 +36,11 @@ enum class ReaderTheme(val label: String, val paper: Color, val ink: Color, val 
 /** How a book's pages turn. */
 enum class PageTurn { Slide, Curl, None }
 
-val FONT_SIZES = 14..28 step 2
+val FONT_SIZES = 14..40 step 2
 val LINE_SPACINGS = listOf(1.3f, 1.6f, 1.9f)
+
+/** How wide Reader Mode's margins can be, as a part of the usual ones. */
+val MARGINS_RANGE = 0f..3f
 
 /** Reader settings and the mode remembered for each site, kept in SharedPreferences. */
 class Settings(context: Context) {
@@ -71,6 +74,17 @@ class Settings(context: Context) {
         }
 
     var lineSpacing by Stored(prefs.getFloat(LINE_SPACING, 1.6f)) { putFloat(LINE_SPACING, it) }
+
+    /** The space beside Reader Mode's text, as a part of the usual one. */
+    var margins by Stored(prefs.getFloat(MARGINS, 1f)) { putFloat(MARGINS, it) }
+
+    /** Reader Mode's text ends evenly on the right too. */
+    var justify by flag(JUSTIFY, false)
+
+    /** How bright the screen is in Reader Mode, from 0 to 1, or null for the phone's own brightness. */
+    var brightness: Float? by Stored(if (prefs.contains(BRIGHTNESS)) prefs.getFloat(BRIGHTNESS, 0f) else null) {
+        if (it == null) remove(BRIGHTNESS) else putFloat(BRIGHTNESS, it)
+    }
 
     /** The Reader colours picked, or null to follow the phone: Sepia, or Dark in dark mode. */
     var theme: ReaderTheme? by Stored(readerTheme(prefs.getString(THEME, null))) { putString(THEME, it?.name) }
@@ -189,6 +203,9 @@ class Settings(context: Context) {
         .put(FONT, font.name)
         .put(FONT_SIZE, fontSizeSp)
         .put(LINE_SPACING, lineSpacing.toDouble())
+        .put(MARGINS, margins.toDouble())
+        .put(JUSTIFY, justify)
+        .put(BRIGHTNESS, brightness?.toDouble())
         .put(THEME, theme?.name)
         .put(PAGE_TURNING, pageTurning)
         .put(AUTO_CONTINUE, autoContinue)
@@ -223,6 +240,9 @@ class Settings(context: Context) {
         font = enumOr(json.optString(FONT), font)
         fontSizeSp = json.optInt(FONT_SIZE, fontSizeSp)
         lineSpacing = json.optDouble(LINE_SPACING, lineSpacing.toDouble()).toFloat()
+        margins = json.optDouble(MARGINS, margins.toDouble()).toFloat().coerceIn(MARGINS_RANGE)
+        justify = json.optBoolean(JUSTIFY, justify)
+        if (json.has(BRIGHTNESS)) brightness = json.optDouble(BRIGHTNESS, 0.5).toFloat().coerceIn(0f, 1f)
         theme = readerTheme(json.optString(THEME)) ?: theme
         pageTurning = json.optBoolean(PAGE_TURNING, pageTurning)
         autoContinue = json.optBoolean(AUTO_CONTINUE, autoContinue)
@@ -259,6 +279,9 @@ class Settings(context: Context) {
         const val FONT = "font_family"
         const val FONT_SIZE = "font_size_sp"
         const val LINE_SPACING = "line_spacing"
+        const val MARGINS = "reader_margins"
+        const val JUSTIFY = "reader_justify"
+        const val BRIGHTNESS = "reader_brightness"
         const val THEME = "theme"
         const val PAGE_TURNING = "page_turning"
         const val AUTO_CONTINUE = "auto_continue"

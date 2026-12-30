@@ -139,11 +139,15 @@ open class CleanWebViewClient(
         onPageFinished()
     }
 
-    /** Only logged: as before, the app closes when Android stops the process that draws the pages. */
+    /** Called on the main thread when the process that draws the page has stopped. Its WebView can only be destroyed then. */
+    var onGone: () -> Unit = {}
+
+    /** Without true, Android closes the whole app. */
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
         log("The page's process ${if (detail.didCrash()) "crashed" else "was stopped for memory"}")
         SessionLog.flush()
-        return super.onRenderProcessGone(view, detail)
+        onGone()
+        return true
     }
 
     override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {

@@ -81,6 +81,9 @@ internal class BookPages(
     /** Whether the page is being laid out again, so the place it reports isn't the reader's. */
     val isMoving get() = kept != null
 
+    /** Where the reader is, also while the page is being laid out again. */
+    val place get() = kept ?: fragment.currentLocator.value
+
     init {
         fragment.addInputListener(this)
     }
@@ -135,7 +138,7 @@ internal class BookPages(
     }
 
     private fun keepPlace() {
-        val place = kept ?: fragment.currentLocator.value
+        val place = place
         kept = place
         returning?.cancel()
         returning = scope.launch {

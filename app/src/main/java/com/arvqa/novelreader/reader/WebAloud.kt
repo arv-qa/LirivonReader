@@ -72,5 +72,5 @@ private suspend fun keepPlace(app: NovelReaderApp, chapter: Chapter, paragraph: 
             updatedAt = System.currentTimeMillis(),
         ),
     )
-    app.shelf.savePlace(chapter.url, chapter.chapterTitle, BrowseMode.Reader, textOf(chapter.blocks[paragraph]).takeIf { paragraph > 0 }, percent)
+    app.shelf.savePlace(chapter.url, chapter.chapterTitle, BrowseMode.Reader, chapter.blocks[paragraph].text.takeIf { paragraph > 0 }, percent)
 }

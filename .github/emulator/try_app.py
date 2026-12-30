@@ -98,6 +98,15 @@ def open_book(how):
     see("The lake was still.")
 
 
+def stop_pages():
+    """Stops the process that draws web pages and books, as Android does when memory is short. The app must stay open."""
+    app = adb("shell", "pidof", APP)
+    adb("shell", "su", "0", "pkill", "-9", "-f", "'[w]ebview:sandboxed_process'")
+    time.sleep(10)
+    if adb("shell", "pidof", APP, check=False) != app:
+        raise SystemExit("The app closed with the process that draws its pages")
+
+
 def send(*extras):
     adb("shell", "am", "start", "-n", f"{APP}/.MainActivity", *extras)
 
@@ -139,7 +148,25 @@ def try_app(apk):
     picture("2-page")
     tap("Clean")
     see("Example Domain", wait=60)
+    stop_pages()
+    see("Example Domain", wait=60)
     back()
+
+    # Reader Mode, on a page with pictures and a table.
+    send("-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", "https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode")
+    see("Add a novel")
+    tap("Add", wait=5)
+    for _ in range(5):
+        tap("Reader", wait=90)
+        if on_screen("Find in chapter", wait=20):
+            break
+    picture("2-reader")
+    tap("Aa")
+    see("Justify the text")
+    picture("2-reader-text")
+    back()
+    tap("Back to the web page")
+    tap("Back to your novels")
 
     # Every screen that opens from Settings.
     tap("More options")
@@ -161,6 +188,8 @@ def try_app(apk):
         raise SystemExit("Android's media list doesn't have the book")
     open_book(lambda: send("-a", "android.intent.action.VIEW", "-t", "application/epub+zip", "-d", f"content://media/external/file/{row[1]}", "--grant-read-uri-permission"))
     picture("4-book")
+    stop_pages()
+    picture("4-book-again")
     back()
     tap("Menu")
     tap("Go to incognito mode")
@@ -189,7 +218,12 @@ def try_app(apk):
     adb("shell", "input", "tap", str(width // 2), str(height // 2))
     tap("Read aloud")
     see("Read aloud · ")
+    # As a headset's button does.
+    adb("shell", "cmd", "media_session", "dispatch", "pause")
+    see("Read aloud", whole=True)
     picture("7-aloud")
+    adb("shell", "cmd", "media_session", "dispatch", "play")
+    see("Pause reading aloud")
     tap("Speed, voice and sleep timer")
     see("Sleep timer")
     picture("7-aloud-options")

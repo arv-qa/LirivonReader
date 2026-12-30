@@ -14,7 +14,7 @@ import org.readium.r2.shared.publication.services.content.Content
 import org.readium.r2.shared.publication.services.content.content
 
 /** Android's speech engines refuse longer pieces. */
-private const val MAX_SPOKEN = 3900
+internal const val MAX_SPOKEN = 3900
 
 /** Enough to listen to for an hour or so, without the wait for a whole book. */
 private const val SPOKEN_PAGES = 50

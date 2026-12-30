@@ -124,6 +124,14 @@ internal fun sslError(url: String, primaryError: Int): PageError {
     )
 }
 
+/** The process that draws the page stopped twice in a short time, so the page isn't loaded a third time by itself. */
+internal fun stoppedError(url: String) = PageError(
+    url,
+    "This page stopped working",
+    "It may be too heavy for this phone. Close other apps and try again, or switch to Clean Web first.",
+    "The page's process stopped",
+)
+
 /** java.net.URI rather than android.net.Uri, so the messages can be unit tested. */
 private fun uriOf(url: String) = runCatching { URI(url) }.getOrNull()
 

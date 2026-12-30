@@ -19,30 +19,10 @@ internal fun novelCover(app: Context, id: Long) = File(app.filesDir, "novel-cove
 class NovelCovers(private val app: Context) {
     /** Keeps the first of the pictures at [addresses] that has a cover's shape as the cover of novel [id], and says whether one had. Blocks, so not on the main thread. */
     fun save(id: Long, addresses: List<String>): Boolean {
-        val cover = addresses.firstNotNullOfOrNull { address -> runCatching { download(address) }.getOrNull()?.let(::coverFrom) } ?: return false
+        val cover = addresses.firstNotNullOfOrNull { address -> runCatching { downloadPicture(app, address) }.getOrNull()?.let(::coverFrom) } ?: return false
         val to = novelCover(app, id).apply { parentFile?.mkdirs() }
         to.outputStream().use { cover.compress(Bitmap.CompressFormat.JPEG, 85, it) }
         return true
-    }
-
-    private fun download(address: String): ByteArray {
-        val connection = connect(address, chromeUserAgent(WebSettings.getDefaultUserAgent(app))) { CookieManager.getInstance().getCookie(it) }
-        try {
-            if (connection.responseCode != 200) throw IOException("Status ${connection.responseCode}")
-            val bytes = ByteArrayOutputStream()
-            val buffer = ByteArray(16 * 1024)
-            connection.inputStream.use { from ->
-                var read = from.read(buffer)
-                while (read >= 0) {
-                    bytes.write(buffer, 0, read)
-                    if (bytes.size() > MAX_COVER_BYTES) throw IOException("Too large")
-                    read = from.read(buffer)
-                }
-            }
-            return bytes.toByteArray()
-        } finally {
-            connection.disconnect()
-        }
     }
 
     /** The picture in [bytes] at the size the shelf shows it, or null when it is none or wider than high, as banners and logos are. */
@@ -59,5 +39,26 @@ class NovelCovers(private val app: Context) {
     }
 }
 
+/** The picture at [address], asked for as the [page] that shows it would. Blocks. */
+internal fun downloadPicture(app: Context, address: String, page: String? = null): ByteArray {
+    val connection = connect(address, chromeUserAgent(WebSettings.getDefaultUserAgent(app)), page) { CookieManager.getInstance().getCookie(it) }
+    try {
+        if (connection.responseCode != 200) throw IOException("Status ${connection.responseCode}")
+        val bytes = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        connection.inputStream.use { from ->
+            var read = from.read(buffer)
+            while (read >= 0) {
+                bytes.write(buffer, 0, read)
+                if (bytes.size() > MAX_PICTURE_BYTES) throw IOException("Too large")
+                read = from.read(buffer)
+            }
+        }
+        return bytes.toByteArray()
+    } finally {
+        connection.disconnect()
+    }
+}
+
 private const val COVER_WIDTH = 480
-private const val MAX_COVER_BYTES = 10 * 1024 * 1024
+private const val MAX_PICTURE_BYTES = 10 * 1024 * 1024

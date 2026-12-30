@@ -1,7 +1,9 @@
 package com.arvqa.novelreader.offline
 
+import com.arvqa.novelreader.data.normalizeUrl
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.extract.ReaderBlock
+import com.arvqa.novelreader.extract.Styled
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -52,5 +54,38 @@ class OfflineChaptersTest {
         // A new store reads what was saved before.
         val reopened = OfflineChapters { folder.root }.apply { load() }
         assertEquals(listOf(chapter(13).url), reopened.saved.value.map { it.url })
+    }
+
+    private val map = ReaderBlock.Picture("https://a.example/map.jpg", "The map")
+
+    @Test
+    fun stylesPicturesTablesAndBreaksSurviveToo() {
+        val original = chapter(12).copy(
+            blocks = listOf(
+                ReaderBlock.Paragraph("He was very tired", listOf(Styled(0, 2, italic = false, bold = true), Styled(7, 11, italic = true, bold = true))),
+                map, ReaderBlock.Break,
+                ReaderBlock.Table(listOf(listOf("Name", "Eli"), listOf("Title", ""))), ReaderBlock.Table(listOf(listOf("a", "b"))),
+            ),
+        )
+        assertEquals(original, decodeChapter(encodeChapter(original, 1))?.first)
+        // A part outside the paragraph, as in a file changed by hand, is left out.
+        assertEquals(listOf(ReaderBlock.Paragraph("Hi")), decodeChapter(encodeChapter(chapter(1).copy(blocks = listOf(ReaderBlock.Paragraph("Hi"))), 1) + "\nS i0-9,x,b2-1")?.first?.blocks)
+    }
+
+    @Test
+    fun picturesAreSavedMovedAndRemovedWithTheirChapter() {
+        val store = OfflineChapters(fetchPicture = { address, _ -> if (address == map.url) byteArrayOf(1, 2) else error("no connection") }) { folder.root }
+        store.save(chapter(12).copy(blocks = chapter(12).blocks + map + ReaderBlock.Picture("https://a.example/gone.jpg", "")), now = 1)
+        assertEquals(listOf<Byte>(1, 2), store.picture(chapter(12).url, map.url)?.toList())
+        assertNull(store.picture(chapter(12).url, "https://a.example/gone.jpg"))
+
+        store.load()
+        assertEquals(1, store.saved.value.size)
+        val to = "https://lanterns.example/chapter-12"
+        store.move(mapOf(normalizeUrl(chapter(12).url) to to))
+        assertNull(store.picture(chapter(12).url, map.url))
+        assertEquals(2, store.picture(to, map.url)?.size)
+        store.remove(listOf(to))
+        assertNull(store.picture(to, map.url))
     }
 }

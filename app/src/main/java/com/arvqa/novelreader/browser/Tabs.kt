@@ -28,6 +28,12 @@ class Tab(url: String = "", val plain: Boolean = false) {
     var client: CleanWebViewClient? = null
     var savedState: Bundle? = null
 
+    /** When the process that draws the page last stopped, by the phone's clock since it started. */
+    var goneAt: Long? = null
+
+    /** It stopped again too soon, so the page waits for the reader to try again. */
+    var stopped by mutableStateOf(false)
+
     /** The ad-hiding script, while the tab is in Clean Web; see [applyCosmeticScript]. */
     var cosmeticScript: ScriptHandler? = null
 

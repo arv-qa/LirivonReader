@@ -14,6 +14,7 @@ import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.arvqa.novelreader.NovelReaderApp
 import com.arvqa.novelreader.adblock.FilterEngine
+import com.arvqa.novelreader.books.Brightness
+import com.arvqa.novelreader.books.LOST_AGAIN_MS
 import com.arvqa.novelreader.books.isBookDownload
 import com.arvqa.novelreader.data.AppDatabase
 import com.arvqa.novelreader.data.Bookmark
@@ -91,10 +94,10 @@ import com.arvqa.novelreader.reader.ReaderScreen
 import com.arvqa.novelreader.reader.SCROLLED_SCRIPT
 import com.arvqa.novelreader.reader.TEXT_AT_TOP_SCRIPT
 import com.arvqa.novelreader.reader.blockAt
+import com.arvqa.novelreader.offline.fetchPicture
 import com.arvqa.novelreader.reader.pickScript
 import com.arvqa.novelreader.reader.reachedTextScript
 import com.arvqa.novelreader.reader.scrollToTextScript
-import com.arvqa.novelreader.reader.textOf
 import com.arvqa.novelreader.reader.webAloud
 import com.arvqa.novelreader.settings.Settings
 import com.arvqa.novelreader.stats.ChapterText
@@ -186,7 +189,7 @@ fun BrowserScreen(
     val scope = rememberCoroutineScope()
     val incognito = LocalMode.current.incognito
     val app = context.applicationContext as NovelReaderApp
-    val offline = remember { OfflineChapters { app.folder.savedChapters } }
+    val offline = remember { OfflineChapters(app::fetchPicture) { app.folder.savedChapters } }
     LaunchedEffect(offline) { withContext(Dispatchers.IO) { offline.load() } }
     val savedChapters by offline.saved.collectAsState()
     val novels by remember { dao.novels() }.collectAsState(emptyList())
@@ -240,6 +243,7 @@ fun BrowserScreen(
         tab.client?.filtering = tab.mode == BrowseMode.Clean
         tab.webView?.let { applyCosmeticScript(it, tab) }
         tab.client?.userNavigated()
+        tab.stopped = false
         // A tab not shown yet loads its address when its page is made.
         if (tab.webView == null) tab.url = url
         tab.webView?.loadUrl(url)
@@ -300,6 +304,22 @@ fun BrowserScreen(
         tab.webView = null
         tab.resume = true
         tab.client = null
+        destroyWebView(view)
+    }
+
+    /** Drops [tab]'s page, whose process stopped. It loads again when shown, unless it stopped just before too. */
+    fun pageGone(tab: Tab) {
+        val view = tab.webView ?: return
+        val now = SystemClock.elapsedRealtime()
+        tab.stopped = tab.goneAt?.let { now - it < LOST_AGAIN_MS } == true
+        tab.goneAt = now
+        tab.pageError = if (tab.stopped) stoppedError(tab.url) else null
+        tab.webView = null
+        tab.client = null
+        tab.canGoBack = false
+        tab.canGoForward = false
+        tab.resume = true
+        if (tab === tabs.selected) loadingChapter = false
         destroyWebView(view)
     }
 
@@ -613,7 +633,7 @@ fun BrowserScreen(
                     val reason = (result as? ExtractionResult.LowConfidence)?.reason ?: (result as? ExtractionResult.Failed)?.reason
                     SessionLog.log("Reader: ${result::class.simpleName}, ${extracted?.blocks?.size ?: 0} blocks, next ${extracted?.nextUrl != null}${reason?.let { ", $it" }.orEmpty()}, in ${System.currentTimeMillis() - start} ms")
                     // A page scrolled down opens Reader Mode at the same text, otherwise at the saved place.
-                    startParagraph = extracted?.let { highlightedParagraph(it.url) ?: blockAt(it.blocks.map(::textOf), textAtTop) }
+                    startParagraph = extracted?.let { highlightedParagraph(it.url) ?: blockAt(it.blocks.map { it.text }, textAtTop) }
                         ?: extracted?.let { savedParagraph(it.url) } ?: 0
                     val listed = extracted?.let { withContext(Dispatchers.IO) { downloads.alongList(it) } }
                     loadingChapter = false
@@ -800,6 +820,7 @@ fun BrowserScreen(
                     }
                 }
             }
+            pageClient.onGone = { pageGone(tab) }
             webViewClient = pageClient
             webChromeClient = PopupChromeClient { pageClient.filtering }
             installCosmeticFilter(this, filterEngine) { pageClient.filtering }
@@ -870,14 +891,15 @@ fun BrowserScreen(
     // memory low on the reference phones.
     // A tab has no page, and needs no filters, until it has an address, as when the app opens for a book.
     val hasPage = pageUrl.isNotEmpty()
-    LaunchedEffect(filterEngine, selectedTab, hasPage) {
+    val noPage = selectedTab.webView == null && !selectedTab.stopped
+    LaunchedEffect(filterEngine, selectedTab, hasPage, noPage) {
         if (hasPage) onNeedFilters()
         val engine = filterEngine ?: return@LaunchedEffect
         if (!settings.browsingRemoved) {
             removeOldBrowsing(context)
             settings.browsingRemoved = true
         }
-        if (hasPage && selectedTab.webView == null) createWebView(selectedTab, engine)
+        if (hasPage && selectedTab.webView == null && !selectedTab.stopped) createWebView(selectedTab, engine)
         tabs.recent.forEach { if (it !== selectedTab) it.webView?.onPause() }
         tabs.recent.filter { it.webView != null }.drop(MAX_LIVE_TABS).forEach(::unload)
     }
@@ -928,7 +950,7 @@ fun BrowserScreen(
             val html = tab.webView?.run(HTML_SCRIPT) as? String ?: continue
             val url = tab.url
             tab.text = withContext(Dispatchers.Default) {
-                ChapterExtractor.extract(html, url, settings.readerSelectorFor(url)).chapterOrNull?.let { ChapterText(it.blocks.map(::textOf)) }
+                ChapterExtractor.extract(html, url, settings.readerSelectorFor(url)).chapterOrNull?.let { ChapterText(it.blocks.map { it.text }) }
             }
         }
         follow(tab)
@@ -1135,6 +1157,8 @@ fun BrowserScreen(
             val chapterNovel = novels.find { it.novel.id == listedIn } ?: pageNovel.takeIf { overPage }
             val item = chapterNovel?.novel?.readItem() ?: current.readItem()
             ReadingNow(stats, item.takeIf { shown && !showTabs })
+            // Not under Books, where a book has a brightness of its own.
+            if (shown) LocalActivity.current?.let { Brightness(it.window, settings.brightness) }
             ReaderScreen(
                 chapter = current,
                 item = item,
@@ -1156,7 +1180,7 @@ fun BrowserScreen(
                                 updatedAt = System.currentTimeMillis(),
                             ),
                         )
-                        val text = current.blocks.getOrNull(paragraph)?.let(::textOf)?.takeIf { paragraph > 0 }
+                        val text = current.textFrom(paragraph).takeIf { paragraph > 0 }
                         withContext(Dispatchers.IO) { shelf.savePlace(current.url, current.chapterTitle, BrowseMode.Reader, text, percent) }
                     }
                 },
@@ -1189,6 +1213,11 @@ fun BrowserScreen(
                     loadingChapter = true
                     // Reading from Downloads never leaves the downloaded chapters.
                     read(url, onlyDownloaded = downloadedOnly)
+                },
+                loadPicture = { address ->
+                    withContext(Dispatchers.IO) {
+                        downloads.picture(current.url, address) ?: offline.picture(current.url, address) ?: runCatching { app.fetchPicture(address, current.url) }.getOrNull()
+                    }
                 },
                 highlights = highlights,
                 onHighlight = { highlight: Highlight ->

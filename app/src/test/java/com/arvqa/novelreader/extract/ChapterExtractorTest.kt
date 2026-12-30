@@ -233,4 +233,70 @@ class ChapterExtractorTest {
         assertEquals("https://m.webnovel.com/book/22/3", second.nextUrl)
         assertEquals("https://m.webnovel.com/book/22/4", read(3).nextUrl)
     }
+
+    /** The blocks of a page whose chapter starts with [html], without the long paragraphs that follow it. */
+    private fun blocksOf(html: String): List<ReaderBlock> {
+        val page = "<html><body><h1>Chapter 1</h1><div>$html${(1..6).joinToString("") { "<p>Paragraph $it. ${"The lanterns thinned as Eli walked on. ".repeat(3)}</p>" }}</div></body></html>"
+        val chapter = (ChapterExtractor.extract(page, "https://a.example/story/1") as ExtractionResult.Success).chapter
+        return chapter.blocks.takeWhile { !it.text.startsWith("Paragraph 1.") }
+    }
+
+    @Test
+    fun italicsAndBoldAreKept() {
+        assertEquals(
+            listOf(
+                ReaderBlock.Paragraph("He was very tired, and slept", listOf(Styled(7, 11, italic = true, bold = false), Styled(23, 28, italic = false, bold = true))),
+                ReaderBlock.Paragraph("All of it", listOf(Styled(0, 4, italic = true, bold = false), Styled(4, 6, italic = true, bold = true), Styled(6, 9, italic = true, bold = false))),
+            ),
+            blocksOf("<p> He was  <em>very</em> tired, and <strong>slept </strong></p><p><i>All <b>of</b> it</i></p>"),
+        )
+    }
+
+    @Test
+    fun stylesWrittenInThePageCountOverTheTags() {
+        assertEquals(
+            listOf(ReaderBlock.Paragraph("Not bold, but this is", listOf(Styled(14, 18, italic = false, bold = true), Styled(18, 21, italic = true, bold = false)))),
+            blocksOf("""<p><b style="font-weight:normal">Not bold, but <span style="font-weight: 700">this</span><span style="font-style:italic"> is</span></b></p>"""),
+        )
+    }
+
+    @Test
+    fun picturesAreKeptWhereTheyAreButNotIcons() {
+        assertEquals(
+            listOf(
+                ReaderBlock.Paragraph("Before"), ReaderBlock.Picture("https://a.example/map.jpg", "The map"), ReaderBlock.Paragraph("after \uD83D\uDE00"),
+                ReaderBlock.Picture("https://cdn.example/late.png", ""),
+            ),
+            blocksOf(
+                """<p>Before<img src="/map.jpg" alt=" The  map ">after <img class="emoji" src="/s.png" alt="&#x1F600;"></p>
+                <img src="data:image/gif;base64,R0" data-src="https://cdn.example/late.png"><img src="/heart.svg"><img src="/icon.png" width="16"><img>""",
+            ),
+        )
+    }
+
+    @Test
+    fun linesBetweenScenesAreKeptOnce() {
+        assertEquals(
+            listOf(ReaderBlock.Paragraph("One"), ReaderBlock.Break, ReaderBlock.Paragraph("Two"), ReaderBlock.Break),
+            blocksOf("<hr><p>One</p><hr><hr><p>Two</p><hr>"),
+        )
+    }
+
+    @Test
+    fun aTableOfWordsStaysATable() {
+        assertEquals(
+            listOf(ReaderBlock.Table(listOf(listOf("Name", "Eli"), listOf("Level", "12")))),
+            blocksOf("<table><tr><th>Name</th><td><p>Eli</p></td></tr><tr><td> </td><td></td></tr><tr><th>Level</th><td>12</td></tr></table>"),
+        )
+        // One that only frames the text is read as paragraphs.
+        assertEquals(listOf(ReaderBlock.Paragraph("[Status]"), ReaderBlock.Paragraph("Level 12")), blocksOf("<table><tr><td>[Status]<br>Level 12</td></tr></table>"))
+    }
+
+    @Test
+    fun aSecondCopyOfTheTextBringsNoSecondPicture() {
+        val long = ReaderBlock.Paragraph("The lanterns thinned as Eli walked on towards the gate.")
+        val picture = ReaderBlock.Picture("https://a.example/map.jpg", "")
+        assertEquals(listOf(picture, long, picture), ChapterExtractor.withoutRepeats(listOf(picture, long, picture, long, picture, ReaderBlock.Break), null))
+        assertEquals(listOf(picture, long), ChapterExtractor.withoutRepeats(listOf(picture, ReaderBlock.Heading("Chapter 1"), long, ReaderBlock.Break), "Chapter 1"))
+    }
 }

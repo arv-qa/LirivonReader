@@ -172,6 +172,13 @@ class PageLoader(private val app: NovelReaderApp) {
         pageClient.onPageFinished = { startSettling(waiting) }
         // An error that isn't the site's own answer means no connection.
         pageClient.onPageError = { if (it != null && status == 200) status = 0 }
+        pageClient.onGone = {
+            main.removeCallbacks(free)
+            free.run()
+            // Counts as no connection, so the page is asked for again.
+            waiting?.complete(Page("", "", status = 0))
+            waiting = null
+        }
         webViewClient = pageClient
         view = this
         client = pageClient

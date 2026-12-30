@@ -9,8 +9,9 @@ import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
+import org.jsoup.select.NodeFilter
+import org.jsoup.select.NodeFilter.FilterResult
 import org.jsoup.select.NodeTraversor
-import org.jsoup.select.NodeVisitor
 
 /** Pages longer than this aren't read, as that could freeze the app or run it out of memory. */
 const val MAX_PAGE_CHARS = 5_000_000
@@ -204,57 +205,142 @@ object ChapterExtractor {
 
     /**
      * Splits [content] into blocks at block elements and line breaks: novel blogs mark
-     * paragraphs with either. Only text and headings survive.
+     * paragraphs with either. Text with its italics and bold, headings, pictures, tables and
+     * the lines between scenes survive.
      */
     private fun blocks(content: Element): List<ReaderBlock> {
         val blocks = mutableListOf<ReaderBlock>()
-        val line = StringBuilder()
+        val line = StyledLine()
+        // The style of the element being read, after those of the elements around it.
+        val styles = ArrayDeque(listOf(0))
         fun flush() {
-            val text = line.toString().replace(WHITESPACE, " ").trim()
-            if (text.isNotEmpty()) blocks += ReaderBlock.Paragraph(text)
-            line.clear()
+            line.take()?.let { blocks += it }
         }
-        NodeTraversor.traverse(object : NodeVisitor {
-            override fun head(node: Node, depth: Int) {
-                when {
-                    node is TextNode -> line.append(node.text())
-                    node !is Element -> Unit
-                    node.tagName() == "br" -> flush()
-                    node.tagName() in HEADINGS -> flush()
-                    node.isBlock -> flush()
+        NodeTraversor.filter(object : NodeFilter {
+            override fun head(node: Node, depth: Int): FilterResult {
+                if (node is TextNode) line.append(node.text(), styles.last())
+                if (node !is Element) return FilterResult.CONTINUE
+                val table = if (node.tagName() == "table") tableIn(node) else null
+                if (node.tagName() == "br" || node.isBlock) flush()
+                if (table != null) {
+                    node.selectFirst("caption")?.text()?.ifBlank { null }?.let { blocks += ReaderBlock.Paragraph(it) }
+                    blocks += table
+                    return FilterResult.SKIP_ENTIRELY
                 }
+                styles += styleOf(node, styles.last())
+                when (node.tagName()) {
+                    "hr" -> blocks += ReaderBlock.Break
+                    // WordPress shows emoji as pictures.
+                    "img" -> if (node.classNames().any { it == "emoji" || it == "wp-smiley" }) line.append(node.attr("alt"), styles.last()) else pictureIn(node)?.let {
+                        flush()
+                        blocks += it
+                    }
+                }
+                return FilterResult.CONTINUE
             }
 
-            override fun tail(node: Node, depth: Int) {
-                if (node !is Element) return
-                if (node.tagName() in HEADINGS) {
-                    val text = line.toString().replace(WHITESPACE, " ").trim()
-                    if (text.isNotEmpty()) blocks += ReaderBlock.Heading(text)
-                    line.clear()
-                } else if (node.isBlock) {
-                    flush()
-                }
+            override fun tail(node: Node, depth: Int): FilterResult {
+                if (node !is Element) return FilterResult.CONTINUE
+                styles.removeLast()
+                if (node.tagName() in HEADINGS) line.take()?.let { blocks += ReaderBlock.Heading(it.text) } else if (node.isBlock) flush()
+                return FilterResult.CONTINUE
             }
         }, content)
         flush()
         return blocks
     }
 
+    /** The text of a paragraph as it is read, with the style of each character. */
+    private class StyledLine {
+        private val text = StringBuilder()
+        private val styles = StringBuilder()
+
+        /** Adds [more], with every run of white space as one space. */
+        fun append(more: String, style: Int) = more.forEach {
+            val space = it in " \t\n\u000B\u000C\r"
+            if (space && text.lastOrNull() == ' ') return@forEach
+            text.append(if (space) ' ' else it)
+            styles.append(style.toChar())
+        }
+
+        /** The paragraph read so far, or null when it has no text, and starts the next one. */
+        fun take(): ReaderBlock.Paragraph? {
+            val from = text.indexOfFirst { !it.isWhitespace() }
+            val to = text.indexOfLast { !it.isWhitespace() } + 1
+            val paragraph = if (from < 0) null else ReaderBlock.Paragraph(text.substring(from, to), stylesIn(from, to))
+            text.clear()
+            styles.clear()
+            return paragraph
+        }
+
+        private fun stylesIn(from: Int, to: Int): List<Styled> = buildList {
+            var start = from
+            for (i in from + 1..to) {
+                if (i < to && styles[i] == styles[start]) continue
+                val style = styles[start].code
+                if (style != 0) add(Styled(start - from, i - from, italic = style and ITALIC != 0, bold = style and BOLD != 0))
+                start = i
+            }
+        }
+    }
+
+    /** The style of the text in [element], which has the style [around] it unless it says otherwise. */
+    private fun styleOf(element: Element, around: Int): Int {
+        var style = when (element.tagName()) {
+            "i", "em" -> around or ITALIC
+            "b", "strong" -> around or BOLD
+            else -> around
+        }
+        val css = element.attr("style")
+        if (css.isEmpty()) return style
+        FONT_STYLE.find(css)?.let { style = if (it.groupValues[1].lowercase() in setOf("italic", "oblique")) style or ITALIC else style and ITALIC.inv() }
+        // Google Docs puts a whole text in a <b> that isn't bold.
+        FONT_WEIGHT.find(css)?.let {
+            val weight = it.groupValues[1]
+            style = if (weight.startsWith("bold", ignoreCase = true) || (weight.toIntOrNull() ?: 0) >= 600) style or BOLD else style and BOLD.inv()
+        }
+        return style
+    }
+
+    /** The picture that [img] shows, or null for one too small to be part of the story, such as an icon or a site's counter. */
+    private fun pictureIn(img: Element): ReaderBlock.Picture? {
+        if (listOf("width", "height").any { (img.attr(it).toIntOrNull() ?: Int.MAX_VALUE) <= SMALL_PICTURE }) return null
+        // Pages that load pictures late hold a stand-in until then.
+        val url = PICTURE_ADDRESSES.map(img::absUrl).firstOrNull(::isWebUrl) ?: return null
+        if (url.substringBefore('?').endsWith(".svg", ignoreCase = true)) return null
+        return ReaderBlock.Picture(url, img.attr("alt").replace(WHITESPACE, " ").trim())
+    }
+
+    /** What [table] holds, or null when it has one column, or only lays out the page around the text. */
+    private fun tableIn(table: Element): ReaderBlock.Table? {
+        if (table.selectFirst("table table, img") != null) return null
+        val rows = table.select("tr").map { row -> row.children().filter { it.tagName() == "td" || it.tagName() == "th" }.map { it.text() } }.filter { row -> row.any { it.isNotBlank() } }
+        if (rows.none { it.size > 1 } || rows.any { row -> row.any { it.length > MAX_CELL } }) return null
+        return ReaderBlock.Table(rows)
+    }
+
     /**
      * [blocks] without the chapter title at the top, which the Reader already shows, and
      * without a long paragraph seen before: pages that hold the text twice, such as a
      * hidden phone copy, would otherwise show it twice. Short lines such as "***" may repeat.
+     * Lines between scenes stay only where there is a scene on both sides.
      */
     internal fun withoutRepeats(blocks: List<ReaderBlock>, chapterTitle: String?): List<ReaderBlock> {
         val seen = HashSet<String>()
-        return blocks.filterIndexed { i, block ->
+        val first = blocks.indexOfFirst { it.text.isNotEmpty() }
+        var repeating = false
+        val kept = mutableListOf<ReaderBlock>()
+        blocks.forEachIndexed { i, block ->
             val text = block.text
-            when {
-                i == 0 && text.equals(chapterTitle, ignoreCase = true) -> false
+            val keep = when {
+                i == first && text.equals(chapterTitle, ignoreCase = true) -> false
+                text.isEmpty() -> !repeating && !(block == ReaderBlock.Break && (kept.isEmpty() || kept.last() == ReaderBlock.Break))
                 text.length < MIN_REPEAT -> true
-                else -> seen.add(text)
+                else -> seen.add(text).also { repeating = !it }
             }
+            if (keep) kept += block
         }
+        return kept.dropLastWhile { it == ReaderBlock.Break }
     }
 
     /**
@@ -275,6 +361,13 @@ object ChapterExtractor {
     private const val MIN_TEXT = 500
     private const val MIN_PARAGRAPHS = 5
     private const val MIN_REPEAT = 40
+    private const val MAX_CELL = 200
+    private const val SMALL_PICTURE = 60
+    private const val ITALIC = 1
+    private const val BOLD = 2
+    private val FONT_STYLE = Regex("font-style\\s*:\\s*(\\w+)", RegexOption.IGNORE_CASE)
+    private val FONT_WEIGHT = Regex("font-weight\\s*:\\s*(\\w+)", RegexOption.IGNORE_CASE)
+    private val PICTURE_ADDRESSES = listOf("data-src", "data-lazy-src", "data-original", "src")
     private const val STRIPPED = "script, style, noscript, iframe, form, button, input, select, textarea, svg, ins.adsbygoogle"
     private const val BLOGGER_REMOVE = ".post-share-buttons, .post-footer, #comments, .sidebar"
     private val CHAPTER_URL = Regex("/chapter-(\\d+)/?(?=[?#]|$)")

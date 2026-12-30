@@ -26,16 +26,19 @@ private const val QUARANTINE_DAYS = 7
  *
  * The methods read and write files and the database, so call them off the main thread.
  */
-class ChapterFiles(private val dir: File, private val dao: OfflineDao) {
+class ChapterFiles(private val dir: File, private val dao: OfflineDao, fetchPicture: (address: String, page: String) -> ByteArray? = { _, _ -> null }) {
+    private val pictures = ChapterPictures(dir, fetchPicture)
     private val quarantine = File(dir, "quarantine")
 
     /**
      * Saves [chapter] as the text of [row] and marks the row Verified: a temporary file,
      * flushed to storage, then renamed into place, then the row. Throws [IOException] when
      * the file can't be written, as when storage is full, leaving no file and the row as it was.
+     * The chapter's pictures come first, as they aren't fetched again once the row is Verified.
      */
     fun save(row: OfflineChapter, chapter: Chapter, now: Long): OfflineChapter {
         dir.mkdirs()
+        pictures.save(chapter.copy(url = row.url))
         val bytes = encodeChapter(chapter.copy(url = row.url), now).toByteArray()
         val temp = File(dir, fileName(row.url) + TEMP)
         try {
@@ -50,6 +53,9 @@ class ChapterFiles(private val dir: File, private val dao: OfflineDao) {
         }
         return verified(row, bytes, now)
     }
+
+    /** The picture at [address] of the chapter at [url], or null when it isn't saved. */
+    fun picture(url: String, address: String): ByteArray? = pictures.get(url, address)
 
     /** The saved text of the chapter at [url], or null when it can't be read offline. */
     fun open(url: String, now: Long = System.currentTimeMillis()): Chapter? {
@@ -105,13 +111,19 @@ class ChapterFiles(private val dir: File, private val dao: OfflineDao) {
      */
     fun move(moves: Map<String, String>, change: () -> Unit) {
         val saved = moves.filterKeys { file(it).exists() }
-        saved.forEach { (from, to) -> Files.copy(file(from).toPath(), file(to).toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        saved.forEach { (from, to) ->
+            Files.copy(file(from).toPath(), file(to).toPath(), StandardCopyOption.REPLACE_EXISTING)
+            pictures.copy(from, to)
+        }
         change()
         delete(saved.keys.toList())
     }
 
-    /** Deletes the saved text of the chapters at [urls], whose rows are gone. */
-    fun delete(urls: List<String>) = urls.forEach { file(it).delete() }
+    /** Deletes the saved text and pictures of the chapters at [urls], whose rows are gone. */
+    fun delete(urls: List<String>) = urls.forEach {
+        file(it).delete()
+        pictures.delete(it)
+    }
 
     /** Marks [row] Verified from [file] when the file is this chapter's whole saved text. */
     private fun adopt(row: OfflineChapter, file: File, now: Long): Boolean {
@@ -125,7 +137,7 @@ class ChapterFiles(private val dir: File, private val dao: OfflineDao) {
 
     private fun verified(row: OfflineChapter, bytes: ByteArray, now: Long): OfflineChapter {
         val verified = row.copy(
-            state = ChapterState.Verified, sha256 = sha256(bytes), bytes = bytes.size.toLong(), verifiedAt = now, error = null,
+            state = ChapterState.Verified, sha256 = sha256(bytes), bytes = bytes.size + pictures.size(row.url), verifiedAt = now, error = null,
         )
         dao.updateChapter(verified)
         return verified

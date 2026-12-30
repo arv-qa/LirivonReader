@@ -4,15 +4,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import com.arvqa.novelreader.extract.ReaderBlock
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import com.arvqa.novelreader.extract.Styled
 
 /** Where [query] was found: the block it is in and where it starts in the block's text. */
 data class FindMatch(val block: Int, val start: Int)
-
-internal fun textOf(block: ReaderBlock): String = when (block) {
-    is ReaderBlock.Paragraph -> block.text
-    is ReaderBlock.Heading -> block.text
-}
 
 /** Every place [query] appears in [texts], ignoring case, in reading order. */
 internal fun findMatches(texts: List<String>, query: String): List<FindMatch> {
@@ -25,7 +22,7 @@ internal fun findMatches(texts: List<String>, query: String): List<FindMatch> {
 }
 
 /**
- * [text] of block [block] with its [marks] (saved highlights) in their colours, then its
+ * [text] of block [block] in its [styles], with its [marks] (saved highlights) in their colours, then its
  * matches shaded in [shade], and the [current] match in [currentShade].
  */
 internal fun highlightMatches(
@@ -37,8 +34,10 @@ internal fun highlightMatches(
     shade: Color,
     currentShade: Color,
     marks: List<Pair<IntRange, Color>> = emptyList(),
+    styles: List<Styled> = emptyList(),
 ): AnnotatedString = buildAnnotatedString {
     append(text)
+    styles.forEach { addStyle(SpanStyle(fontStyle = if (it.italic) FontStyle.Italic else null, fontWeight = if (it.bold) FontWeight.Bold else null), it.start, it.end) }
     marks.forEach { (range, color) -> addStyle(SpanStyle(background = color), range.first, range.last + 1) }
     matches.forEach { match ->
         if (match.block == block) {
