@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.Flow
  * again unless the reader chose to [keep] it. [type] is a [BookType] name, or null when it
  * isn't known yet, as for books added before version 7.5.1. [direction] is how a comic is read, a
  * [com.arvqa.novelreader.books.ComicDirection] name, or null until the reader sets one.
+ * [series] is the name of the series it is in, with [seriesNumber] its place there. It is empty when
+ * there is none, and null when that isn't known yet, as for books added before version 10.
  */
 @Entity(tableName = "book", indices = [Index("fingerprint", unique = true)])
 data class Book(
@@ -36,6 +38,8 @@ data class Book(
     val keep: Boolean = false,
     val type: String? = null,
     val direction: String? = null,
+    val series: String? = null,
+    @ColumnInfo(name = "series_number") val seriesNumber: Double? = null,
 ) {
     val isComic: Boolean get() = type == BookType.Comic.name || isComicFolder
 
@@ -74,6 +78,9 @@ interface BookDao {
 
     @Query("UPDATE book SET title = :title, author = :author WHERE id = :id")
     suspend fun setNames(id: Long, title: String, author: String?)
+
+    @Query("UPDATE book SET series = :series, series_number = :number WHERE id = :id")
+    suspend fun setSeries(id: Long, series: String, number: Double?)
 
     @Query("UPDATE book SET type = :type WHERE id = :id")
     suspend fun setType(id: Long, type: String)

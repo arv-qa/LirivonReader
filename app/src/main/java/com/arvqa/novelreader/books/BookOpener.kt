@@ -30,6 +30,7 @@ import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.asset.Asset
 import org.readium.r2.shared.util.asset.AssetRetriever
 import org.readium.r2.shared.util.asset.ContainerAsset
+import org.readium.r2.shared.util.data.CompositeContainer
 import org.readium.r2.shared.util.data.Container
 import org.readium.r2.shared.util.FileExtension
 import org.readium.r2.shared.util.format.Format
@@ -244,14 +245,17 @@ private suspend fun openEpub(context: Context, uri: Uri, mayOpenProtected: suspe
         return OpenResult.Failed("This book is too large")
     }
     var protected = false
-    val opener = PublicationOpener(EpubParser(NoInternet)) {
+    var prepared = false
+    val book = PublicationOpener(EpubParser(NoInternet)).open(asset, allowUserInteraction = false, onCreatePublication = {
+        // Readium 3.4.0 calls this twice.
+        if (prepared) return@open
+        prepared = true
         // Readium shows no page of a protected book, even one whose text isn't locked, so that is checked below.
         protected = servicesBuilder.contentProtectionServiceFactory != null
         servicesBuilder.contentProtectionServiceFactory = null
         val manifest = manifest
-        container = TransformingContainer(container) { href, resource -> cleaned(manifest, href, resource) }
-    }
-    val book = opener.open(asset, allowUserInteraction = false).getOrElse {
+        container = CompositeContainer(FontFiles(context), TransformingContainer(container) { href, resource -> cleaned(manifest, href, resource) })
+    }).getOrElse {
         asset.close()
         return OpenResult.Failed(if (it is PublicationOpener.OpenError.FormatNotSupported) "This isn't an EPUB file" else DAMAGED)
     }
@@ -268,6 +272,22 @@ private suspend fun openEpub(context: Context, uri: Uri, mayOpenProtected: suspe
     // Counted here because the page view would otherwise count them on the main thread.
     book.positionsByReadingOrder()
     return OpenResult.Opened(book)
+}
+
+/** The series that [book] says it is in, if any. */
+internal fun seriesOf(book: Publication): Series? =
+    book.metadata.belongsToSeries.firstOrNull { it.name.isNotBlank() }?.let { Series(it.name.trim(), it.position) }
+
+/** The series that the EPUB at [uri] is in, as a list of one or none, or null when the file can't be read. Quicker than [openBook], as no page is looked at. */
+internal suspend fun seriesAt(context: Context, uri: Uri): List<Series>? = withContext(Dispatchers.IO) {
+    // Another app reads the file for us, and may fail in any way.
+    if (runCatching { context.contentResolver.openInputStream(uri)!!.close() }.isFailure) return@withContext null
+    runCatching {
+        val asset = AssetRetriever(context.contentResolver, NoInternet).retrieve(uri.toAbsoluteUrl()!!).getOrNull() ?: return@runCatching null
+        val book = PublicationOpener(EpubParser(NoInternet)).open(asset, allowUserInteraction = false).getOrNull()
+        if (book == null) asset.close()
+        book?.let { opened -> seriesOf(opened).also { opened.close() } }
+    }.getOrNull().let(::listOfNotNull)
 }
 
 /** Whether any page of a protected book holds something other than markup, as locked ones do. */

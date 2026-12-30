@@ -9,24 +9,28 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
@@ -43,6 +47,7 @@ import com.arvqa.novelreader.stats.PAGE_MS
 import com.arvqa.novelreader.stats.PagesSeen
 import com.arvqa.novelreader.stats.ReadItem
 import com.arvqa.novelreader.stats.leftInBook
+import com.arvqa.novelreader.stats.leftInChapter
 import com.arvqa.novelreader.stats.rememberPace
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -111,18 +116,23 @@ fun BookReaderScreen(
     var picture by remember { mutableStateOf<Bitmap?>(null) }
     // Forgotten once the controls close, as reading goes on from the new place.
     var returnTo by remember(showBars) { mutableStateOf<Locator?>(null) }
+    // The page that the last link in the book left, until the reader goes back to it or closes the button for that.
+    var linkFrom by remember(book) { mutableStateOf<Locator?>(null) }
+    var note by remember(book) { mutableStateOf<Note?>(null) }
+    val fileOf = remember(book) { filesOf(book) }
     val contents = remember(book) { contentsOf(book) }
-    fun chapterOf(at: Locator) = contents.getOrNull(currentEntry(contents.map { it.file }, fileOf(book, at.href)))?.title
+    fun chapterOf(at: Locator) = contents.getOrNull(currentEntry(contents.map { it.file }, fileOf(at.href)))?.title
     fun mark(at: Locator, text: String, color: Int?) = library.edit {
         shelf.addMark(BookMark(bookId = bookId, place = at.toJSON().toString(), chapter = chapterOf(at), text = text, color = color, createdAt = System.currentTimeMillis()))
     }
     val lookUp = rememberLookUp()
-    // The pages are made again when Android stops the process that draws them, at [lost].
+    // The pages are made again when Android stops the process that draws them, at [lost], and for a new font.
     var from by remember(book) { mutableStateOf(start) }
     var lost by remember(book) { mutableStateOf<Long?>(null) }
-    val pages = remember(book, lost) {
+    var remade by remember(book) { mutableIntStateOf(0) }
+    val pages = remember(book, lost, remade) {
         BookPages(
-            book, from, settings, colors, scope, activity.window,
+            book, from, settings, library.fonts.names, colors, scope, activity.window,
             onLink = { openLink(it) },
             onMiddleTap = { showBars = !showBars },
             hideControls = { showBars.also { showBars = false } },
@@ -135,6 +145,11 @@ fun BookReaderScreen(
                 }
             },
             onLookUp = lookUp,
+            onNote = { note = it },
+            onFollow = { link, left ->
+                // A link to the file that the last one left goes back itself, as those of notes do.
+                linkFrom = if (linkFrom == null) left else linkFrom?.takeIf { fileOf(it.href) != fileOf(link.url()) }
+            },
         )
     }
     val place by pages.fragment.currentLocator.collectAsState()
@@ -152,7 +167,7 @@ fun BookReaderScreen(
         if (pages.isAtEnd()) stats.finish(item, item.item, whole = true)
     }
     val pace = rememberPace(stats, item)
-    val chapters = remember(positions, contents) { positions.map { currentEntry(contents.map { entry -> entry.file }, fileOf(book, it.href)) } }
+    val chapters by produceState(emptyList<Int>(), positions, contents) { value = withContext(Dispatchers.Default) { chaptersOf(book, contents, positions) } }
     val marks by remember(bookId) { library.shelf.marks(bookId) }.collectAsState(emptyList())
     LaunchedEffect(pages, marks) { pages.fragment.applyDecorations(decorations(marks), HIGHLIGHTS) }
     val search = remember(book) { BookSearch(scope) { textIn(book, it) } }
@@ -178,13 +193,13 @@ fun BookReaderScreen(
     var followed by remember(book) { mutableStateOf<Locator?>(null) }
     LaunchedEffect(pages, spokenPlace) {
         if (spokenPlace == null || spokenPlace == followed) return@LaunchedEffect
-        val file = fileOf(book, place.href)
+        val file = fileOf(place.href)
         // Another chapter the reader went to meanwhile stays on screen, and so does the place a book opens at.
-        if ((speaking || followed != null) && (file == spokenFile || file == followed?.let { fileOf(book, it.href) })) pages.fragment.go(spokenPlace)
+        if ((speaking || followed != null) && (file == spokenFile || file == followed?.let { fileOf(it.href) })) pages.fragment.go(spokenPlace)
         followed = spokenPlace
     }
     fun readAloud() {
-        val file = fileOf(book, place.href)
+        val file = fileOf(place.href)
         if (speaking) return ReadAloud.pause(activity)
         if (readingThis && spokenFile == file) return ReadAloud.resume(activity)
         scope.launch {
@@ -210,10 +225,20 @@ fun BookReaderScreen(
     BackHandler(onBack = onClose)
     BackHandler(enabled = showBars) { showBars = false }
 
+    // The line fits in the margin under turned pages. Others go down to the edge, so it goes below them.
+    val inMargin = !style.scroll && book.metadata.layout != Layout.FIXED
+    val line = @Composable { modifier: Modifier ->
+        val shown = if (pages.isMoving) pages.place else place
+        val at = placeIn(positions, shown)
+        ProgressLine(percentAt(at, positions.size), chapterOf(shown), pace?.let { leftInChapter(chapters, at, it) }, colors, modifier)
+    }
+    val showLine = settings.bookProgress && positions.size > 1
     Surface(modifier.fillMaxSize(), color = colors.paper) {
+        if (showLine && !inMargin) Box(contentAlignment = Alignment.BottomCenter) { line(Modifier) }
         Box(
             Modifier
                 .fillMaxSize()
+                .padding(bottom = if (showLine && !inMargin) PROGRESS_LINE else 0.dp)
                 .clipToBounds()
                 .onSizeChanged { pages.resized(it) }
                 .pointerInput(pages, settings.pageTurn, style.scroll) {
@@ -276,6 +301,13 @@ fun BookReaderScreen(
                 }
             }
         }
+        if (showLine && inMargin) Box(contentAlignment = Alignment.BottomCenter) { line(Modifier) }
+        fun goBack() {
+            (returnTo ?: linkFrom)?.let { pages.fragment.go(it) }
+            returnTo = null
+            linkFrom = null
+        }
+        linkFrom?.takeIf { !showBars }?.let { BackToPage(it, onReturn = ::goBack, onClose = { linkFrom = null }) }
         // Over the page, so showing them doesn't move the text.
         if (showBars) {
             Bars(
@@ -284,7 +316,7 @@ fun BookReaderScreen(
                 positions = positions,
                 chapterOf = ::chapterOf,
                 bookmarked = bookmark != null,
-                returnTo = returnTo,
+                returnTo = returnTo ?: linkFrom,
                 onClose = onClose,
                 onContents = { showContents = true },
                 onBookmark = {
@@ -300,10 +332,7 @@ fun BookReaderScreen(
                     returnTo = returnTo ?: place
                     pages.fragment.go(it)
                 },
-                onReturn = {
-                    returnTo?.let { pages.fragment.go(it) }
-                    returnTo = null
-                },
+                onReturn = ::goBack,
                 left = { at -> pace?.let { leftInBook(chapters, at, it) } },
             )
         }
@@ -312,7 +341,7 @@ fun BookReaderScreen(
     if (showContents) {
         ContentsSheet(
             contents,
-            currentEntry(contents.map { it.file }, fileOf(book, place.href)),
+            currentEntry(contents.map { it.file }, fileOf(place.href)),
             marks,
             onPick = {
                 returnTo = returnTo ?: place
@@ -355,5 +384,25 @@ fun BookReaderScreen(
             onDismiss = { editing = null },
         )
     }
-    if (showStyle) BookStyleSheet(settings, onDismiss = { showStyle = false })
+    note?.let {
+        NoteSheet(
+            it,
+            onLink = openLink,
+            onGo = {
+                linkFrom = linkFrom ?: place
+                pages.fragment.go(it.link)
+                note = null
+            },
+            onDismiss = { note = null },
+        )
+    }
+    if (showStyle) BookStyleSheet(
+        settings,
+        onDismiss = { showStyle = false },
+        fonts = library.fonts,
+        onNewFont = {
+            from = pages.place
+            remade++
+        },
+    )
 }

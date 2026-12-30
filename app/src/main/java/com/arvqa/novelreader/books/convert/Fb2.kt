@@ -82,7 +82,7 @@ private class Fb2(private val book: Element) {
             .ifEmpty { author.selectFirst("nickname")?.text().orEmpty() }
 
     private fun pageWith(elements: List<Element>) = buildString {
-        append("""<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title></title></head><body>""")
+        append("""<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title></title></head><body>""")
         elements.forEach { write(it) }
         append("</body></html>")
     }
@@ -116,6 +116,7 @@ private class Fb2(private val book: Element) {
         if (tag == "a") {
             val link = linkOf(element)
             append(""" href="${escaped(if (link.startsWith("#")) addressOf[link.drop(1)].orEmpty() else link)}"""")
+            if (element.attr("type") == "note") append(""" epub:type="noteref"""")
         }
         listOf("colspan", "rowspan").filter(element::hasAttr).forEach { append(""" $it="${escaped(element.attr(it))}"""") }
         append(">")

@@ -1,5 +1,8 @@
 package com.arvqa.novelreader.books
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,8 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.library.Options
 import com.arvqa.novelreader.reader.Choices
@@ -22,15 +28,26 @@ import com.arvqa.novelreader.reader.Toggle
 import com.arvqa.novelreader.settings.PageTurn
 import com.arvqa.novelreader.settings.Settings
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * The Aa sheet of a book: its text, colours, brightness and page turning. A book of pictures
  * has no [hasText] to change, and [hasTheme] only when it isn't a comic. A comic has a
- * [direction] instead, which [onDirection] changes for that comic alone.
+ * [direction] instead, which [onDirection] changes for that comic alone. [fonts] are the
+ * reader's own, and [onNewFont] is called once one is added and picked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean = true, hasTheme: Boolean = true, direction: ComicDirection? = null, onDirection: (ComicDirection) -> Unit = {}) {
+fun BookStyleSheet(
+    settings: Settings,
+    onDismiss: () -> Unit,
+    hasText: Boolean = true,
+    hasTheme: Boolean = true,
+    direction: ComicDirection? = null,
+    onDirection: (ComicDirection) -> Unit = {},
+    fonts: BookFonts? = null,
+    onNewFont: () -> Unit = {},
+) {
     val style = settings.bookStyle
     fun change(to: BookStyle) {
         settings.bookStyle = to
@@ -47,11 +64,12 @@ fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean =
             }
             if (hasTheme) Options("Theme", listOf(null) + BookTheme.entries, style.theme, { change(style.copy(theme = it)) }) { it?.name ?: "Auto" }
             if (hasText) {
-                Choices("Font", BookFont.entries, style.font, { change(style.copy(font = it)) }) { it.label }
+                Fonts(style, fonts, ::change, onNewFont)
                 Toggle("Keep the book's own styling", style.ownStyle) { change(style.copy(ownStyle = it)) }
                 if (!style.ownStyle) {
                     Level("Line spacing", "${percent(style.lineSpacing)}%", style.lineSpacing, BOOK_LINE_SPACINGS, step = 0.1f) { change(style.copy(lineSpacing = it)) }
                     Choices("Alignment", BookAlign.entries, style.align, { change(style.copy(align = it)) }) { it.label }
+                    Toggle("Hyphenate words at the end of a line", style.hyphens ?: (style.align == BookAlign.Justified)) { change(style.copy(hyphens = it)) }
                 }
             }
             Toggle("Use the phone's brightness", style.brightness == null) { change(style.copy(brightness = if (it) null else 0.5f)) }
@@ -60,7 +78,42 @@ fun BookStyleSheet(settings: Settings, onDismiss: () -> Unit, hasText: Boolean =
             val scrolls = if (hasText) style.scroll else direction == ComicDirection.Webtoon
             if (!scrolls) Choices("Page turn", PageTurn.entries, settings.pageTurn, { settings.pageTurn = it }) { it.name }
             Toggle("Tap the sides or press a volume key to turn the page", settings.pageTurning) { settings.pageTurning = it }
+            if (direction == null) Toggle("Show progress at the bottom of the page", settings.bookProgress) { settings.bookProgress = it }
             Toggle("Keep the screen on while reading", settings.keepScreenOn) { settings.keepScreenOn = it }
+        }
+    }
+}
+
+/** The fonts to pick from: those every book has, and the reader's own [fonts], which can be added and removed here. */
+@Composable
+private fun Fonts(style: BookStyle, fonts: BookFonts?, change: (BookStyle) -> Unit, onNewFont: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val files = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val name = fonts?.add(uri)
+            if (name == null) {
+                Toast.makeText(context, "That isn't a font that can be used here. Choose a TTF or OTF file.", Toast.LENGTH_LONG).show()
+            } else {
+                change(style.copy(ownFont = name))
+                onNewFont()
+            }
+        }
+    }
+    val own = style.ownFont?.takeIf { it in fonts?.names.orEmpty() }
+    // The usual ones by their entry, and the reader's own by their file's name.
+    Options<Any>(
+        "Font", BookFont.entries + fonts?.names.orEmpty(), own ?: style.font,
+        { change(if (it is BookFont) style.copy(font = it, ownFont = null) else style.copy(ownFont = it as String)) },
+    ) { if (it is BookFont) it.label else (it as String).substringBeforeLast('.') }
+    Row {
+        // Many file apps don't know the type of a font file.
+        TextButton(onClick = { files.launch(arrayOf("font/*", "application/*")) }) { Text("Add a font file") }
+        if (own != null) {
+            TextButton(onClick = {
+                change(style.copy(ownFont = null))
+                fonts?.remove(own)
+            }) { Text("Remove this font") }
         }
     }
 }

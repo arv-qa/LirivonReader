@@ -124,6 +124,8 @@ flowchart LR
 ```
 
 - **Books** are opened by what the file holds, whatever its name. MOBI, Kindle and FB2 files become an EPUB in the cache. Scripts are removed from book pages, and books can't load anything from the internet.
+- **Folders of books:** `BookFolders` remembers the files seen in each folder the reader added. `BookLibrary.findNew` looks through them when Books opens and adds only the others.
+- **Fonts and notes:** `BookFonts` copies the reader's fonts into the app's storage, and `FontFiles` serves them to a book's pages as if they were in the book. Readium finds the text of a footnote, and `NoteSheet` shows it.
 - **Converting a book:** `BookOpener` looks at the first bytes of the file and picks the reader in `books.convert`. That reader takes the book apart (text, pictures, contents, title), and `writeEpub` writes them as an EPUB in the cache, named by the file's fingerprint, which Readium then opens. A converted book is made again when the cache was cleared. `ConvertTest` and `KfxTest` build small books of each kind and convert them.
 
 ### Your data

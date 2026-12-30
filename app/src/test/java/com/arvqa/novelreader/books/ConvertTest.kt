@@ -79,7 +79,7 @@ class ConvertTest {
         val book = convertFb2(
             """<?xml version="1.0"?><FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
             <description><title-info><author><first-name>Ann</first-name><last-name>Lee</last-name></author><book-title>The Sea</book-title><lang>en</lang></title-info></description>
-            <body><section><title><p>Part 1</p></title><section id="s"><title><p>A</p><p>B</p></title><p>See <a l:href="#n1">1</a>.</p><image l:href="#p"/></section></section></body>
+            <body><section><title><p>Part 1</p></title><section id="s"><title><p>A</p><p>B</p></title><p>See <a l:href="#n1" type="note">1</a>.</p><image l:href="#p"/></section></section></body>
             <body name="notes"><section id="n1"><p>A note.</p></section></body>
             <binary id="p" content-type="image/png">AAEC</binary></FictionBook>""".byteInputStream(),
         )
@@ -88,7 +88,7 @@ class ConvertTest {
         assertEquals(listOf("Part 1" to 0, "A B" to 1), book.contents.map { it.title to it.depth })
         assertEquals(3, book.pages.size)
         val page = book.pages[1].content()
-        assertTrue(page, page.contains("""<a href="part2.xhtml#n1">1</a>"""))
+        assertTrue(page, page.contains("""<a href="part2.xhtml#n1" epub:type="noteref">1</a>"""))
         assertTrue(page, page.contains("""<img src="picture0.png""""))
         assertEquals(listOf<Byte>(0, 1, 2), book.files.single().content().toList())
     }

@@ -28,9 +28,9 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 
 ![Design previews of the library, several books selected, a book being read, and its text settings](docs/design/books.png)
 
-- **Add books** from files, a whole folder, or a link, including share links from Google Drive, Dropbox and OneDrive. Files on the phone are read from where they are.
-- **Your library** is a grid of covers or a list, with search, sorting, reading status and your own categories. **Continue** opens the last book at your place.
-- **Reading:** pages that slide or curl, or scrolling; text size, font, margins, themes and brightness; a slider through the book and its contents.
+- **Add books** from files, a whole folder, or a link, including share links from Google Drive, Dropbox and OneDrive. New books in a folder you added are found by themselves. Files on the phone are read from where they are.
+- **Your library** is a grid of covers or a list, with search, sorting, reading status, your own categories, and groups by series or author. **Continue** opens the last book at your place.
+- **Reading:** pages that slide or curl, or scrolling; text size, margins, themes and brightness; your own fonts; footnotes over the page; a line with your progress; a slider through the book and its contents.
 - **Highlights and notes, look up, search and read aloud** in the whole book, and one list of the highlights in all your novels and books.
 
   ![Define in the menu over selected text, the read aloud options, the side menu with Highlights, and the list of highlights](docs/design/look-up-aloud-highlights.png)

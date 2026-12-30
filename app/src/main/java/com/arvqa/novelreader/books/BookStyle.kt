@@ -38,7 +38,9 @@ val BOOK_MARGINS = 0f..3f
 
 /**
  * How books look, for all of them. [theme] is null to follow the phone. [textSize] and [margins] are times the usual ones.
- * [ownStyle] keeps the book's own styling, which [lineSpacing] and [align] can't change.
+ * [ownFont] is the file name of one of the reader's own fonts, to use instead of [font].
+ * [ownStyle] keeps the book's own styling, which [lineSpacing], [align] and [hyphens] can't change.
+ * [hyphens] is null to split words only in justified text.
  * [scroll] shows a chapter as one long page. [brightness] goes from 0 to 1, or is null
  * for the phone's.
  */
@@ -46,10 +48,12 @@ data class BookStyle(
     val theme: BookTheme? = null,
     val textSize: Float = 1f,
     val font: BookFont = BookFont.Original,
+    val ownFont: String? = null,
     val margins: Float = 1f,
     val ownStyle: Boolean = true,
     val lineSpacing: Float = 1.5f,
     val align: BookAlign = BookAlign.Original,
+    val hyphens: Boolean? = null,
     val scroll: Boolean = false,
     val brightness: Float? = null,
 ) {
@@ -62,11 +66,12 @@ data class BookStyle(
         backgroundColor = PageColor(colors.paper.toArgb()),
         textColor = PageColor(colors.ink.toArgb()),
         fontSize = textSize.toDouble(),
-        fontFamily = font.family,
+        fontFamily = ownFont?.let(::ownFamily) ?: font.family,
         pageMargins = margins.toDouble(),
         publisherStyles = ownStyle,
         lineHeight = if (ownStyle) null else lineSpacing.toDouble(),
         textAlign = if (ownStyle) null else align.align,
+        hyphens = if (ownStyle) null else hyphens,
         scroll = scroll,
     )
 
@@ -74,10 +79,12 @@ data class BookStyle(
         .put("page_theme", theme?.name)
         .put("text_size", textSize.toDouble())
         .put("font", font.name)
+        .put("own_font", ownFont)
         .put("margins", margins.toDouble())
         .put("own_style", ownStyle)
         .put("line_spacing", lineSpacing.toDouble())
         .put("align", align.name)
+        .put("hyphens", hyphens)
         .put("scroll", scroll)
         .put("brightness", brightness?.toDouble())
 
@@ -92,10 +99,12 @@ data class BookStyle(
                 theme = theme(json.optString("page_theme")) ?: theme(json.optString("theme")).takeIf { it != BookTheme.Light },
                 textSize = number("text_size", usual.textSize).coerceIn(BOOK_TEXT_SIZES),
                 font = BookFont.entries.firstOrNull { it.name == json.optString("font") } ?: usual.font,
+                ownFont = json.optString("own_font").ifEmpty { null },
                 margins = number("margins", usual.margins).coerceIn(BOOK_MARGINS),
                 ownStyle = json.optBoolean("own_style", usual.ownStyle),
                 lineSpacing = number("line_spacing", usual.lineSpacing).coerceIn(BOOK_LINE_SPACINGS),
                 align = BookAlign.entries.firstOrNull { it.name == json.optString("align") } ?: usual.align,
+                hyphens = if (json.has("hyphens")) json.optBoolean("hyphens") else null,
                 scroll = json.optBoolean("scroll", usual.scroll),
                 brightness = if (json.has("brightness")) number("brightness", 0.5f).coerceIn(0f, 1f) else null,
             )

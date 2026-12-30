@@ -248,11 +248,15 @@ open class MainActivity : FragmentActivity() {
         }
     }
 
-    /** Every return to the app looks for a new version, as the app may have stayed open, on the welcome screen too, since the last. */
+    /**
+     * Every return to the app looks for a new version, as the app may have stayed open, on the welcome screen too, since the last.
+     * In Books it looks for new books too, as a file app may have been used meanwhile.
+     */
     override fun onStart() {
         super.onStart()
         val app = application as NovelReaderApp
         if (!app.incognito) UpdateJob.checkInBackground(app)
+        if (app.settings.inBooks) app.books.findNew()
     }
 
     /** Incognito mode closes once normal mode is on screen, so Back and the recent apps can't return to it. */

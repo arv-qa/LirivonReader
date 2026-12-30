@@ -11,6 +11,7 @@ import com.arvqa.novelreader.appearance.ColorTheme
 import com.arvqa.novelreader.appearance.DateStyle
 import com.arvqa.novelreader.appearance.LightOrDark
 import com.arvqa.novelreader.appearance.TimeStyle
+import com.arvqa.novelreader.books.BookGroup
 import com.arvqa.novelreader.books.BookSort
 import com.arvqa.novelreader.books.BookStyle
 import com.arvqa.novelreader.browser.BrowseMode
@@ -113,7 +114,13 @@ class Settings(context: Context) {
         prefs.getString(BOOK_STYLE, null)?.let { runCatching { BookStyle.from(JSONObject(it)) }.getOrNull() } ?: BookStyle(),
     ) { putString(BOOK_STYLE, it.toJson().toString()) }
 
+    /** A line under a book's page says how far the reader is. */
+    var bookProgress by flag(BOOK_PROGRESS, true)
+
     var bookSort by choice(BOOK_SORT, BookSort.LastRead)
+
+    /** What the Books library puts together under a heading. */
+    var bookGroup by choice(BOOK_GROUP, BookGroup.None)
 
     /** The Books library is a list with details instead of a grid of covers. */
     var booksAsList by flag(BOOKS_AS_LIST, false)
@@ -214,8 +221,11 @@ class Settings(context: Context) {
         .put(ALOUD_VOICE, aloudVoice)
         .put(ALOUD_CONTINUE, aloudContinue)
         .put(PAGE_TURN, pageTurn.name)
-        .put(BOOK_STYLE, bookStyle.toJson())
+        // The reader's own fonts aren't in the backup.
+        .put(BOOK_STYLE, bookStyle.copy(ownFont = null).toJson())
+        .put(BOOK_PROGRESS, bookProgress)
         .put(BOOK_SORT, bookSort.name)
+        .put(BOOK_GROUP, bookGroup.name)
         .put(BOOKS_AS_LIST, booksAsList)
         .put(BOOK_HISTORY_ENABLED, bookHistoryEnabled)
         .put(FULL_SCREEN, fullScreen)
@@ -251,8 +261,10 @@ class Settings(context: Context) {
         aloudVoice = json.optString(ALOUD_VOICE).ifEmpty { aloudVoice }
         aloudContinue = json.optBoolean(ALOUD_CONTINUE, aloudContinue)
         pageTurn = enumOr(json.optString(PAGE_TURN), pageTurn)
-        json.optJSONObject(BOOK_STYLE)?.let { bookStyle = BookStyle.from(it) }
+        json.optJSONObject(BOOK_STYLE)?.let { bookStyle = BookStyle.from(it).copy(ownFont = bookStyle.ownFont) }
+        bookProgress = json.optBoolean(BOOK_PROGRESS, bookProgress)
         bookSort = enumOr(json.optString(BOOK_SORT), bookSort)
+        bookGroup = enumOr(json.optString(BOOK_GROUP), bookGroup)
         booksAsList = json.optBoolean(BOOKS_AS_LIST, booksAsList)
         bookHistoryEnabled = json.optBoolean(BOOK_HISTORY_ENABLED, bookHistoryEnabled)
         fullScreen = json.optBoolean(FULL_SCREEN, fullScreen)
@@ -291,7 +303,9 @@ class Settings(context: Context) {
         const val ALOUD_CONTINUE = "aloud_continue"
         const val PAGE_TURN = "page_turn"
         const val BOOK_STYLE = "book_style"
+        const val BOOK_PROGRESS = "book_progress"
         const val BOOK_SORT = "book_sort"
+        const val BOOK_GROUP = "book_group"
         const val BOOKS_AS_LIST = "books_as_list"
         const val BOOK_HISTORY_ENABLED = "book_history_enabled"
         const val IN_BOOKS = "in_books"

@@ -20,6 +20,18 @@ class BookStyleTest {
         assertNull(style.preferences(BookTheme.Light).textAlign)
         assertEquals(2.0, style.preferences(BookTheme.Light).fontSize!!, 0.001)
         assertEquals(1.8, style.copy(ownStyle = false).preferences(BookTheme.Light).lineHeight!!, 0.001)
+        assertNull(style.copy(hyphens = true).preferences(BookTheme.Light).hyphens)
+        assertNull(style.copy(ownStyle = false).preferences(BookTheme.Light).hyphens)
+        assertEquals(false, style.copy(ownStyle = false, hyphens = false).preferences(BookTheme.Light).hyphens)
+    }
+
+    @Test
+    fun keepsTheReadersFontAndHyphens() {
+        val style = BookStyle(font = BookFont.Sans, ownFont = "Literata.ttf", hyphens = false)
+        assertEquals(style, BookStyle.from(style.toJson()))
+        assertEquals(BookStyle(), BookStyle.from(BookStyle().toJson()))
+        assertEquals("Own Literata.ttf", style.preferences(BookTheme.Light).fontFamily?.name)
+        assertEquals(BookFont.Sans.family, style.copy(ownFont = null).preferences(BookTheme.Light).fontFamily)
     }
 
     @Test

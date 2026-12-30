@@ -46,14 +46,19 @@ Everything Lirivon does, on one page.
 - [EPUB, PDF, Kindle, MOBI and FB2](https://github.com/arv-qa/LirivonReader/wiki/Books)
 - Add files, whole folders, links from Google Drive, Dropbox and OneDrive, a site's downloads, or from another app
 - A library as a grid or a list, with search, sorting, statuses and your own categories
+- Books grouped by series or author
+- New books in a folder you added, found by themselves
 - Pages that slide or curl, or scrolling
-- Text size, margins, font, line spacing, alignment, five themes and brightness
+- Text size, margins, font, line spacing, alignment, hyphenation, five themes and brightness
+- [Your own font files](https://github.com/arv-qa/LirivonReader/wiki/Books#your-own-fonts)
+- Footnotes over the page, and a way back after a link
+- A line with your progress, the chapter and the time left
 - Highlights with notes, Define and Translate, bookmarks, contents and a slider through the book
 - Search in the whole book, and read aloud from chapter to chapter
 - Pictures on the whole screen
 - PDFs with zoom, themes and passwords
 - Reading history
-- Your own title and author for a book
+- Your own title, author and series for a book
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/comics.png" width="20" height="20" align="top" alt="Comics"> Comics
 

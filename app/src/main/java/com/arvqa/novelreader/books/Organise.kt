@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.arvqa.novelreader.R
 import com.arvqa.novelreader.data.Book
@@ -99,25 +101,41 @@ fun OrganiseDialog(books: List<Book>, noun: String, categories: List<BookCategor
     )
 }
 
-/** Changes the title and author that the library shows for [book]. */
+/** Changes the title, author and series that the library shows for [book]. */
 @Composable
 fun NamesDialog(book: Book, library: BookLibrary, onDismiss: () -> Unit) {
     var title by remember { mutableStateOf(book.title) }
     var author by remember { mutableStateOf(book.author.orEmpty()) }
+    var series by remember { mutableStateOf(book.series.orEmpty()) }
+    var number by remember { mutableStateOf(book.seriesNumber?.let(::numberText).orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit title and author") },
+        title = { Text("Edit title, author and series") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") })
                 OutlinedTextField(value = author, onValueChange = { author = it }, label = { Text("Author") }, singleLine = true)
+                OutlinedTextField(value = series, onValueChange = { series = it }, label = { Text("Series") }, singleLine = true)
+                if (series.isNotBlank()) {
+                    OutlinedTextField(
+                        value = number,
+                        onValueChange = { number = it },
+                        label = { Text("Number in the series") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                }
                 Text("Only changes the name in your library, not the file.", style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    library.edit { dao.setNames(book.id, title.trim(), author.trim().ifEmpty { null }) }
+                    library.edit {
+                        dao.setNames(book.id, title.trim(), author.trim().ifEmpty { null })
+                        // Some keyboards write 2.5 with a comma.
+                        dao.setSeries(book.id, series.trim(), if (series.isBlank()) null else number.trim().replace(',', '.').toDoubleOrNull())
+                    }
                     onDismiss()
                 },
                 enabled = title.isNotBlank(),

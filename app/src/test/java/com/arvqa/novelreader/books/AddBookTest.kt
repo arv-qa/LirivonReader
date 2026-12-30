@@ -26,7 +26,16 @@ class AddBookTest {
     @Test
     fun addsAReadableBook() {
         add("a", "content://one")
-        assertEquals(listOf(Book(1, "a", "content://one", "Title", "Author", addedAt = 5, type = "Book")), dao.books)
+        assertEquals(listOf(Book(1, "a", "content://one", "Title", "Author", addedAt = 5, type = "Book", series = "")), dao.books)
+    }
+
+    @Test
+    fun aBookKeepsItsSeries() {
+        add("a", "content://one", found = Inspected.Readable("Title", "Author", series = Series("Dune", 2.0)))
+        assertEquals("Dune" to 2.0, dao.books.single().let { it.series to it.seriesNumber })
+        assertEquals("Dune 2", seriesText(dao.books.single()))
+        assertEquals("Dune 2.5", seriesText(dao.books.single().copy(seriesNumber = 2.5)))
+        assertNull(seriesText(dao.books.single().copy(series = "")))
     }
 
     @Test
@@ -114,6 +123,20 @@ class AddBookTest {
         assertEquals(listOf(c, b, a), sorted(books, BookSort.Author))
         assertEquals(listOf(c, b, a), sorted(books, BookSort.DateAdded))
     }
+
+    @Test
+    fun putsTheLibraryUnderHeadings() {
+        val dune3 = Book(1, "a", "a", "Children of Dune", "Frank Herbert", addedAt = 1, series = "Dune", seriesNumber = 3.0)
+        val alone = Book(2, "b", "b", "Emma", "Jane Austen", addedAt = 2, series = "")
+        val dune1 = Book(3, "c", "c", "Dune", "frank herbert ", addedAt = 3, series = "dune", seriesNumber = 1.0)
+        val unknown = Book(4, "d", "d", "Beowulf", null, addedAt = 4)
+        val extra = Book(5, "e", "e", "Dune, an atlas", null, addedAt = 5, series = "Dune")
+        val books = listOf(dune3, alone, dune1, unknown, extra)
+        assertEquals(listOf(null to books), grouped(books, BookGroup.None))
+        assertEquals(listOf("Dune" to listOf(dune1, dune3, extra), "Not in a series" to listOf(alone, unknown)), grouped(books, BookGroup.Series))
+        assertEquals(listOf("Frank Herbert" to listOf(dune3, dune1), "Jane Austen" to listOf(alone), "No author" to listOf(unknown, extra)), grouped(books, BookGroup.Author))
+        assertEquals(emptyList<Any>(), grouped(emptyList(), BookGroup.Series))
+    }
 }
 
 internal class FakeBookDao : BookDao {
@@ -130,6 +153,7 @@ internal class FakeBookDao : BookDao {
         books.replaceAll { if (it.id == id) it.copy(place = place, percent = percent, lastReadAt = now) else it }
     override suspend fun setStatus(id: Long, status: String) = books.replaceAll { if (it.id == id) it.copy(status = status) else it }
     override suspend fun setNames(id: Long, title: String, author: String?) = books.replaceAll { if (it.id == id) it.copy(title = title, author = author) else it }
+    override suspend fun setSeries(id: Long, series: String, number: Double?) = books.replaceAll { if (it.id == id) it.copy(series = series, seriesNumber = number) else it }
     override suspend fun setType(id: Long, type: String) = books.replaceAll { if (it.id == id) it.copy(type = type) else it }
     override suspend fun setDirection(id: Long, direction: String) = books.replaceAll { if (it.id == id) it.copy(direction = direction) else it }
     override suspend fun delete(id: Long) {
