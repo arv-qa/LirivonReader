@@ -30,7 +30,7 @@ To try a published version without building, run the workflow by hand with its v
 3. Add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md`, and make it the latest version there and in `docs/wiki/Home.md`.
 4. Merge it to `main` through a pull request.
 
-The **Release** workflow then tags the version, and the tag's build publishes the signed APK as a GitHub release. The app finds it there the next time it is opened, or on its next daily check.
+The **Release** workflow then tags the version, and the tag's build tries the signed APK on an emulator and publishes it as a GitHub release. When the emulator itself failed, re-run the failed jobs on the run's page, which builds nothing again. The app finds it there the next time it is opened, or on its next daily check.
 
 ## Signing
 

@@ -19,7 +19,7 @@ Lirivon (called NovelReader before, a name the package and code keep) is an ad-f
 Every release updates the documents with it, in the same pull request as the version number, without being asked:
 
 - `docs/releases/v<versionName>.md`: the release notes, which the app shows after an update.
-- `.github/emulator/try_app.py`: a step for a new screen or feature. Each build tries the APK with it. A release is not held back by it yet, so look at its result.
+- `.github/emulator/try_app.py`: a step for a new screen or feature. Each build tries the APK with it. A release waits for it. When only the emulator failed, re-run the failed jobs.
 - `readme.html`: the version history, and the guide where a feature changed.
 - `docs/wiki`: the version in simple words in `Updates.md`, marked as the latest there and in `Home.md`, and every page whose feature changed, `All-Features.md` and the diagrams in `Architecture.md` included. The Wiki workflow publishes the folder once it is on `main`.
 - `README.md` and this file, where what they say changed.

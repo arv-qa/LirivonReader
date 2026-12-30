@@ -77,6 +77,27 @@ def back():
     time.sleep(3)
 
 
+def on_screen(words, wait):
+    end = time.time() + wait
+    while time.time() < end:
+        if any(words in text for text, _, _ in nodes()):
+            return True
+    return False
+
+
+def open_book(how):
+    """Opens the book with [how], from the Books library. The phone sometimes doesn't tell what a page says until it is opened again."""
+    for _ in range(5):
+        how()
+        if on_screen("The lake was still.", wait=25):
+            return
+        # The first may only hide the controls.
+        for _ in range(3):
+            if not on_screen("Menu", wait=5):
+                back()
+    see("The lake was still.")
+
+
 def send(*extras):
     adb("shell", "am", "start", "-n", f"{APP}/.MainActivity", *extras)
 
@@ -138,8 +159,7 @@ def try_app(apk):
     row = re.search(r"_id=(\d+)", adb("shell", "content query --uri content://media/external/file --projection _id --where \"_display_name='try.epub'\""))
     if not row:
         raise SystemExit("Android's media list doesn't have the book")
-    send("-a", "android.intent.action.VIEW", "-t", "application/epub+zip", "-d", f"content://media/external/file/{row[1]}", "--grant-read-uri-permission")
-    see("The lake was still.", wait=60)
+    open_book(lambda: send("-a", "android.intent.action.VIEW", "-t", "application/epub+zip", "-d", f"content://media/external/file/{row[1]}", "--grant-read-uri-permission"))
     picture("4-book")
     back()
     tap("Menu")
@@ -152,7 +172,7 @@ def try_app(apk):
     back()
 
     # What can be done with a book's text.
-    tap("The Lyre")
+    open_book(lambda: tap("The Lyre"))
     width, height = map(int, re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups())
     _, y = see("The lake was still.")
     # Its second word, as the paragraph is as wide as the page.
@@ -174,17 +194,21 @@ def try_app(apk):
     see("Sleep timer")
     picture("7-aloud-options")
     back()
-    see("The wind had come.", wait=60)
+    # The next chapter, as the controls count them.
+    see("2 of 2", wait=60)
     back()
     back()
-    tap("Menu")
-    see("Highlights")
-    picture("8-menu")
-    tap("Highlights")
-    see("The Lyre")
-    picture("8-highlights")
-    tap("Morning")
-    see("The lake was still.")
+
+    def open_highlight():
+        tap("Menu")
+        see("Highlights")
+        picture("8-menu")
+        tap("Highlights")
+        see("The Lyre")
+        picture("8-highlights")
+        tap("Morning")
+
+    open_book(open_highlight)
     print("Everything opened")
 
 
@@ -197,7 +221,17 @@ SETTINGS = {
 
 if __name__ == "__main__":
     try:
-        try_app(sys.argv[1])
+        for left in (2, 1, 0):
+            try:
+                try_app(sys.argv[1])
+                break
+            except SystemExit as e:
+                # A new phone restarts Google Play services after updating it, and Android then closes the
+                # apps that are taking a font from it at that moment. That says nothing about the app.
+                if not left or "DEPENDENCY DIED" not in adb("shell", "dumpsys", "activity", "exit-info", APP, check=False):
+                    raise
+                print(e, "\nGoogle Play services restarted and took the app with it, so it is tried again", flush=True)
+                adb("uninstall", APP)
         if crashes():
             raise SystemExit("The app crashed")
     finally:
