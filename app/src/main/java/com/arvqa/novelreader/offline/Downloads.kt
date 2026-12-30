@@ -24,7 +24,7 @@ import kotlin.concurrent.thread
  */
 class Downloads(private val app: NovelReaderApp) {
     val dao = app.database.offline()
-    private val files by lazy { ChapterFiles(app.folder.novels, dao) }
+    private val files by lazy { ChapterFiles(app.folder.novels, dao, app::fetchPicture) }
     /** Renders a page out of sight, one at a time and paced, however many ask. */
     val load = PacedLoader(PageLoader(app)::load)
     private val fetcher = ChapterFetcher(load, app.settings::readerSelectorFor)
@@ -176,6 +176,9 @@ class Downloads(private val app: NovelReaderApp) {
      * Previous and Next lead through the novel's chapter list, saved or not.
      */
     fun open(url: String): Chapter? = if (app.folder.lost) null else files.open(url)?.let(::alongList)
+
+    /** The picture at [address] of the downloaded chapter at [url], or null when it isn't on the phone. */
+    fun picture(url: String, address: String): ByteArray? = if (app.folder.lost) null else files.picture(url, address)
 
     /** Not while the app can't reach its folder, as every chapter would seem to be gone. */
     private fun reconcile() {

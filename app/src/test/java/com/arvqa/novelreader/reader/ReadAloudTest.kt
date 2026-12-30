@@ -1,5 +1,7 @@
 package com.arvqa.novelreader.reader
 
+import android.content.Intent
+import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import com.arvqa.novelreader.NovelReaderApp
@@ -46,6 +48,11 @@ class ReadAloudTest {
         ReadAloud.play(app, chapters[0], 0, title)
         service = Robolectric.buildService(ReadAloudService::class.java).create().get()
         obey()
+        speak()
+    }
+
+    /** The phone's voice is ready, and speaks what it is given. */
+    private fun speak() {
         shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance()).onInitListener.onInit(TextToSpeech.SUCCESS)
         ShadowLooper.idleMainLooper()
     }
@@ -124,6 +131,81 @@ class ReadAloudTest {
         obey()
         ShadowLooper.idleMainLooper()
         assertEquals(listOf("One.0", "One.1", "One.1", "Two.0", "Two.1"), heard)
+    }
+
+    /** Starts reading a chapter of [blocks], with nothing spoken yet. */
+    private fun begin(vararg blocks: ReaderBlock) {
+        ReadAloud.play(app, chapters[2].copy(blocks = blocks.toList()), 0, title())
+        service = Robolectric.buildService(ReadAloudService::class.java).create().get()
+        obey()
+    }
+
+    /** Another app takes or gives back the sound. */
+    private fun sound(change: Int) {
+        shadowOf(app.getSystemService(AudioManager::class.java)).lastAudioFocusRequest.listener.onAudioFocusChange(change)
+        ShadowLooper.idleMainLooper()
+    }
+
+    @Test
+    fun aCallPausesTheReadingUntilItEnds() {
+        begin(ReaderBlock.Paragraph("Hello"))
+        sound(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertEquals(false, ReadAloud.playing)
+        sound(AudioManager.AUDIOFOCUS_GAIN)
+        assertTrue(ReadAloud.playing)
+
+        // Music that another app starts is there to stay, and so is a pause by the reader.
+        sound(AudioManager.AUDIOFOCUS_LOSS)
+        sound(AudioManager.AUDIOFOCUS_GAIN)
+        assertEquals(false, ReadAloud.playing)
+        ReadAloud.resume(app)
+        obey()
+        sound(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        ReadAloud.pause(app)
+        obey()
+        sound(AudioManager.AUDIOFOCUS_GAIN)
+        assertEquals(false, ReadAloud.playing)
+    }
+
+    @Test
+    fun itStaysPausedWhileACallHasTheSound() {
+        shadowOf(app.getSystemService(AudioManager::class.java)).setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+        begin(ReaderBlock.Paragraph("Hello"))
+        assertEquals(false, ReadAloud.playing)
+        assertEquals("Three", ReadAloud.chapter?.chapterTitle)
+    }
+
+    @Test
+    fun unpluggingHeadphonesPausesTheReading() {
+        begin(ReaderBlock.Paragraph("Hello"))
+        app.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        ShadowLooper.idleMainLooper()
+        assertEquals(false, ReadAloud.playing)
+    }
+
+    @Test
+    fun picturesAndBreaksArePassedOver() {
+        app.settings.aloudContinue = false
+        begin(ReaderBlock.Picture("https://a.example/map.jpg", ""), ReaderBlock.Paragraph("One"), ReaderBlock.Break, ReaderBlock.Paragraph("Two"), ReaderBlock.Break)
+        speak()
+        assertEquals(listOf("One", "Two"), heard)
+        assertEquals(listOf("Three"), ended)
+
+        begin(ReaderBlock.Picture("https://a.example/map.jpg", ""))
+        speak()
+        assertNull(ReadAloud.chapter)
+    }
+
+    @Test
+    fun aLongParagraphIsSpokenInPieces() {
+        app.settings.aloudContinue = false
+        val long = "word ".repeat(1000).trim()
+        begin(ReaderBlock.Paragraph(long), ReaderBlock.Paragraph("The end"))
+        speak()
+        val voice = shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        assertEquals(long, voice.spokenTextList.dropLast(1).joinToString(" "))
+        assertTrue(voice.spokenTextList.all { it.length <= TextToSpeech.getMaxSpeechInputLength() })
+        assertEquals(listOf("Three"), ended)
     }
 
     @Test

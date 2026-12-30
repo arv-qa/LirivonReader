@@ -1,5 +1,6 @@
 package com.arvqa.novelreader.reader
 
+import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -38,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.books.PictureScreen
 import com.arvqa.novelreader.browser.FindBar
 import com.arvqa.novelreader.data.Highlight
 import com.arvqa.novelreader.data.normalizeUrl
@@ -100,8 +103,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+/** The usual space beside the text. */
+private val MARGIN = 24.dp
+
 /**
- * A chapter as plain text, with Previous and Next at the bottom, like the mockup's
+ * A chapter as its text and pictures, with Previous and Next at the bottom, like the mockup's
  * Reader Mode, in the font, size and colours from [settings]. Opens at [startParagraph]
  * and reports the paragraph at the top as the reader scrolls. Text selected in a
  * paragraph can be looked up or highlighted: [highlights] are this chapter's, and [onHighlight] and
@@ -109,7 +115,7 @@ import kotlinx.coroutines.launch
  * text of the paragraph at the top, so the web page can scroll to it. [onReport] reports
  * text that came out wrong, [downloadButton] is the download arrow at the top, [onPickText] lets the reader show where the chapter text is
  * on the page, and [onForgetPick] forgets that place for the site; each is null when it
- * can't be used. What is read counts for [item] in the [stats], and [aloud] is the novel for read aloud.
+ * can't be used. [loadPicture] gets a picture of the chapter. What is read counts for [item] in the [stats], and [aloud] is the novel for read aloud.
  */
 @Composable
 fun ReaderScreen(
@@ -128,6 +134,7 @@ fun ReaderScreen(
     onPickText: (() -> Unit)?,
     onForgetPick: (() -> Unit)?,
     onOpen: (url: String) -> Unit,
+    loadPicture: suspend (address: String) -> ByteArray?,
     highlights: List<Highlight>,
     onHighlight: ((Highlight) -> Unit)?,
     onRemoveHighlights: (List<Highlight>) -> Unit,
@@ -150,7 +157,7 @@ fun ReaderScreen(
         onDispose {
             val (shown, state) = current
             val block = (state.firstVisibleItemIndex - listOfNotNull(shown.novelTitle, shown.chapterTitle).size).coerceAtLeast(0)
-            shown.blocks.getOrNull(block)?.let { close(shown.url, textOf(it)) }
+            shown.textFrom(block)?.let { close(shown.url, it) }
         }
     }
 
@@ -166,13 +173,14 @@ fun ReaderScreen(
     val fontSize = settings.fontSizeSp
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    var picture by remember(chapter.url) { mutableStateOf<Bitmap?>(null) }
     var showTextSettings by remember { mutableStateOf(false) }
 
     // Find in chapter: every match is shaded, and the current one is scrolled into view.
     var finding by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
     var findIndex by remember { mutableIntStateOf(0) }
-    val matches = remember(chapter, findQuery) { findMatches(chapter.blocks.map(::textOf), findQuery) }
+    val matches = remember(chapter, findQuery) { findMatches(chapter.blocks.map { it.text }, findQuery) }
     val currentMatch = matches.getOrNull(findIndex)
     LaunchedEffect(chapter.url) { findIndex = 0 }
     LaunchedEffect(currentMatch) {
@@ -181,7 +189,7 @@ fun ReaderScreen(
     }
 
     // Highlights: where each saved one is now, and the text selected in one paragraph.
-    val texts = remember(chapter) { chapter.blocks.map(::textOf) }
+    val texts = remember(chapter) { chapter.blocks.map { it.text } }
     val placed = remember(texts, highlights) {
         highlights.mapNotNull { h -> locateHighlight(h.block, h.start, h.end, h.text, texts)?.let { h to it } }
     }
@@ -381,7 +389,7 @@ fun ReaderScreen(
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = theme.accent, trackColor = theme.muted)
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
+                contentPadding = PaddingValues(horizontal = MARGIN * settings.margins, vertical = 16.dp),
                 modifier = Modifier
                     .weight(1f)
                     .nestedScroll(pullPastEnd)
@@ -431,7 +439,7 @@ fun ReaderScreen(
                 itemsIndexed(chapter.blocks) { index, block ->
                     val shade = if (readingThis && index == ReadAloud.paragraph) Modifier.background(theme.muted) else Modifier
                     val text = highlightMatches(
-                        textOf(block),
+                        block.text,
                         index,
                         matches,
                         findQuery.length,
@@ -439,17 +447,21 @@ fun ReaderScreen(
                         theme.accent.copy(alpha = 0.3f),
                         theme.accent.copy(alpha = 0.7f),
                         placed.filter { it.second.first == index }.map { (h, at) -> at.second to HIGHLIGHT_COLORS[h.color.coerceIn(HIGHLIGHT_COLORS.indices)] },
+                        (block as? ReaderBlock.Paragraph)?.styles.orEmpty(),
                     )
-                    when (block) {
+
+                    /** The characters [part] of the block, for the reader to select. */
+                    @Composable
+                    fun Selectable(part: IntRange, modifier: Modifier, justify: Boolean) {
+                        val first = part.first
+                        val here = selection?.takeIf { (of, range) -> of == index && range.min >= first && range.max <= part.last + 1 }?.second
+                        val selectedHere by rememberUpdatedState(here != null)
                         // A read-only text field, as it is the one text whose selection the app can see.
-                        is ReaderBlock.Paragraph -> BasicTextField(
-                            value = TextFieldValue(text, selection?.takeIf { it.first == index }?.second ?: TextRange.Zero),
+                        BasicTextField(
+                            value = TextFieldValue(text.subSequence(first, part.last + 1), here?.let { TextRange(it.start - first, it.end - first) } ?: TextRange.Zero),
                             onValueChange = { value ->
-                                selection = if (value.selection.collapsed) {
-                                    selection?.takeIf { it.first != index }
-                                } else {
-                                    index to value.selection
-                                }
+                                if (!value.selection.collapsed) selection = index to TextRange(value.selection.start + first, value.selection.end + first)
+                                else if (selectedHere) selection = null
                             },
                             readOnly = true,
                             textStyle = TextStyle(
@@ -457,11 +469,13 @@ fun ReaderScreen(
                                 fontFamily = font,
                                 fontSize = fontSize.sp,
                                 lineHeight = settings.lineSpacing.em,
+                                textAlign = if (justify) TextAlign.Justify else TextAlign.Start,
                             ),
-                            modifier = shade
-                                .padding(bottom = 14.dp)
-                                .onFocusChanged { if (!it.isFocused && selection?.first == index) selection = null },
+                            modifier = modifier.onFocusChanged { if (!it.isFocused && selectedHere) selection = null },
                         )
+                    }
+                    when (block) {
+                        is ReaderBlock.Paragraph -> Selectable(block.text.indices, shade.padding(bottom = 14.dp), settings.justify)
                         is ReaderBlock.Heading -> Text(
                             text,
                             fontFamily = font,
@@ -469,6 +483,13 @@ fun ReaderScreen(
                             fontSize = (fontSize * 7 / 6).sp,
                             modifier = shade.padding(vertical = 8.dp),
                         )
+                        is ReaderBlock.Picture -> key(block) {
+                            ChapterPicture(block, loadPicture, theme, middleOnly = settings.pageTurning, onOpen = { picture = it })
+                        }
+                        is ReaderBlock.Break -> Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), contentAlignment = Alignment.Center) {
+                            HorizontalDivider(Modifier.fillMaxWidth(0.3f), thickness = 2.dp, color = theme.muted)
+                        }
+                        is ReaderBlock.Table -> ChapterTable(block, theme, shade) { Selectable(it, Modifier, justify = false) }
                     }
                 }
                 if (settings.autoContinue && chapter.nextUrl != null) {
@@ -507,6 +528,7 @@ fun ReaderScreen(
                 }
             }
         }
+        picture?.let { PictureScreen(it, onClose = { picture = null }) }
     }
     if (showTextSettings) {
         TextSettingsSheet(settings, onDismiss = { showTextSettings = false })

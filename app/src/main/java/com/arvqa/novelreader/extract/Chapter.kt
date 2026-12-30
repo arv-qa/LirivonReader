@@ -21,11 +21,34 @@ data class Chapter(
     val blocks: List<ReaderBlock>,
     val prevUrl: String?,
     val nextUrl: String?,
-)
+) {
+    /** The first text from the block [index] on, as that may be a picture, or null when there is none. */
+    fun textFrom(index: Int): String? = blocks.drop(index).firstOrNull { it.text.isNotEmpty() }?.text
+}
 
+/** A part of a chapter. Those without words have an empty [text]. */
 sealed interface ReaderBlock {
     val text: String
 
-    data class Paragraph(override val text: String) : ReaderBlock
+    /** [styles] are its parts in italics or bold. */
+    data class Paragraph(override val text: String, val styles: List<Styled> = emptyList()) : ReaderBlock
     data class Heading(override val text: String) : ReaderBlock
+
+    /** The picture at the web address [url], which its page describes as [alt]. */
+    data class Picture(val url: String, val alt: String) : ReaderBlock {
+        override val text get() = ""
+    }
+
+    /** The line between two scenes. */
+    data object Break : ReaderBlock {
+        override val text get() = ""
+    }
+
+    /** A table with words, such as a character's stats. Each row is its cells. */
+    data class Table(val rows: List<List<String>>) : ReaderBlock {
+        override val text = rows.joinToString("\n") { it.joinToString(", ") }
+    }
 }
+
+/** The characters from [start] until [end] of a paragraph, in italics, bold or both. */
+data class Styled(val start: Int, val end: Int, val italic: Boolean, val bold: Boolean)

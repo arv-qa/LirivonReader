@@ -5,9 +5,21 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -24,6 +36,8 @@ import androidx.compose.runtime.setValue
 import com.arvqa.novelreader.MainActivity
 import com.arvqa.novelreader.NovelReaderApp
 import com.arvqa.novelreader.R
+import com.arvqa.novelreader.books.MAX_SPOKEN
+import com.arvqa.novelreader.books.pieces
 import com.arvqa.novelreader.extract.Chapter
 import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.stats.ReadItem
@@ -140,6 +154,9 @@ private const val INCOGNITO_NOTIFICATION_ID = 12
 /** The next chapter is fetched this many paragraphs before the end, so there is no wait for it. */
 private const val FETCH_AHEAD = 5
 
+/** Ends the name of a piece of a paragraph that isn't its last. */
+private const val MORE = ":more"
+
 /** The longest that fetching a chapter keeps the phone awake. */
 private const val FETCH_MS = 5 * 60_000L
 
@@ -147,6 +164,9 @@ private const val FETCH_MS = 5 * 60_000L
  * Speaks [ReadAloud.chapter] paragraph by paragraph with Android's text-to-speech, as a
  * foreground service with a notification, so reading goes on with the screen off. Each
  * paragraph it starts is kept as the reader's place, and after a chapter comes the next one.
+ *
+ * To the phone it is a media player: headset buttons and the lock screen control it through [session],
+ * and it is quiet while another app has the sound, such as during a call.
  */
 open class ReadAloudService : Service() {
     private val main = Handler(Looper.getMainLooper())
@@ -165,8 +185,63 @@ open class ReadAloudService : Service() {
     /** Waiting for [upcoming], with nothing left to say. */
     private var goingOn: Job? = null
 
+    private lateinit var session: MediaSession
+    private val audio get() = getSystemService(AudioManager::class.java)
+    private val speech = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+
+    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(speech)
+        .setWillPauseWhenDucked(true)
+        .setOnAudioFocusChangeListener(::focusChanged, main)
+        .build()
+
+    /** Paused only until another app's sound ends. */
+    private var interrupted = false
+
+    /** Headphones were unplugged or switched off, and the phone would speak out loud. */
+    private val unplugged = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (ReadAloud.playing || interrupted) pause()
+        }
+    }
+
+    /**
+     * Silence. The speech engine is what makes the sound of the words, and Android gives the headset
+     * buttons to the app that played something last, so this app plays something too. A phone that can't still reads aloud, without the buttons.
+     */
+    private val silence by lazy {
+        val rate = 8000
+        val format = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
+        runCatching {
+            AudioTrack.Builder()
+                .setAudioAttributes(speech)
+                .setAudioFormat(format)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .setBufferSizeInBytes(rate) // Half a second.
+                .build()
+                .apply { write(ByteArray(rate), 0, rate) }
+        }.getOrNull()?.takeIf { it.state == AudioTrack.STATE_INITIALIZED }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        registerReceiver(unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        session = MediaSession(this, "Read aloud").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() {
+                    if (ReadAloud.chapter != null) ReadAloud.resume(this@ReadAloudService)
+                }
+
+                override fun onPause() {
+                    if (ReadAloud.playing) pause()
+                }
+
+                override fun onStop() = finish()
+
+                override fun onCustomAction(action: String, extras: Bundle?) = finish()
+            }, main)
+            isActive = true
+        }
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 ready = true
@@ -175,18 +250,19 @@ open class ReadAloudService : Service() {
                 stopBecause("Text-to-speech isn't available on this phone")
             }
         }
+        tts.setAudioAttributes(speech)
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String) {
                 main.post { if (isCurrent(utteranceId)) started(paragraphOf(utteranceId)) }
             }
 
             override fun onDone(utteranceId: String) {
-                main.post { if (isCurrent(utteranceId)) done(paragraphOf(utteranceId), spoken = true) }
+                main.post { ended(utteranceId, spoken = true) }
             }
 
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String) {
-                main.post { if (isCurrent(utteranceId)) done(paragraphOf(utteranceId), spoken = false) }
+                main.post { ended(utteranceId, spoken = false) }
             }
         })
     }
@@ -196,29 +272,53 @@ open class ReadAloudService : Service() {
 
     private fun isCurrent(utterance: String) = ReadAloud.playing && utterance.substringBefore(':') == "$round"
 
-    private fun paragraphOf(utterance: String) = utterance.substringAfter(':').toInt()
+    private fun paragraphOf(utterance: String) = utterance.split(':')[1].toInt()
+
+    private fun ended(utterance: String, spoken: Boolean) {
+        if (!isCurrent(utterance)) return
+        spoke = spoke || spoken
+        if (!utterance.endsWith(MORE)) done(paragraphOf(utterance))
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_PAUSE -> {
-                hush()
-                ReadAloud.playing = false
-                stats.hear(null)
-                showNotification()
-            }
+            ACTION_PAUSE -> pause()
             ACTION_STOP -> finish()
-            else -> {
-                if (ReadAloud.chapter == null) {
-                    finish()
-                } else {
-                    ReadAloud.playing = true
-                    stats.hear(ReadAloud.title?.item)
-                    showNotification()
-                    if (ready) speakFrom(ReadAloud.paragraph)
-                }
-            }
+            else -> play()
         }
         return START_NOT_STICKY
+    }
+
+    private fun play() {
+        if (ReadAloud.chapter == null) return finish()
+        ReadAloud.playing = true
+        // The notification first, as Android 15 gives the sound only to an app that is seen to play.
+        showNotification()
+        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            Toast.makeText(this, "Another app is using the sound, such as a call", Toast.LENGTH_LONG).show()
+            return pause()
+        }
+        interrupted = false
+        stats.hear(ReadAloud.title?.item)
+        if (ready) speakFrom(ReadAloud.paragraph)
+    }
+
+    /** Pauses, and with [interrupted] goes on by itself once the sound is this app's again. */
+    private fun pause(interrupted: Boolean = false) {
+        hush()
+        ReadAloud.playing = false
+        this.interrupted = interrupted
+        if (!interrupted) audio.abandonAudioFocusRequest(focus)
+        stats.hear(null)
+        showNotification()
+    }
+
+    private fun focusChanged(change: Int) {
+        when (change) {
+            AudioManager.AUDIOFOCUS_GAIN -> if (interrupted) if (ReadAloud.isTimeToSleep()) finish() else play()
+            AudioManager.AUDIOFOCUS_LOSS -> if (ReadAloud.playing || interrupted) pause()
+            else -> if (ReadAloud.playing) pause(interrupted = true)
+        }
     }
 
     /** Stops speaking, and waiting for the next chapter. */
@@ -227,22 +327,32 @@ open class ReadAloudService : Service() {
         goingOn?.cancel()
         goingOn = null
         tts.stop()
+        silence?.stop()
     }
 
     private fun speakFrom(index: Int) {
         val blocks = ReadAloud.chapter?.blocks ?: return
         hush()
         spoke = false
+        val last = lastBlock()
+        if (last < 0) return stopBecause("There is no text to read aloud here")
         // The rate set in the phone's own settings stops counting once an app sets one.
         val usual = Secure.getInt(contentResolver, "tts_default_rate", 100) / 100f
         tts.setSpeechRate(usual * settings.aloudSpeed)
         // A voice taken off the phone since gives way to the phone's own.
         val voice = settings.aloudVoice?.let { name -> tts.voices.orEmpty().find { it.name == name } } ?: tts.defaultVoice
         if (voice != null && voice != tts.voice) tts.voice = voice
-        for (i in index until blocks.size) tts.speak(blocks[i].text, TextToSpeech.QUEUE_ADD, null, "$round:$i")
+        silence?.reloadStaticData()
+        silence?.play()
+        for (i in minOf(index, last)..last) {
+            if (blocks[i].text.isEmpty()) continue
+            val pieces = pieces(blocks[i].text, MAX_SPOKEN)
+            pieces.forEachIndexed { k, piece -> tts.speak(piece, TextToSpeech.QUEUE_ADD, null, "$round:$i" + if (k < pieces.lastIndex) MORE else "") }
+        }
     }
 
-    private fun lastBlock() = (ReadAloud.chapter?.blocks?.size ?: 0) - 1
+    /** The last block with something to say, or -1. */
+    private fun lastBlock() = ReadAloud.chapter?.blocks.orEmpty().indexOfLast { it.text.isNotEmpty() }
 
     private fun started(index: Int) {
         val chapter = ReadAloud.chapter ?: return
@@ -251,8 +361,7 @@ open class ReadAloudService : Service() {
         if (index > lastBlock() - FETCH_AHEAD && goesOn()) fetchAfter(chapter)
     }
 
-    private fun done(index: Int, spoken: Boolean) {
-        spoke = spoke || spoken
+    private fun done(index: Int) {
         if (index != lastBlock()) {
             if (ReadAloud.isTimeToSleep()) finish()
             return
@@ -312,30 +421,48 @@ open class ReadAloudService : Service() {
         val home = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val open = PendingIntent.getActivity(this, 0, home, PendingIntent.FLAG_IMMUTABLE)
         val toggle = if (ReadAloud.playing) {
-            Notification.Action.Builder(null, "Pause", action(ACTION_PAUSE)).build()
+            button(R.drawable.ic_pause, "Pause", ACTION_PAUSE)
         } else {
-            Notification.Action.Builder(null, "Play", action(ACTION_PLAY)).build()
+            button(R.drawable.ic_play_arrow, "Play", ACTION_PLAY)
         }
         // Notifications show outside the app, so incognito mode names nothing there.
         val chapter = ReadAloud.chapter.takeUnless { incognito }
+        val title = chapter?.chapterTitle ?: "Reading aloud"
+        session.setMetadata(
+            MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, chapter?.novelTitle)
+                .build(),
+        )
+        session.setPlaybackState(
+            PlaybackState.Builder()
+                .setState(if (ReadAloud.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP)
+                .addCustomAction(ACTION_STOP, "Stop", R.drawable.ic_close)
+                .build(),
+        )
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_reader_mode)
-            .setContentTitle(chapter?.chapterTitle ?: "Reading aloud")
+            .setContentTitle(title)
             .setContentText(chapter?.novelTitle)
             .setContentIntent(open.takeUnless { incognito }) // Only the menu opens incognito mode.
             .setOngoing(true)
             .addAction(toggle)
-            .addAction(Notification.Action.Builder(null, "Stop", action(ACTION_STOP)).build())
+            .addAction(button(R.drawable.ic_close, "Stop", ACTION_STOP))
+            .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1))
             .build()
         startForeground(if (incognito) INCOGNITO_NOTIFICATION_ID else NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
     }
 
-    private fun action(name: String) = PendingIntent.getService(
-        this, name.hashCode(), Intent(this, javaClass).setAction(name), PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun button(icon: Int, name: String, action: String): Notification.Action {
+        val intent = PendingIntent.getService(this, action.hashCode(), Intent(this, javaClass).setAction(action), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Action.Builder(Icon.createWithResource(this, icon), name, intent).build()
+    }
 
     private fun finish() {
         hush()
+        interrupted = false
+        audio.abandonAudioFocusRequest(focus)
         ReadAloud.stopped()
         stats.hear(null)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -343,6 +470,9 @@ open class ReadAloudService : Service() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(unplugged)
+        session.release()
+        silence?.release()
         tts.shutdown()
         scope.cancel()
         super.onDestroy()

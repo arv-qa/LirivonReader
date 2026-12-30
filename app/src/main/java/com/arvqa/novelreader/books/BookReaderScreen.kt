@@ -1,6 +1,7 @@
 package com.arvqa.novelreader.books
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -61,6 +62,9 @@ private const val FOUND_COLOR = 0xFFE65100.toInt()
 private const val SPOKEN_COLOR = 0xFF90A4AE.toInt()
 private const val PICTURE_WIDTH = 1600
 
+/** Pages that stop again this soon would go on doing so. */
+internal const val LOST_AGAIN_MS = 20_000L
+
 /** How much of the screen a swipe has to cross to turn the page, however fast it is. */
 internal const val TURN_AFTER = 1 / 3f
 
@@ -96,6 +100,7 @@ fun BookReaderScreen(
     val activity = LocalActivity.current as FragmentActivity
     val scope = rememberCoroutineScope()
     val openLink by rememberUpdatedState(onLink)
+    val close by rememberUpdatedState(onClose)
     val style = settings.bookStyle
     val colors = style.colors(LocalMode.current.dark)
     var showBars by remember { mutableStateOf(false) }
@@ -112,9 +117,12 @@ fun BookReaderScreen(
         shelf.addMark(BookMark(bookId = bookId, place = at.toJSON().toString(), chapter = chapterOf(at), text = text, color = color, createdAt = System.currentTimeMillis()))
     }
     val lookUp = rememberLookUp()
-    val pages = remember(book) {
+    // The pages are made again when Android stops the process that draws them, at [lost].
+    var from by remember(book) { mutableStateOf(start) }
+    var lost by remember(book) { mutableStateOf<Long?>(null) }
+    val pages = remember(book, lost) {
         BookPages(
-            book, start, settings, colors, scope, activity.window,
+            book, from, settings, colors, scope, activity.window,
             onLink = { openLink(it) },
             onMiddleTap = { showBars = !showBars },
             hideControls = { showBars.also { showBars = false } },
@@ -249,9 +257,21 @@ fun BookReaderScreen(
             DisposableEffect(pages) {
                 // The state is not needed later: a restored book is dropped, see dropRestoredBookPages.
                 val fragments = activity.supportFragmentManager
+                val watch = LostPages {
+                    val now = SystemClock.elapsedRealtime()
+                    if (lost?.let { now - it < LOST_AGAIN_MS } == true) {
+                        Toast.makeText(activity, "This book's pages keep stopping, so it was closed", Toast.LENGTH_LONG).show()
+                        close()
+                    } else {
+                        from = pages.place
+                        lost = now
+                    }
+                }
+                fragments.registerFragmentLifecycleCallbacks(watch, true)
                 fragments.beginTransaction().add(R.id.book_pages, pages.fragment, PAGES_TAG).commitNowAllowingStateLoss()
                 pages.listenForHighlightTaps()
                 onDispose {
+                    fragments.unregisterFragmentLifecycleCallbacks(watch)
                     if (!fragments.isDestroyed) fragments.beginTransaction().remove(pages.fragment).commitNowAllowingStateLoss()
                 }
             }

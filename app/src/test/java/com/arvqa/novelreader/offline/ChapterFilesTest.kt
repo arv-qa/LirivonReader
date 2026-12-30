@@ -213,4 +213,22 @@ class ChapterFilesTest {
         assertEquals(kept, saved().map { it.name }.sorted())
         assertEquals(listOf("orphan.txt"), quarantined().map { it.name })
     }
+
+    @Test
+    fun picturesFollowTheirChapter() {
+        val files = ChapterFiles(folder.root, dao) { _, _ -> ByteArray(10) }
+        val map = ReaderBlock.Picture("https://a.example/map.jpg", "")
+        val saved = files.save(row(1, ChapterState.Validating), chapter(1).copy(blocks = chapter(1).blocks + map), now = 5)
+        assertEquals(saved.bytes, saved().single().length() + 10)
+        // Putting right what a crash left behind leaves the pictures alone.
+        files.reconcile(6)
+        assertEquals(10, files.picture(url(1), map.url)?.size)
+
+        val to = "https://lanterns.example/lantern/chapter-1"
+        files.move(mapOf(url(1) to to)) { dao.moveChapter(url(1), to) }
+        assertNull(files.picture(url(1), map.url))
+        assertEquals(10, files.picture(to, map.url)?.size)
+        files.delete(listOf(to))
+        assertNull(files.picture(to, map.url))
+    }
 }

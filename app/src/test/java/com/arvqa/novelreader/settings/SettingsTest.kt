@@ -33,6 +33,9 @@ class SettingsTest {
         "font_family" to "Mono",
         "font_size_sp" to 24,
         "line_spacing" to 1.9f,
+        "reader_margins" to 1.5f,
+        "reader_justify" to true,
+        "reader_brightness" to 0.25f,
         "theme" to "Black",
         "page_turning" to false,
         "auto_continue" to false,
@@ -68,6 +71,9 @@ class SettingsTest {
         font = ReaderFont.Mono
         fontSizeSp = 24
         lineSpacing = 1.9f
+        margins = 1.5f
+        justify = true
+        brightness = 0.25f
         theme = ReaderTheme.Black
         pageTurning = false
         autoContinue = false
@@ -126,6 +132,8 @@ class SettingsTest {
         assertEquals(ReaderFont.Serif, settings.font)
         assertEquals(18, settings.fontSizeSp)
         assertEquals(1.6f, settings.lineSpacing)
+        assertEquals(1f, settings.margins)
+        assertNull(settings.brightness)
         assertNull(settings.theme)
         assertEquals(1f, settings.aloudSpeed)
         assertNull(settings.aloudVoice)
@@ -141,7 +149,7 @@ class SettingsTest {
         assertEquals(TimeStyle.Phone, settings.timeStyle)
         assertEquals(listOf(0, 0), listOf(settings.minutesGoal, settings.booksGoal))
         val on = with(settings) { listOf(pageTurning, autoContinue, aloudContinue, bookHistoryEnabled, recordStats, downloadOnWifiOnly, historyEnabled) }
-        val off = with(settings) { listOf(keepScreenOn, booksAsList, inBooks, fullScreen, novelsAsGrid, browsingRemoved) }
+        val off = with(settings) { listOf(justify, keepScreenOn, booksAsList, inBooks, fullScreen, novelsAsGrid, browsingRemoved) }
         assertEquals(listOf(true), on.distinct())
         assertEquals(listOf(false), off.distinct())
     }
@@ -169,7 +177,7 @@ class SettingsTest {
         assertNull(settings.theme)
         assertEquals(BookStyle(), settings.bookStyle)
         settings.fontSizeSp = 99
-        assertEquals(28, prefs.getInt("font_size_sp", 0))
+        assertEquals(40, prefs.getInt("font_size_sp", 0))
         settings.theme = ReaderTheme.Dark
         settings.theme = null
         assertEquals(false, prefs.contains("theme"))

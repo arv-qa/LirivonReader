@@ -15,6 +15,12 @@ Give the address of one of its chapters. If the site asks you to sign in or prov
 **The list doesn't show all the chapters**
 It has the ones you opened or downloaded. [Download the whole novel](https://github.com/arv-qa/LirivonReader/wiki/Offline-Downloads) to fill it.
 
+**A saved chapter has no pictures**
+Chapters saved before version 9.6.0 have only the text. Remove the chapter and [save it again](https://github.com/arv-qa/LirivonReader/wiki/Offline-Downloads).
+
+**"This page stopped working"**
+Android stopped the page twice in a row, often because the phone was short of memory. Close other apps, then tap **Try again**. Reader Mode or Clean Web may help on a heavy page.
+
 **Chapters that need a sign-in**
 Sign in on the site's page, as in any phone browser, then read as usual.
 
@@ -27,10 +33,16 @@ Install a voice for the chapter's language in your phone's text-to-speech settin
 **Read aloud stops at the end of a chapter**
 Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="Sliders"> while it reads, and check that **Go on to the next chapter** is on and the sleep timer is off. It also stops, and says why, when the site doesn't answer, asks you to sign in or checks that you are human. Open the next chapter's page once and start again from there. When you read from Downloads, it stops where the downloaded chapters end.
 
+**Read aloud paused by itself**
+Another app is using the sound, or your headphones were unplugged. After a call it goes on by itself. After music or a video, tap play.
+
 ## Books and comics
 
 **A book can't be opened**
 Its text may be locked by copy protection, the file may be damaged, or it may be a kind the app doesn't read, such as CBR or DjVu. See [Kinds of file](https://github.com/arv-qa/LirivonReader/wiki/Books#kinds-of-file).
+
+**"This book's pages keep stopping, so it was closed"**
+Android stopped the book's pages again and again, often because the phone was short of memory. Close other apps and open the book again. Your place is kept.
 
 **The file ends in .acsm**
 It isn't the book. It is a ticket that Adobe's own software uses to download a copy-protected book, so there is nothing in it to read.

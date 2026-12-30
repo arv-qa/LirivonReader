@@ -37,7 +37,11 @@ private const val MAX_PICTURE_BYTES = 30L * 1024 * 1024
 internal suspend fun picture(file: Resource, width: Int): Bitmap? {
     val size = file.length().getOrNull() ?: return null
     if (size > MAX_PICTURE_BYTES) return null
-    val bytes = file.read().getOrNull() ?: return null
+    return pictureIn(file.read().getOrNull() ?: return null, width)
+}
+
+/** The picture in [bytes], made smaller while it stays at least [width] wide, or null when it can't be drawn. */
+internal fun pictureIn(bytes: ByteArray, width: Int): Bitmap? {
     // Measured first, as a small file can hold a picture too big for memory.
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)

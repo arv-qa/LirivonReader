@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -113,6 +114,12 @@ private fun LookUpPanel(lookUp: LookUp, text: String, onDismiss: () -> Unit) {
                                 settings.userAgentString = chromeUserAgent(settings.userAgentString)
                                 webViewClient = object : WebViewClient() {
                                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !isWebUrl(request.url.toString())
+
+                                    // Without true, Android closes the whole app when it stops the page.
+                                    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                                        onDismiss()
+                                        return true
+                                    }
                                 }
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onProgressChanged(view: WebView, progress: Int) {

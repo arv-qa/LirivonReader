@@ -1,8 +1,8 @@
 Just the chapter text, without the website around it. Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/reader_mode.png" width="20" height="20" align="top" alt="Reader"> **Reader** on any chapter page. Tap the back arrow, or your phone's Back, to return to the web page.
 
-| Reader Mode |
-| :-: |
-| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/reader.png" width="250" alt="Drawn preview: Reader Mode"> |
+| Reader Mode | A picture, a table and a scene break | Text settings |
+| :-: | :-: | :-: |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/reader.png" width="250" alt="Drawn preview: Reader Mode"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/reader-pictures.png" width="250" alt="Drawn preview: a chapter with a map, a table of stats and a scene break"> | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/reader-settings.png" width="250" alt="Drawn preview: the text settings over a chapter"> |
 
 ## Text settings
 
@@ -10,13 +10,27 @@ Tap **Aa** at the top.
 
 | Setting | Choices |
 | --- | --- |
-| Text size | 14 to 28, starting at 18 |
+| Text size | 14 to 40, starting at 18 |
 | Line spacing | Compact, Normal or Relaxed |
+| Margins | From none to three times the usual ones |
+| Justify the text | On or off. On makes both edges of the text straight |
 | Font | Serif, Sans serif or Monospace |
 | Theme | Auto, Sepia, Dark or Black. Auto is Sepia, or Dark when the app is in [dark mode](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#dark-mode) |
+| Brightness | The phone's, or your own, which Reader Mode keeps to itself |
 | Tap the sides or press a volume key to turn the page | On or off |
 | Go on to the next chapter at the end | On or off |
 | Keep the screen on while reading | On or off |
+
+The sheet opens half way. Drag it up to see the rest.
+
+## Pictures and tables
+
+Reader Mode shows the chapter's pictures, *italics*, **bold**, tables, such as a character's stats, and the breaks between scenes.
+
+- **Tap a picture** to see it on the whole screen, and pinch to zoom. When tapping the sides turns the page, tap the middle of the picture.
+- **A picture that didn't load** says so. Tap it to try again.
+- **Ads are left out,** by the same lists as in [Clean Web](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes).
+- **Saved chapters** keep their pictures. Those saved before version 9.6.0 have only the text: remove and save them again to get the rest.
 
 ## Moving around
 
@@ -58,6 +72,15 @@ While it reads, a bar at the top shows the speed and a cross that stops it. Tap 
 | <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/read-aloud.png" width="250" alt="The read aloud options over a book"> |
 
 The speed, the voice and going on are remembered, and are the same in books.
+
+### Calls, headphones and the lock screen
+
+Read aloud behaves like a music player:
+
+- **A call,** or another app that needs the sound for a moment, pauses it. It goes on by itself afterwards. When another app starts playing music or a video, it stays paused until you start it again.
+- **Unplugging your headphones,** or switching them off, pauses it, so your phone doesn't start speaking out loud.
+- **The buttons on your headphones** pause it and start it again.
+- **The lock screen and the notification** show the novel and the chapter, with buttons to pause and stop. In [incognito mode](https://github.com/arv-qa/LirivonReader/wiki/Incognito-Mode) they show no titles.
 
 ## Save the chapter
 
