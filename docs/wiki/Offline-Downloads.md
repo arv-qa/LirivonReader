@@ -8,6 +8,8 @@ Lirivon can save a novel's chapters on your phone, so you can read them without 
 
 Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/download.png" width="20" height="20" align="top" alt="Download arrow"> in any of the three modes, then **Save this chapter**. **Remove the saved chapter** in the same menu deletes the copy.
 
+The chapter's [pictures](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#pictures-and-tables) are saved with it, up to 100. One that can't be fetched is left out, and the text is saved all the same.
+
 ## Download a whole novel
 
 1. Open the novel from your shelf and tap **Download**. While reading, you can also tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/download.png" width="20" height="20" align="top" alt="Download arrow">, then **Download the novel**. A novel that isn't on your shelf has to be added first.
@@ -37,6 +39,10 @@ To get the **whole novel**, choose all the listed chapters. Once they are saved,
 | Android's limit of six hours a day for background downloads | Open the app and resume |
 
 Lirivon never tries to get around a sign-in or a human check, so some sites can't be downloaded. The check at the start tells you.
+
+## Chapters saved before version 9.6.0
+
+They have only the text, without pictures, italics, bold, tables and scene breaks. To get those, remove the chapters and download them again.
 
 ## Read what you saved
 

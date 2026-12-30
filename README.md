@@ -20,7 +20,9 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 - **Your shelf** is a list or a grid of covers, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at. A novel's page says what it is about and whether it is ongoing or completed, when its site does. **Refresh all** updates every novel and marks those with a new chapter. **Edit address** keeps your place when a novel's site moves.
 - **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
 - **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.
-- **Reader** has themes, text settings, highlights, search, look up and translation with Google, and read aloud that goes on from chapter to chapter. Bookmarks, history and tabs cover all your novels.
+- **Reader** shows the chapter with its pictures, italics and tables. It has themes, text settings, highlights, search, look up and translation with Google, and read aloud that goes on from chapter to chapter, pauses for calls and follows the buttons on your headphones. Bookmarks, history and tabs cover all your novels.
+
+  ![Design previews of a chapter in Reader Mode, one with a picture, a table and a scene break, the same in the dark theme with larger text, and the text settings](docs/design/reader-mode.png)
 
 ## Books
 
@@ -117,7 +119,7 @@ Download the APK from the [latest release](https://github.com/arv-qa/LirivonRead
 
 ## Build and release
 
-`./gradlew assembleRelease lint testDebugUnitTest` builds the APK, signed with the debug key, and runs the checks. The Build workflow does the same when run by hand, with only the tests of what could lose or leak a reader's data and of opening books, and then tries the APK on an emulator.
+`./gradlew assembleRelease lint testDebugUnitTest` builds the APK, signed with the debug key, and runs the checks. The Build workflow does the same when run by hand, and then tries the APK on an emulator.
 
 To release, change `versionCode` and `versionName` in `app/build.gradle.kts`, add the notes as `docs/releases/v<versionName>.md`, add the version to the history in `readme.html`, and explain it in simple words in `docs/wiki/Updates.md` (make it the latest version there and in `docs/wiki/Home.md`). Once that is on `main`, the Release workflow tags it, and the tag's build tries the signed APK on an emulator and publishes it as a GitHub release. The [wiki](https://github.com/arv-qa/LirivonReader/wiki/Building-and-Releasing#signing) says how releases are signed and how to check an APK.
 

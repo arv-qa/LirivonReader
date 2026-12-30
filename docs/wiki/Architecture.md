@@ -89,7 +89,7 @@ flowchart LR
     WebView --> Normal[Normal Web]
     WebView -->|rendered page| Extract[ChapterExtractor]
     Extract --> Reader[Reader Mode]
-    Extract --> Files[Saved chapters]
+    Extract --> Files[Saved chapters and their pictures]
     Files --> Reader
     Reader --> Aloud[Read aloud]
     Aloud -->|next chapter| Files
@@ -99,13 +99,14 @@ flowchart LR
 ```
 
 - **Clean Web** checks each request a page makes against the filter lists before it goes out, and adds CSS that hides leftover ad boxes. The lists are compiled once after an install or update, and the engine loads when the first page opens.
-- **Reader Mode** takes the chapter from the page as the WebView rendered it. It never fetches the page a second time.
+- **Reader Mode** takes the chapter from the page as the WebView rendered it. It never fetches the page a second time. `ChapterExtractor` makes blocks of it: paragraphs with their italics and bold, headings, pictures, tables and scene breaks. Only the pictures are fetched, when they show or the chapter is saved, and not those the filter lists name.
 - **WebNovel** has rules of its own, in `data/WebNovel.kt`: its pages have two addresses each, its phone site shows chapters on the novel's own page, below the reviews, and a chapter's page takes in the next ones as the reader scrolls. `WebNovelTest` covers them.
-- **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing.
+- **Downloads** render each chapter in a WebView that is never shown, one at a time with at least two seconds between them. A chapter counts as saved only when its file matches its checksum, so stopping the app at any point loses nothing. `ChapterPictures` keeps the pictures beside the chapters, in a folder for each.
 - **Covers, status and descriptions:** a chapter's page links to the novel's own page (`novelLink`). `Shelf.fetchDetails` renders that page out of sight, `novelPage` reads the status, the description and the addresses of possible covers from it, and `NovelCovers` keeps the first picture that is higher than wide in the app's private files. `Shelf.refreshAll` does this for every novel, one at a time, and looks for a next chapter. A chapter counts as new only when an earlier check found none after the same last chapter.
 
-- **Read aloud:** `ReadAloudService` speaks with Android's text-to-speech, and `ReadAloud` tells the screens what it reads. It gets each next chapter from an `AloudTitle`, which outlives the screen: `webAloud` takes it from the saved chapters or renders its page out of sight as a download does, and `bookAloud` opens the book's file again. The next chapter is fetched five paragraphs before the end. `ReadAloudTest` covers it.
+- **Read aloud:** `ReadAloudService` speaks with Android's text-to-speech, and `ReadAloud` tells the screens what it reads. It gets each next chapter from an `AloudTitle`, which outlives the screen: `webAloud` takes it from the saved chapters or renders its page out of sight as a download does, and `bookAloud` opens the book's file again. The next chapter is fetched five paragraphs before the end. `ReadAloudTest` covers it. It takes the phone's audio focus while it speaks, so that calls and other players pause it, and its `MediaSession` takes the buttons of headphones and the lock screen. Android sends those to the app that last played sound of its own, which speech isn't, so the service also plays half a second of silence.
 - **Define and Translate:** `rememberLookUp` shows a Google page in a WebView of its own over the screen. Translate hands the text to the Google Translate app instead when that is installed, but not in incognito mode.
+- **A page's process that stops:** Android can stop the process that draws web pages, and closes the app unless it handles that. `CleanWebViewClient` does: `BrowserScreen` drops the WebView and loads the page again, once in 20 seconds. `PageLoader` counts the page as not loaded, and `LostPages` does the same for Readium's pages, whose book opens again at its place. `PageGoneTest` covers it.
 - **Pausing pages:** `BrowserScreen` pauses the selected tab's WebView a few seconds after something covers it, once its page has loaded and given its chapter, as Reader Mode's Next loads the next page underneath. Only the last three tabs keep a WebView, and when Android asks for memory only the selected one does.
 
 ### Books and comics

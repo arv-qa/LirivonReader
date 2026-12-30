@@ -13,11 +13,11 @@ The app has code for 64-bit ARM only. Google's x86_64 emulator images of Android
 ./gradlew assembleRelease lint testDebugUnitTest
 ```
 
-This builds the APK, signed with the debug key, and runs the checks. The build downloads EasyList and EasyPrivacy into the APK. The **Build** workflow on GitHub does the same when run by hand, but runs only the tests of what could lose or leak a reader's data and of opening books.
+This builds the APK, signed with the debug key, and runs the checks. The build downloads EasyList and EasyPrivacy into the APK. The **Build** workflow on GitHub does the same when run by hand.
 
 ## The test on an emulator
 
-After each build the **Build** workflow opens the APK on an emulator with Android 14. `.github/emulator/try_app.py` goes through the app by what is on the screen: the welcome screen, a web page, Settings, a book, incognito mode, look up, read aloud and highlights. It fails when something isn't there or the app crashed, and keeps pictures and the log as **screens** on the run's page. A release is published only when it passes.
+After each build the **Build** workflow opens the APK on an emulator with Android 14. `.github/emulator/try_app.py` goes through the app by what is on the screen: the welcome screen, a web page, the same page in Reader Mode, Settings, a book, incognito mode, look up, read aloud and highlights. It also stops the page's process, to see that the app stays open, and pauses read aloud as a headset does. It fails when something isn't there or the app crashed, and keeps pictures and the log as **screens** on the run's page. A release is published only when it passes.
 
 To try a published version without building, run the workflow by hand with its version, such as `v9.5.0`, or with the number of the run that built an APK. With a phone or an emulator connected, `python3 .github/emulator/try_app.py <apk>` does the same on your computer. It installs the app there, so don't use a phone whose library you want to keep.
 

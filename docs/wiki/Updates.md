@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.5.1. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 9.6.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -12,7 +12,7 @@ Each version installs over the one before and keeps your data. The downloads are
 | [Version 6](#version-6) | Books, the welcome screen and automatic backups |
 | [Version 7](#version-7) | The Web Novels shelf, more book formats, and Comics |
 | [Version 8](#version-8) | The name Lirivon, incognito mode, chapter lists that follow your reading, reading stats, covers for web novels, and dark mode |
-| [Version 9](#version-9) | Themes, one Settings screen, Refresh all, and what each web novel is about, less battery and memory use, and read aloud that goes on, with Define and Translate |
+| [Version 9](#version-9) | Themes, one Settings screen, Refresh all, and what each web novel is about, less battery and memory use, read aloud that goes on, with Define and Translate, and pictures and tables in Reader Mode |
 
 > Up to version 7.6.0 the app was called NovelReader. Some things named below, such as the address bar and incognito tabs, were removed or replaced in a later version. [All features](https://github.com/arv-qa/LirivonReader/wiki/All-Features) lists what the app has now.
 
@@ -322,7 +322,7 @@ Each version installs over the one before and keeps your data. The downloads are
 - **[Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word).** Select a word or a sentence, and Google explains or translates it without leaving the app.
 - **[Highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights).** One list of everything you highlighted in novels and books, with your notes. You can save it as a file.
 
-### [9.5.1](https://github.com/arv-qa/LirivonReader/releases/tag/v9.5.1) · 29 December 2026 · latest
+### [9.5.1](https://github.com/arv-qa/LirivonReader/releases/tag/v9.5.1) · 29 December 2026
 
 **Fixes for novels from WebNovel.**
 
@@ -330,6 +330,15 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Covers** of WebNovel novels show. For novels you already have, tap **[Refresh all](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#refresh-all)** once.
 - **[Add a novel](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#add-a-novel) from its own page** on WebNovel. It starts at the first chapter.
 - **Quicker news.** The app also looks for a new version when you come back to it.
+
+### [9.6.0](https://github.com/arv-qa/LirivonReader/releases/tag/v9.6.0) · 30 December 2026 · latest
+
+**Chapters look the way their authors wrote them, and read aloud behaves like a music player.**
+
+- **[Pictures, italics, bold, tables and scene breaks](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#pictures-and-tables)** show in Reader Mode, also in chapters you download from now on.
+- **More [text settings](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#text-settings)** in Reader Mode: margins, justified text, brightness, and larger text.
+- **[Read aloud](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#calls-headphones-and-the-lock-screen)** pauses for a call and goes on after it. It also pauses when you unplug your headphones, and their buttons and the lock screen control it.
+- **The app stays open** when Android stops a web page or a book's page. It loads the page again.
 
 ---
 

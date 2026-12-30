@@ -23,17 +23,19 @@ Everything Lirivon does, on one page.
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/tune.png" width="20" height="20" align="top" alt="View button"> Reader Mode
 
-- [Text size, line spacing, three fonts, and Auto, Sepia, Dark and Black themes](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode)
+- [Text size, line spacing, margins, justified text, brightness, three fonts, and Auto, Sepia, Dark and Black themes](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode)
+- [Pictures, italics, bold, tables and scene breaks](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#pictures-and-tables)
 - Page turns by tapping or with the volume keys, and going on to the next chapter by scrolling
 - Highlights in three colours, and search in the chapter
 - [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) for selected text, with Google
 - [Read aloud](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#read-aloud) from chapter to chapter with the screen off, with speed, voice and a sleep timer
+- It [pauses for calls and when headphones are unplugged](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#calls-headphones-and-the-lock-screen), and follows the buttons on headphones and the lock screen
 - Show it the right text on a site where it goes wrong, and report the problem
 - Keep the screen on
 
 ## <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/download.png" width="20" height="20" align="top" alt="Download arrow"> Offline
 
-- [Save one chapter or a whole novel](https://github.com/arv-qa/LirivonReader/wiki/Offline-Downloads), from any mode
+- [Save one chapter or a whole novel](https://github.com/arv-qa/LirivonReader/wiki/Offline-Downloads), from any mode, with its pictures
 - Follows Next and Previous to fill gaps and reach the ends
 - Runs in the background, with pause, resume, cancel and retry
 - Wi-Fi only, a check before it starts, and an estimate of the storage
@@ -93,5 +95,6 @@ Everything Lirivon does, on one page.
 - Feedback and Reader reports by a GitHub form
 - The novel, book and comic you read last on the [welcome screen](https://github.com/arv-qa/LirivonReader/wiki/Getting-Started#the-welcome-screen)
 - Hold to select, and remove several novels, books or comics at once or change their status
+- Pages that load again when Android stops them, instead of closing the app
 - Web pages that pause while something covers them, to save battery
 - About 5 MB to download
