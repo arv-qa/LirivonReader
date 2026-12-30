@@ -317,7 +317,7 @@ private fun Head(
     }
 }
 
-/** What the novel is about: its first line, or all of [text] once tapped. A long one scrolls, so the chapters keep their room. */
+/** What the novel is about: its first four lines, or all of [text] once tapped. A long one scrolls, so the chapters keep their room. */
 @Composable
 private fun Summary(text: String) {
     var open by rememberSaveable(text) { mutableStateOf(false) }
@@ -328,9 +328,10 @@ private fun Summary(text: String) {
         verticalAlignment = Alignment.Bottom,
     ) {
         Text(
-            text,
+            // The empty lines between paragraphs would take up some of the four.
+            if (open) text else text.replace("\n\n", "\n"),
             style = MaterialTheme.typography.bodyMedium,
-            maxLines = if (open) Int.MAX_VALUE else 1,
+            maxLines = if (open) Int.MAX_VALUE else 4,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!open) longer = it.hasVisualOverflow },
             modifier = Modifier.weight(1f).then(if (open) Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState()) else Modifier),
