@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
@@ -69,9 +70,6 @@ private const val PICTURE_WIDTH = 1600
 
 /** Pages that stop again this soon would go on doing so. */
 internal const val LOST_AGAIN_MS = 20_000L
-
-/** How much of the screen a swipe has to cross to turn the page, however fast it is. */
-internal const val TURN_AFTER = 1 / 3f
 
 /**
  * Runs [restore], which brings back the activity's Fragments after Android closed the app,
@@ -249,10 +247,12 @@ fun BookReaderScreen(
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         var toLeft: Boolean? = null
                         var turning = false
+                        val finger = VelocityTracker()
                         while (true) {
                             val event = awaitPointerEvent(PointerEventPass.Initial)
                             val change = event.changes.first()
                             val moved = change.position - down.position
+                            finger.addPosition(change.uptimeMillis, change.position)
                             if (toLeft == null) {
                                 // A second finger, or a press held long enough to select text, is not a swipe.
                                 val held = change.uptimeMillis - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis
@@ -267,8 +267,9 @@ fun BookReaderScreen(
                             val pulled = ((if (toLeft) -moved.x else moved.x) / size.width).coerceAtLeast(0f)
                             if (turning) pages.curler.drag(pulled)
                             if (event.changes.none { it.pressed }) {
-                                val over = pulled > TURN_AFTER
-                                if (turning) pages.curler.release(over) else if (over) pages.endSwipe(toLeft)
+                                val speed = finger.calculateVelocity().x.let { if (toLeft) -it else it }
+                                val over = turnsPage(pulled, speed / density)
+                                if (turning) pages.curler.release(over, speed / size.width) else if (over) pages.endSwipe(toLeft)
                                 return@awaitEachGesture
                             }
                         }

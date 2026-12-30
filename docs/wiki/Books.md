@@ -52,7 +52,7 @@ The largest file it takes is 500 MB.
 
 Tap the middle of the page to show or hide the controls.
 
-- **Turn pages:** swipe across at least a third of the screen, tap a side of the page, or press a volume key.
+- **Turn pages:** swipe across a third of the screen, or flick quickly, tap a side of the page, or press a volume key.
 - **Move around:** drag the slider at the bottom to go anywhere, then tap **Back to** to return. **Contents** lists the chapters, and your bookmarks and highlights.
 - **Footnotes:** tap a note's number to read the note over the page. **Go to the note** opens it where it stands in the book. This needs a book that marks its notes as notes, as many EPUB and FB2 books do.
 - **Links:** after a link takes you elsewhere in the book, **Back to** returns you to the page you left.

@@ -2,6 +2,7 @@ package com.arvqa.novelreader.books
 
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -27,5 +28,15 @@ class PageCurlTest {
         val corners = liftedCorners(Offset(top, 0f), Offset(bottom, 2000f), 1000f, 2000f)
         assertEquals(3, corners.size)
         assertTrue(corners.all { it.x <= 1000f && it.y > 0f })
+    }
+
+    @Test
+    fun aSwipeTurnsThePagePastAThirdOrWhenQuick() {
+        assertTrue(turnsPage(pulled = 0.4f, speed = 0f))
+        assertFalse(turnsPage(pulled = 0.3f, speed = 100f))
+        assertTrue(turnsPage(pulled = 0.2f, speed = 600f))
+        assertFalse(turnsPage(pulled = 0.1f, speed = 2000f))
+        // Quick, but on the way back.
+        assertFalse(turnsPage(pulled = 0.2f, speed = -600f))
     }
 }
