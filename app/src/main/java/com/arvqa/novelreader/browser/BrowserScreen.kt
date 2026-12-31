@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.arvqa.novelreader.NovelReaderApp
+import com.arvqa.novelreader.R
 import com.arvqa.novelreader.adblock.FilterEngine
 import com.arvqa.novelreader.books.Brightness
 import com.arvqa.novelreader.books.LOST_AGAIN_MS
@@ -71,6 +72,7 @@ import com.arvqa.novelreader.feedback.SessionLog
 import com.arvqa.novelreader.feedback.feedbackUrl
 import com.arvqa.novelreader.incognito.IncognitoWebView
 import com.arvqa.novelreader.incognito.LocalMode
+import com.arvqa.novelreader.library.MenuButton
 import com.arvqa.novelreader.library.MenuOption
 import com.arvqa.novelreader.library.OptionsMenu
 import com.arvqa.novelreader.novels.AddNovelDialog
@@ -969,10 +971,9 @@ fun BrowserScreen(
     BackHandler(enabled = picking && !onShelf) { picking = false }
     Box(modifier) {
         Column {
-            val refresh = MenuOption("Refresh") { selectedTab.webView?.reload() }
             val desktop = MenuOption("Desktop site", checked = selectedTab.desktop, onClick = ::toggleDesktopSite)
             if (selectedTab.plain) {
-                PlainTopBar(selectedTab.title ?: hostOf(pageUrl), onClose = ::closePlain) { OptionsMenu(listOf(refresh, desktop)) }
+                PlainTopBar(selectedTab.title ?: hostOf(pageUrl), onClose = ::closePlain) { OptionsMenu(listOf(MenuOption("Refresh") { selectedTab.webView?.reload() }, desktop)) }
             } else {
                 val name = novel?.novel?.let { it.title ?: it.siteDomain }
                 ReadingTopBar(
@@ -984,8 +985,6 @@ fun BrowserScreen(
                 ) {
                     OptionsMenu(
                         listOfNotNull(
-                            refresh,
-                            MenuOption("Forward", enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
                             MenuOption(if (bookmarked) "Remove bookmark" else "Bookmark this page") {
                                 scope.launch {
                                     if (bookmarked) {
@@ -1003,6 +1002,11 @@ fun BrowserScreen(
                             MenuOption("Show Reader the chapter text", onClick = ::startPicking),
                             // The report is public, and names the page.
                             MenuOption("Report a Reader problem", onClick = ::reportExtraction).takeUnless { incognito },
+                        ),
+                        buttons = listOf(
+                            MenuButton("Back", R.drawable.ic_arrow_back, enabled = selectedTab.canGoBack) { selectedTab.webView?.goBack() },
+                            MenuButton("Forward", R.drawable.ic_arrow_forward, enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
+                            MenuButton("Refresh", R.drawable.ic_refresh) { selectedTab.webView?.reload() },
                         ),
                     )
                 }
