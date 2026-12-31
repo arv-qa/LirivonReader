@@ -121,7 +121,7 @@ import org.json.JSONTokener
  * A site opens in the mode last chosen for it with the mode buttons. Each tab has its own
  * WebView; the page area shows the selected tab's. [downloads] is the offline library of whole
  * novels, and [shelf] the same novels with the reader's place in each. [onBooks] opens the Books
- * section, which covers this one while [shown] is false. A link in a book opens here through
+ * section. It or Settings, which [onSettings] opens, covers this one while [shown] is false. A link in a book opens here through
  * [link], as a page with a Close button, and [onLinkOpened] is called once it has. [shared] is
  * a novel's page that another app shared, for the Add a novel dialog, and [onSharedOpened] is
  * called once that shows. [resume] is a novel to go on reading, picked on the welcome screen,
@@ -1004,6 +1004,7 @@ fun BrowserScreen(
                             MenuOption("Show Reader the chapter text", onClick = ::startPicking),
                             // The report is public, and names the page.
                             MenuOption("Report a Reader problem", onClick = ::reportExtraction).takeUnless { incognito },
+                            MenuOption("Settings", onClick = onSettings),
                         ),
                         buttons = listOf(
                             MenuButton("Back", R.drawable.ic_arrow_back, enabled = selectedTab.canGoBack) { selectedTab.webView?.goBack() },
@@ -1177,6 +1178,7 @@ fun BrowserScreen(
                 stats = stats,
                 loading = loadingChapter,
                 settings = settings,
+                shown = shown,
                 startParagraph = startParagraph,
                 onProgress = { paragraph, percent ->
                     scope.launch {
@@ -1196,6 +1198,7 @@ fun BrowserScreen(
                     }
                 },
                 onBack = ::closeReader,
+                onSettings = onSettings,
                 onReport = ::reportExtraction.takeUnless { incognito || current === followed },
                 onPickText = if (overPage) ::startPicking else null,
                 downloadButton = {

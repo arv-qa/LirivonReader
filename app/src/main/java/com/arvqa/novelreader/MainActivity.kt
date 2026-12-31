@@ -131,7 +131,7 @@ open class MainActivity : FragmentActivity() {
                     // Web Novels stays underneath Books, so its tabs are as they were on return.
                     BrowserScreen(
                         app.filterEngine, app::loadFilters, app.database, app.settings, app.downloads, app.shelf, app.stats,
-                        shown = !app.settings.inBooks,
+                        shown = !app.settings.inBooks && !settings,
                         onBooks = { app.settings.inBooks = true },
                         link = link,
                         onLinkOpened = { link = null },

@@ -116,6 +116,7 @@ private val MARGIN = 24.dp
  * text that came out wrong, [downloadButton] is the download arrow at the top, [onPickText] lets the reader show where the chapter text is
  * on the page, and [onForgetPick] forgets that place for the site; each is null when it
  * can't be used. [loadPicture] gets a picture of the chapter. What is read counts for [item] in the [stats], and [aloud] is the novel for read aloud.
+ * [onSettings] opens Settings. While that or Books covers the chapter, [shown] is false and the volume keys don't turn its pages.
  */
 @Composable
 fun ReaderScreen(
@@ -125,9 +126,11 @@ fun ReaderScreen(
     stats: ReadingStats,
     loading: Boolean,
     settings: Settings,
+    shown: Boolean,
     startParagraph: Int,
     onProgress: (paragraph: Int, percent: Float) -> Unit,
     onBack: () -> Unit,
+    onSettings: () -> Unit,
     onClose: (chapterUrl: String, paragraphText: String) -> Unit,
     onReport: (() -> Unit)?,
     downloadButton: @Composable () -> Unit,
@@ -155,9 +158,9 @@ fun ReaderScreen(
     val close by rememberUpdatedState(onClose)
     DisposableEffect(Unit) {
         onDispose {
-            val (shown, state) = current
-            val block = (state.firstVisibleItemIndex - listOfNotNull(shown.novelTitle, shown.chapterTitle).size).coerceAtLeast(0)
-            shown.textFrom(block)?.let { close(shown.url, it) }
+            val (last, state) = current
+            val block = (state.firstVisibleItemIndex - listOfNotNull(last.novelTitle, last.chapterTitle).size).coerceAtLeast(0)
+            last.textFrom(block)?.let { close(last.url, it) }
         }
     }
 
@@ -274,7 +277,7 @@ fun ReaderScreen(
     }
 
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(shown) { if (shown) focus.requestFocus() }
 
     /** Closes the find bar and gives focus back to the page, for the volume keys. */
     fun closeFind() {
@@ -296,7 +299,7 @@ fun ReaderScreen(
                     Key.VolumeUp -> false
                     else -> return@onPreviewKeyEvent false
                 }
-                if (!settings.pageTurning) return@onPreviewKeyEvent false
+                if (!settings.pageTurning || !shown) return@onPreviewKeyEvent false
                 // Take the key up too, so the volume does not change.
                 if (event.type == KeyEventType.KeyDown) turnPage(forward)
                 true
@@ -380,6 +383,7 @@ fun ReaderScreen(
                             onForgetPick?.let { MenuOption("Forget the text picked for this site", onClick = it) },
                             MenuOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
                             onReport?.let { MenuOption("Report text that looks wrong", onClick = it) },
+                            MenuOption("Settings", onClick = onSettings),
                         ),
                     )
                 }
