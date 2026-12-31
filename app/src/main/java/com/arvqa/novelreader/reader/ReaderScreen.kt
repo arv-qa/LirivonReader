@@ -88,6 +88,7 @@ import com.arvqa.novelreader.extract.ReaderBlock
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.library.MenuOption
 import com.arvqa.novelreader.library.OptionsMenu
+import com.arvqa.novelreader.library.RetractingBar
 import com.arvqa.novelreader.library.percentText
 import com.arvqa.novelreader.lookup.LookUp
 import com.arvqa.novelreader.lookup.rememberLookUp
@@ -116,6 +117,7 @@ private val MARGIN = 24.dp
  * text that came out wrong, [downloadButton] is the download arrow at the top, [onPickText] lets the reader show where the chapter text is
  * on the page, and [onForgetPick] forgets that place for the site; each is null when it
  * can't be used. [loadPicture] gets a picture of the chapter. What is read counts for [item] in the [stats], and [aloud] is the novel for read aloud.
+ * The bar at the top goes while the reader scrolls down, and is back when they scroll up.
  * [onSettings] opens Settings. While that or Books covers the chapter, [shown] is false and the volume keys don't turn its pages.
  */
 @Composable
@@ -176,6 +178,7 @@ fun ReaderScreen(
     val fontSize = settings.fontSizeSp
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    var barAway by remember { mutableStateOf(false) }
     var picture by remember(chapter.url) { mutableStateOf<Bitmap?>(null) }
     var showTextSettings by remember { mutableStateOf(false) }
 
@@ -232,6 +235,8 @@ fun ReaderScreen(
             openNext()
             return
         }
+        // Not back when turning back, as the shorter page would leave lines out.
+        if (forward) barAway = true
         val line = with(density) { (settings.fontSizeSp * settings.lineSpacing).sp.toPx() }
         val step = listState.layoutInfo.viewportSize.height - line
         scope.launch { listState.animateScrollBy(if (forward) step else -step) }
@@ -308,203 +313,218 @@ fun ReaderScreen(
             .focusable(),
     ) {
         Column {
-            val selected = selection
-            if (selected != null && onHighlight != null) {
-                HighlightBar(
-                    canRemove = touched().isNotEmpty(),
-                    onColor = { color ->
-                        val (block, range) = selected
-                        onRemoveHighlights(touched())
-                        onHighlight(
-                            Highlight(
-                                chapterUrl = normalizeUrl(chapter.url),
-                                block = block,
-                                start = range.min,
-                                end = range.max,
-                                text = texts[block].substring(range.min, range.max),
-                                color = color,
-                                createdAt = System.currentTimeMillis(),
-                            ),
-                        )
-                        selection = null
-                    },
-                    onRemove = {
-                        onRemoveHighlights(touched())
-                        selection = null
-                    },
-                    onLookUp = { kind ->
-                        val (block, range) = selected
-                        lookUp(kind, texts[block].substring(range.min, range.max))
-                        selection = null
-                    },
-                    onClose = { selection = null },
-                )
-            } else if (finding) {
-                FindBar(
-                    query = findQuery,
-                    onQueryChange = {
-                        findQuery = it
-                        findIndex = 0
-                    },
-                    current = if (currentMatch == null) 0 else findIndex + 1,
-                    total = matches.size,
-                    onPrevious = { findIndex = (findIndex - 1 + matches.size) % matches.size },
-                    onNext = { findIndex = (findIndex + 1) % matches.size },
-                    onClose = ::closeFind,
-                )
-            } else {
-                Row(Modifier.fillMaxWidth().padding(4.dp)) {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back to the web page")
-                    }
-                    Spacer(Modifier.weight(1f))
-                    downloadButton()
-                    IconButton(onClick = { finding = true }) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Find in chapter")
-                    }
-                    IconButton(onClick = {
-                        when {
-                            speaking -> ReadAloud.pause(context)
-                            readingThis -> ReadAloud.resume(context)
-                            else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, aloud)
-                        }
-                    }) {
-                        Icon(
-                            painterResource(if (speaking) R.drawable.ic_pause else R.drawable.ic_play_arrow),
-                            contentDescription = if (speaking) "Pause reading aloud" else "Read aloud",
-                        )
-                    }
-                    IconButton(onClick = { showTextSettings = true }) {
-                        Text("Aa", fontSize = 18.sp)
-                    }
-                    OptionsMenu(
-                        listOfNotNull(
-                            onPickText?.let { MenuOption("Show Reader the chapter text", onClick = it) },
-                            onForgetPick?.let { MenuOption("Forget the text picked for this site", onClick = it) },
-                            MenuOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
-                            onReport?.let { MenuOption("Report text that looks wrong", onClick = it) },
-                            MenuOption("Settings", onClick = onSettings),
-                        ),
-                    )
-                }
-            }
-            if (readingThis) AloudBar(settings)
-            HorizontalDivider(color = theme.muted)
-            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = theme.accent, trackColor = theme.muted)
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(horizontal = MARGIN * settings.margins, vertical = 16.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .nestedScroll(pullPastEnd)
-                    .pointerInput(settings.pageTurning, listState) {
-                        if (!settings.pageTurning) return@pointerInput
-                        // Watched before the paragraphs see it, as they take taps to select text.
-                        // A long press or a drag is not a tap; a tap while text is selected only clears it.
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                            val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                                waitForUpOrCancellation(PointerEventPass.Initial)
-                            } ?: return@awaitEachGesture
-                            if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop || selecting) {
-                                return@awaitEachGesture
-                            }
-                            when {
-                                up.position.x < size.width / 3f -> turnPage(forward = false)
-                                up.position.x > size.width * 2 / 3f -> turnPage(forward = true)
+            RetractingBar(
+                away = barAway,
+                onAway = { barAway = it },
+                modifier = Modifier.weight(1f),
+                held = finding,
+                // The text stays where it is under the finger that selects it.
+                over = selection != null,
+                bar = {
+                    Column(Modifier.background(theme.paper)) {
+                        val selected = selection
+                        if (selected != null && onHighlight != null) {
+                            HighlightBar(
+                                canRemove = touched().isNotEmpty(),
+                                onColor = { color ->
+                                    val (block, range) = selected
+                                    onRemoveHighlights(touched())
+                                    onHighlight(
+                                        Highlight(
+                                            chapterUrl = normalizeUrl(chapter.url),
+                                            block = block,
+                                            start = range.min,
+                                            end = range.max,
+                                            text = texts[block].substring(range.min, range.max),
+                                            color = color,
+                                            createdAt = System.currentTimeMillis(),
+                                        ),
+                                    )
+                                    selection = null
+                                },
+                                onRemove = {
+                                    onRemoveHighlights(touched())
+                                    selection = null
+                                },
+                                onLookUp = { kind ->
+                                    val (block, range) = selected
+                                    lookUp(kind, texts[block].substring(range.min, range.max))
+                                    selection = null
+                                },
+                                onClose = { selection = null },
+                            )
+                        } else if (finding) {
+                            FindBar(
+                                query = findQuery,
+                                onQueryChange = {
+                                    findQuery = it
+                                    findIndex = 0
+                                },
+                                current = if (currentMatch == null) 0 else findIndex + 1,
+                                total = matches.size,
+                                onPrevious = { findIndex = (findIndex - 1 + matches.size) % matches.size },
+                                onNext = { findIndex = (findIndex + 1) % matches.size },
+                                onClose = ::closeFind,
+                            )
+                        } else {
+                            Row(Modifier.fillMaxWidth().padding(4.dp)) {
+                                IconButton(onClick = onBack) {
+                                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = "Back to the web page")
+                                }
+                                Spacer(Modifier.weight(1f))
+                                downloadButton()
+                                IconButton(onClick = { finding = true }) {
+                                    Icon(painterResource(R.drawable.ic_search), contentDescription = "Find in chapter")
+                                }
+                                IconButton(onClick = {
+                                    when {
+                                        speaking -> ReadAloud.pause(context)
+                                        readingThis -> ReadAloud.resume(context)
+                                        else -> ReadAloud.play(context, chapter, listState.firstVisibleItemIndex - titleItems, aloud)
+                                    }
+                                }) {
+                                    Icon(
+                                        painterResource(if (speaking) R.drawable.ic_pause else R.drawable.ic_play_arrow),
+                                        contentDescription = if (speaking) "Pause reading aloud" else "Read aloud",
+                                    )
+                                }
+                                IconButton(onClick = { showTextSettings = true }) {
+                                    Text("Aa", fontSize = 18.sp)
+                                }
+                                OptionsMenu(
+                                    listOfNotNull(
+                                        onPickText?.let { MenuOption("Show Reader the chapter text", onClick = it) },
+                                        onForgetPick?.let { MenuOption("Forget the text picked for this site", onClick = it) },
+                                        MenuOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
+                                        onReport?.let { MenuOption("Report text that looks wrong", onClick = it) },
+                                        MenuOption("Settings", onClick = onSettings),
+                                    ),
+                                )
                             }
                         }
-                    },
+                        if (readingThis) AloudBar(settings)
+                        HorizontalDivider(color = theme.muted)
+                    }
+                },
             ) {
-                chapter.novelTitle?.let { title ->
-                    item {
-                        Text(
-                            title,
-                            fontFamily = font,
-                            fontStyle = FontStyle.Italic,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        )
-                        HorizontalDivider(color = theme.muted, modifier = Modifier.padding(bottom = 16.dp))
-                    }
-                }
-                chapter.chapterTitle?.let { title ->
-                    item {
-                        Text(
-                            title,
-                            fontFamily = font,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = (fontSize * 5 / 3).sp,
-                            lineHeight = 1.2.em,
-                            modifier = Modifier.padding(bottom = 16.dp),
-                        )
-                    }
-                }
-                itemsIndexed(chapter.blocks) { index, block ->
-                    val shade = if (readingThis && index == ReadAloud.paragraph) Modifier.background(theme.muted) else Modifier
-                    val text = highlightMatches(
-                        block.text,
-                        index,
-                        matches,
-                        findQuery.length,
-                        currentMatch,
-                        theme.accent.copy(alpha = 0.3f),
-                        theme.accent.copy(alpha = 0.7f),
-                        placed.filter { it.second.first == index }.map { (h, at) -> at.second to HIGHLIGHT_COLORS[h.color.coerceIn(HIGHLIGHT_COLORS.indices)] },
-                        (block as? ReaderBlock.Paragraph)?.styles.orEmpty(),
-                    )
-
-                    /** The characters [part] of the block, for the reader to select. */
-                    @Composable
-                    fun Selectable(part: IntRange, modifier: Modifier, justify: Boolean) {
-                        val first = part.first
-                        val here = selection?.takeIf { (of, range) -> of == index && range.min >= first && range.max <= part.last + 1 }?.second
-                        val selectedHere by rememberUpdatedState(here != null)
-                        // A read-only text field, as it is the one text whose selection the app can see.
-                        BasicTextField(
-                            value = TextFieldValue(text.subSequence(first, part.last + 1), here?.let { TextRange(it.start - first, it.end - first) } ?: TextRange.Zero),
-                            onValueChange = { value ->
-                                if (!value.selection.collapsed) selection = index to TextRange(value.selection.start + first, value.selection.end + first)
-                                else if (selectedHere) selection = null
+                Column {
+                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = theme.accent, trackColor = theme.muted)
+                    LazyColumn(
+                        state = listState,
+                        contentPadding = PaddingValues(horizontal = MARGIN * settings.margins, vertical = 16.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .nestedScroll(pullPastEnd)
+                            .pointerInput(settings.pageTurning, listState) {
+                                if (!settings.pageTurning) return@pointerInput
+                                // Watched before the paragraphs see it, as they take taps to select text.
+                                // A long press or a drag is not a tap; a tap while text is selected only clears it.
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                    val up = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                        waitForUpOrCancellation(PointerEventPass.Initial)
+                                    } ?: return@awaitEachGesture
+                                    if ((up.position - down.position).getDistance() > viewConfiguration.touchSlop || selecting) {
+                                        return@awaitEachGesture
+                                    }
+                                    when {
+                                        up.position.x < size.width / 3f -> turnPage(forward = false)
+                                        up.position.x > size.width * 2 / 3f -> turnPage(forward = true)
+                                    }
+                                }
                             },
-                            readOnly = true,
-                            textStyle = TextStyle(
-                                color = theme.ink,
-                                fontFamily = font,
-                                fontSize = fontSize.sp,
-                                lineHeight = settings.lineSpacing.em,
-                                textAlign = if (justify) TextAlign.Justify else TextAlign.Start,
-                            ),
-                            modifier = modifier.onFocusChanged { if (!it.isFocused && selectedHere) selection = null },
-                        )
-                    }
-                    when (block) {
-                        is ReaderBlock.Paragraph -> Selectable(block.text.indices, shade.padding(bottom = 14.dp), settings.justify)
-                        is ReaderBlock.Heading -> Text(
-                            text,
-                            fontFamily = font,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = (fontSize * 7 / 6).sp,
-                            modifier = shade.padding(vertical = 8.dp),
-                        )
-                        is ReaderBlock.Picture -> key(block) {
-                            ChapterPicture(block, loadPicture, theme, middleOnly = settings.pageTurning, onOpen = { picture = it })
+                    ) {
+                        chapter.novelTitle?.let { title ->
+                            item {
+                                Text(
+                                    title,
+                                    fontFamily = font,
+                                    fontStyle = FontStyle.Italic,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                                )
+                                HorizontalDivider(color = theme.muted, modifier = Modifier.padding(bottom = 16.dp))
+                            }
                         }
-                        is ReaderBlock.Break -> Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), contentAlignment = Alignment.Center) {
-                            HorizontalDivider(Modifier.fillMaxWidth(0.3f), thickness = 2.dp, color = theme.muted)
+                        chapter.chapterTitle?.let { title ->
+                            item {
+                                Text(
+                                    title,
+                                    fontFamily = font,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = (fontSize * 5 / 3).sp,
+                                    lineHeight = 1.2.em,
+                                    modifier = Modifier.padding(bottom = 16.dp),
+                                )
+                            }
                         }
-                        is ReaderBlock.Table -> ChapterTable(block, theme, shade) { Selectable(it, Modifier, justify = false) }
-                    }
-                }
-                if (settings.autoContinue && chapter.nextUrl != null) {
-                    item {
-                        Text(
-                            "Keep going for the next chapter",
-                            fontSize = 14.sp,
-                            fontStyle = FontStyle.Italic,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
-                        )
+                        itemsIndexed(chapter.blocks) { index, block ->
+                            val shade = if (readingThis && index == ReadAloud.paragraph) Modifier.background(theme.muted) else Modifier
+                            val text = highlightMatches(
+                                block.text,
+                                index,
+                                matches,
+                                findQuery.length,
+                                currentMatch,
+                                theme.accent.copy(alpha = 0.3f),
+                                theme.accent.copy(alpha = 0.7f),
+                                placed.filter { it.second.first == index }.map { (h, at) -> at.second to HIGHLIGHT_COLORS[h.color.coerceIn(HIGHLIGHT_COLORS.indices)] },
+                                (block as? ReaderBlock.Paragraph)?.styles.orEmpty(),
+                            )
+
+                            /** The characters [part] of the block, for the reader to select. */
+                            @Composable
+                            fun Selectable(part: IntRange, modifier: Modifier, justify: Boolean) {
+                                val first = part.first
+                                val here = selection?.takeIf { (of, range) -> of == index && range.min >= first && range.max <= part.last + 1 }?.second
+                                val selectedHere by rememberUpdatedState(here != null)
+                                // A read-only text field, as it is the one text whose selection the app can see.
+                                BasicTextField(
+                                    value = TextFieldValue(text.subSequence(first, part.last + 1), here?.let { TextRange(it.start - first, it.end - first) } ?: TextRange.Zero),
+                                    onValueChange = { value ->
+                                        if (!value.selection.collapsed) selection = index to TextRange(value.selection.start + first, value.selection.end + first)
+                                        else if (selectedHere) selection = null
+                                    },
+                                    readOnly = true,
+                                    textStyle = TextStyle(
+                                        color = theme.ink,
+                                        fontFamily = font,
+                                        fontSize = fontSize.sp,
+                                        lineHeight = settings.lineSpacing.em,
+                                        textAlign = if (justify) TextAlign.Justify else TextAlign.Start,
+                                    ),
+                                    modifier = modifier.onFocusChanged { if (!it.isFocused && selectedHere) selection = null },
+                                )
+                            }
+                            when (block) {
+                                is ReaderBlock.Paragraph -> Selectable(block.text.indices, shade.padding(bottom = 14.dp), settings.justify)
+                                is ReaderBlock.Heading -> Text(
+                                    text,
+                                    fontFamily = font,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = (fontSize * 7 / 6).sp,
+                                    modifier = shade.padding(vertical = 8.dp),
+                                )
+                                is ReaderBlock.Picture -> key(block) {
+                                    ChapterPicture(block, loadPicture, theme, middleOnly = settings.pageTurning, onOpen = { picture = it })
+                                }
+                                is ReaderBlock.Break -> Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 22.dp), contentAlignment = Alignment.Center) {
+                                    HorizontalDivider(Modifier.fillMaxWidth(0.3f), thickness = 2.dp, color = theme.muted)
+                                }
+                                is ReaderBlock.Table -> ChapterTable(block, theme, shade) { Selectable(it, Modifier, justify = false) }
+                            }
+                        }
+                        if (settings.autoContinue && chapter.nextUrl != null) {
+                            item {
+                                Text(
+                                    "Keep going for the next chapter",
+                                    fontSize = 14.sp,
+                                    fontStyle = FontStyle.Italic,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
