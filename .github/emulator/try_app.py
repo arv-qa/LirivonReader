@@ -85,6 +85,21 @@ def on_screen(words, wait):
     return False
 
 
+def bar_goes(words):
+    """Scrolls down the page and back up a little: the bar at the top, which has [words], is gone in between."""
+    see(words)
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+    adb("shell", "input", "swipe", str(width // 2), str(height * 6 // 10), str(width // 2), str(height * 3 // 10), "800")
+    end = time.time() + 30
+    # An empty list says that the screen couldn't be read.
+    while not (texts := [text for text, _, _ in nodes()]) or any(words in text for text in texts):
+        if time.time() > end:
+            raise SystemExit(f"Still on the screen after scrolling down: {words}")
+    print("gone", words, flush=True)
+    adb("shell", "input", "swipe", str(width // 2), str(height * 4 // 10), str(width // 2), str(height * 5 // 10), "800")
+    see(words)
+
+
 def open_book(how):
     """Opens the book with [how], from the Books library. The phone sometimes doesn't tell what a page says until it is opened again."""
     for _ in range(5):
@@ -183,11 +198,13 @@ def try_app(apk):
         if on_screen("Find in chapter", wait=20):
             break
     picture("2-reader")
+    bar_goes("Find in chapter")
     tap("Aa")
     see("Justify the text")
     picture("2-reader-text")
     back()
     tap("Back to the web page")
+    bar_goes("Back to your novels")
     # The buttons in the page's menu. The tab had the first page before this one.
     tap("More options")
     see("Forward", whole=True)

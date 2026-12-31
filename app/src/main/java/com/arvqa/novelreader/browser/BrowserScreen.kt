@@ -74,6 +74,7 @@ import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.library.MenuButton
 import com.arvqa.novelreader.library.MenuOption
 import com.arvqa.novelreader.library.OptionsMenu
+import com.arvqa.novelreader.library.RetractingBar
 import com.arvqa.novelreader.lookup.PageFrame
 import com.arvqa.novelreader.lookup.rememberLookUp
 import com.arvqa.novelreader.novels.AddNovelDialog
@@ -916,6 +917,9 @@ fun BrowserScreen(
         do delay(PAUSE_DELAY_MS) while (loadingChapter || selectedTab.readAfterLoad || selectedTab.resume || view.progress < 100)
         view.onPause()
     }
+    // The bar over a page goes while the reader scrolls down. It is there again on return to the page, and to offer another novel.
+    var barAway by remember { mutableStateOf(false) }
+    LaunchedEffect(selectedTab, covered, selectedTab.other) { barAway = false }
     DisposableEffect(Unit) {
         // When Android asks for memory, the pages of the other tabs go. They reload when shown.
         val callbacks = object : ComponentCallbacks2 {
@@ -973,104 +977,115 @@ fun BrowserScreen(
     BackHandler(enabled = picking && !onShelf) { picking = false }
     Box(modifier) {
         Column {
-            val desktop = MenuOption("Desktop site", checked = selectedTab.desktop, onClick = ::toggleDesktopSite)
-            if (selectedTab.plain) {
-                PlainTopBar(selectedTab.title ?: hostOf(pageUrl), onClose = ::closePlain) { OptionsMenu(listOf(MenuOption("Refresh") { selectedTab.webView?.reload() }, desktop)) }
-            } else {
-                val name = novel?.novel?.let { it.title ?: it.siteDomain }
-                ReadingTopBar(
-                    title = if (selectedTab.other != null && name != null) "Another novel" else name ?: selectedTab.title?.ifBlank { null } ?: hostOf(pageUrl),
-                    openTabs = tabs.all.count { it.url.isNotEmpty() },
-                    onBack = { onShelf = true },
-                    onIndex = novel?.let { { novelPage = it.novel.id } },
-                    onTabs = { showTabs = true },
-                ) {
-                    OptionsMenu(
-                        listOfNotNull(
-                            MenuOption(if (bookmarked) "Remove bookmark" else "Bookmark this page") {
-                                scope.launch {
-                                    if (bookmarked) {
-                                        database.bookmarks().delete(pageKey)
-                                    } else if (pageUrl.isNotEmpty()) {
-                                        database.bookmarks().save(Bookmark(pageKey, pageUrl, selectedTab.webView?.title, System.currentTimeMillis()))
+            RetractingBar(
+                away = barAway,
+                onAway = { barAway = it },
+                modifier = Modifier.weight(1f),
+                held = selectedTab.plain || finding || picking || selectedTab.pageError != null,
+                bar = {
+                    Column {
+                        val desktop = MenuOption("Desktop site", checked = selectedTab.desktop, onClick = ::toggleDesktopSite)
+                        if (selectedTab.plain) {
+                            PlainTopBar(selectedTab.title ?: hostOf(pageUrl), onClose = ::closePlain) { OptionsMenu(listOf(MenuOption("Refresh") { selectedTab.webView?.reload() }, desktop)) }
+                        } else {
+                            val name = novel?.novel?.let { it.title ?: it.siteDomain }
+                            ReadingTopBar(
+                                title = if (selectedTab.other != null && name != null) "Another novel" else name ?: selectedTab.title?.ifBlank { null } ?: hostOf(pageUrl),
+                                openTabs = tabs.all.count { it.url.isNotEmpty() },
+                                onBack = { onShelf = true },
+                                onIndex = novel?.let { { novelPage = it.novel.id } },
+                                onTabs = { showTabs = true },
+                            ) {
+                                OptionsMenu(
+                                    listOfNotNull(
+                                        MenuOption(if (bookmarked) "Remove bookmark" else "Bookmark this page") {
+                                            scope.launch {
+                                                if (bookmarked) {
+                                                    database.bookmarks().delete(pageKey)
+                                                } else if (pageUrl.isNotEmpty()) {
+                                                    database.bookmarks().save(Bookmark(pageKey, pageUrl, selectedTab.webView?.title, System.currentTimeMillis()))
+                                                }
+                                            }
+                                        },
+                                        MenuOption("Set as current chapter", enabled = novel != null && selectedTab.listed == null && selectedTab.other == null, onClick = ::setAsCurrent),
+                                        MenuOption("Add as a novel", enabled = selectedTab.listed == null && adding?.busy != true, onClick = ::addThisPage),
+                                        MenuOption("Find in page") { finding = true },
+                                        desktop,
+                                        MenuOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
+                                        MenuOption("Show Reader the chapter text", onClick = ::startPicking),
+                                        // The report is public, and names the page.
+                                        MenuOption("Report a Reader problem", onClick = ::reportExtraction).takeUnless { incognito },
+                                        MenuOption("Settings", onClick = onSettings),
+                                    ),
+                                    buttons = listOf(
+                                        MenuButton("Back", R.drawable.ic_arrow_back, enabled = selectedTab.canGoBack) { selectedTab.webView?.goBack() },
+                                        MenuButton("Forward", R.drawable.ic_arrow_forward, enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
+                                        MenuButton("Refresh", R.drawable.ic_refresh) { selectedTab.webView?.reload() },
+                                    ),
+                                )
+                            }
+                            val findView = selectedTab.webView
+                            if (finding && findView != null) {
+                                WebFindBar(findView, onClose = { finding = false })
+                            } else {
+                                Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    BrowseModeButtons(selectedTab.mode, onSelect = ::selectMode, modifier = Modifier.weight(1f))
+                                    val saved = savedChapters.any { normalizeUrl(it.url) == pageKey }
+                                    DownloadButton(
+                                        saved = saved,
+                                        canSave = selectedTab.pageError == null,
+                                        onSave = {
+                                            if (saved) scope.launch(Dispatchers.IO) { offline.remove(listOf(pageUrl)) } else saveThisChapter()
+                                        },
+                                        onNovel = pageNovel?.let { { downloadNovel(it.novel.indexUrl) } },
+                                    )
+                                }
+                            }
+                            selectedTab.other?.let { OtherNovelStrip(it, busy = adding?.busy == true, onAdd = ::addThisPage, onOpen = { id -> novelPage = id }) }
+                        }
+                    }
+                },
+            ) {
+                // Clip, because a WebView with no page yet fills its whole canvas, which in Compose
+                // is not limited to its own bounds and hid the bars above it.
+                Box(Modifier.clipToBounds()) {
+                    if (filterEngine == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    } else {
+                        // Holds the selected tab's WebView; the others wait outside the view tree.
+                        AndroidView(
+                            factory = { context ->
+                                PageFrame(context) { kind, text ->
+                                    // Text in a frame of another site is out of reach.
+                                    if (text.isBlank()) toast("The page doesn't let the app read this text") else lookUp(kind, text)
+                                }
+                            },
+                            update = { frame ->
+                                val view = selectedTab.webView
+                                if (frame.getChildAt(0) !== view) {
+                                    frame.removeAllViews()
+                                    if (view != null) {
+                                        (view.parent as? ViewGroup)?.removeView(view)
+                                        frame.addView(view)
                                     }
                                 }
                             },
-                            MenuOption("Set as current chapter", enabled = novel != null && selectedTab.listed == null && selectedTab.other == null, onClick = ::setAsCurrent),
-                            MenuOption("Add as a novel", enabled = selectedTab.listed == null && adding?.busy != true, onClick = ::addThisPage),
-                            MenuOption("Find in page") { finding = true },
-                            desktop,
-                            MenuOption(if (settings.fullScreen) "Exit full screen" else "Full screen") { settings.fullScreen = !settings.fullScreen },
-                            MenuOption("Show Reader the chapter text", onClick = ::startPicking),
-                            // The report is public, and names the page.
-                            MenuOption("Report a Reader problem", onClick = ::reportExtraction).takeUnless { incognito },
-                            MenuOption("Settings", onClick = onSettings),
-                        ),
-                        buttons = listOf(
-                            MenuButton("Back", R.drawable.ic_arrow_back, enabled = selectedTab.canGoBack) { selectedTab.webView?.goBack() },
-                            MenuButton("Forward", R.drawable.ic_arrow_forward, enabled = selectedTab.canGoForward) { selectedTab.webView?.goForward() },
-                            MenuButton("Refresh", R.drawable.ic_refresh) { selectedTab.webView?.reload() },
-                        ),
-                    )
-                }
-                val findView = selectedTab.webView
-                if (finding && findView != null) {
-                    WebFindBar(findView, onClose = { finding = false })
-                } else {
-                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BrowseModeButtons(selectedTab.mode, onSelect = ::selectMode, modifier = Modifier.weight(1f))
-                        val saved = savedChapters.any { normalizeUrl(it.url) == pageKey }
-                        DownloadButton(
-                            saved = saved,
-                            canSave = selectedTab.pageError == null,
-                            onSave = {
-                                if (saved) scope.launch(Dispatchers.IO) { offline.remove(listOf(pageUrl)) } else saveThisChapter()
-                            },
-                            onNovel = pageNovel?.let { { downloadNovel(it.novel.indexUrl) } },
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
-                }
-                selectedTab.other?.let { OtherNovelStrip(it, busy = adding?.busy == true, onAdd = ::addThisPage, onOpen = { id -> novelPage = id }) }
-            }
-            // Clip, because a WebView with no page yet fills its whole canvas, which in Compose
-            // is not limited to its own bounds and hid the bars above it.
-            Box(Modifier.weight(1f).clipToBounds()) {
-                if (filterEngine == null) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                } else {
-                    // Holds the selected tab's WebView; the others wait outside the view tree.
-                    AndroidView(
-                        factory = { context ->
-                            PageFrame(context) { kind, text ->
-                                // Text in a frame of another site is out of reach.
-                                if (text.isBlank()) toast("The page doesn't let the app read this text") else lookUp(kind, text)
-                            }
-                        },
-                        update = { frame ->
-                            val view = selectedTab.webView
-                            if (frame.getChildAt(0) !== view) {
-                                frame.removeAllViews()
-                                if (view != null) {
-                                    (view.parent as? ViewGroup)?.removeView(view)
-                                    frame.addView(view)
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                if (picking && !onShelf) {
-                    PickOverlay(onPick = ::pickAt, onCancel = { picking = false })
-                }
-                selectedTab.pageError?.let { error ->
-                    ErrorPage(
-                        error = error,
-                        canGoBack = selectedTab.canGoBack,
-                        onRetry = { load(error.url, mode = selectedTab.mode) },
-                        onBack = { selectedTab.webView?.goBack() },
-                        onOpen = { load(it) },
-                        onShowSitePage = { selectedTab.pageError = null },
-                    )
+                    if (picking && !onShelf) {
+                        PickOverlay(onPick = ::pickAt, onCancel = { picking = false })
+                    }
+                    selectedTab.pageError?.let { error ->
+                        ErrorPage(
+                            error = error,
+                            canGoBack = selectedTab.canGoBack,
+                            onRetry = { load(error.url, mode = selectedTab.mode) },
+                            onBack = { selectedTab.webView?.goBack() },
+                            onOpen = { load(it) },
+                            onShowSitePage = { selectedTab.pageError = null },
+                        )
+                    }
                 }
             }
             if (novel != null) NovelBar(novel, selectedTab, pagePace, onStep = ::step)
