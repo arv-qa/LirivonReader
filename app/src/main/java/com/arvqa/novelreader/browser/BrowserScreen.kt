@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.ViewGroup
 import android.webkit.WebView
-import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -73,6 +72,8 @@ import com.arvqa.novelreader.incognito.IncognitoWebView
 import com.arvqa.novelreader.incognito.LocalMode
 import com.arvqa.novelreader.library.MenuOption
 import com.arvqa.novelreader.library.OptionsMenu
+import com.arvqa.novelreader.lookup.PageFrame
+import com.arvqa.novelreader.lookup.rememberLookUp
 import com.arvqa.novelreader.novels.AddNovelDialog
 import com.arvqa.novelreader.novels.Added
 import com.arvqa.novelreader.novels.Adding
@@ -956,6 +957,7 @@ fun BrowserScreen(
         follow(tab)
     }
     val pagePace = rememberPace(stats, pageItem)
+    val lookUp = rememberLookUp()
 
     BackHandler(enabled = !onShelf) {
         val tab = tabs.selected
@@ -1033,7 +1035,12 @@ fun BrowserScreen(
                 } else {
                     // Holds the selected tab's WebView; the others wait outside the view tree.
                     AndroidView(
-                        factory = ::FrameLayout,
+                        factory = { context ->
+                            PageFrame(context) { kind, text ->
+                                // Text in a frame of another site is out of reach.
+                                if (text.isBlank()) toast("The page doesn't let the app read this text") else lookUp(kind, text)
+                            }
+                        },
                         update = { frame ->
                             val view = selectedTab.webView
                             if (frame.getChildAt(0) !== view) {
