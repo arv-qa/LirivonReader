@@ -158,10 +158,17 @@ def try_app(apk):
     # A word of the page, looked up.
     x, y = see("This domain is for use")
     adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
-    see("Translate", whole=True)
+    see("Define", whole=True)
     picture("2-page-selected")
     tap("Define")
     see("Define with Google")
+    back()
+    adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "1200")
+    see("Define", whole=True)
+    # The menu over the text has no room for Translate. Its own button comes before the page's.
+    tap("More options")
+    tap("Translate")
+    see("Translate with Google")
     back()
     stop_pages()
     see("Example Domain", wait=60)

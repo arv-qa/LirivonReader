@@ -56,7 +56,7 @@ Select a word or more, as for a highlight. The bar at the top also has:
 
 The answer shows over the lower part of the page. The first time, the page translates to your phone's language. If you pick another one there, it is used from then on. Both need a connection, and the text goes to Google only when you tap one of them.
 
-In [Clean Web and Normal Web](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes) both are in the menu over the text, after **Copy**. A few sites don't let you select their text. Open the chapter in Reader Mode there.
+In [Clean Web and Normal Web](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes) both are in the menu over the text. Tap **⋮** in that menu if one of them doesn't fit. A few sites don't let you select their text. Open the chapter in Reader Mode there.
 
 ## Read aloud
 
