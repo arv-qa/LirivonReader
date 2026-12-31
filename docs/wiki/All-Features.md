@@ -18,6 +18,8 @@ Everything Lirivon does, on one page.
 - [Three modes](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes): Clean Web, Reader Mode and Normal Web, remembered for each site
 - Blocking of ads, trackers, pop-ups, forced redirects and floods of messages in Clean Web
 - [Tabs](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#tabs), background tabs and links opened by holding them
+- [Back, Forward and Refresh buttons](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#the-reading-view) in the menu of an open chapter
+- [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) for text selected on the page
 - Bookmarks, 90 days of history, find in page, desktop site and full screen
 - Clear error pages that say what to try
 

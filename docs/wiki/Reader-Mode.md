@@ -56,6 +56,8 @@ Select a word or more, as for a highlight. The bar at the top also has:
 
 The answer shows over the lower part of the page. The first time, the page translates to your phone's language. If you pick another one there, it is used from then on. Both need a connection, and the text goes to Google only when you tap one of them.
 
+In [Clean Web and Normal Web](https://github.com/arv-qa/LirivonReader/wiki/Reading-Modes) both are in the menu over the text, after **Copy**. A few sites don't let you select their text. Open the chapter in Reader Mode there.
+
 ## Read aloud
 
 Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/play_arrow.png" width="20" height="20" align="top" alt="Play button"> and your phone reads the chapter from the top of the screen, shading the paragraph it is reading. It keeps going with the screen off, and **goes on to the next chapter** by itself. A chapter that isn't on your phone is fetched from its site first. When you read from **Downloads**, it stays with the downloaded chapters. Pause, play or stop it from the notification. Chapters in Chinese, Japanese or Korean need a voice for that language on your phone.

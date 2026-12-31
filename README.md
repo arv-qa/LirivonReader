@@ -19,8 +19,9 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 - **Add a novel** from any of its chapters, from Chrome's Share menu or by its address. Its list has the chapters you open or download, in order, with an icon on the downloaded ones and a choice of sorting.
 - **Your shelf** is a list or a grid of covers, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at. A novel's page says what it is about and whether it is ongoing or completed, when its site does. **Refresh all** updates every novel and marks those with a new chapter. **Edit address** keeps your place when a novel's site moves.
 - **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
+- **Look up or translate** selected text with Google in all three modes, and go back, forward or refresh with the buttons in the page's menu.
 - **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.
-- **Reader** shows the chapter with its pictures, italics and tables. It has themes, text settings, highlights, search, look up and translation with Google, and read aloud that goes on from chapter to chapter, pauses for calls and follows the buttons on your headphones. Bookmarks, history and tabs cover all your novels.
+- **Reader** shows the chapter with its pictures, italics and tables. It has themes, text settings, highlights, search, and read aloud that goes on from chapter to chapter, pauses for calls and follows the buttons on your headphones. Bookmarks, history and tabs cover all your novels.
 
   ![Design previews of a chapter in Reader Mode, one with a picture, a table and a scene break, the same in the dark theme with larger text, and the text settings](docs/design/reader-mode.png)
 

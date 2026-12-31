@@ -1,4 +1,4 @@
-What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 10.0.0. The oldest is first.
+What each version of Lirivon added, in simple words, from the first one, 1.0.0, to the latest, 10.1.0. The oldest is first.
 
 Each version installs over the one before and keeps your data. The downloads are on the [releases page](https://github.com/arv-qa/LirivonReader/releases). To learn how the app tells you about a new version, see [Getting new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback).
 
@@ -13,7 +13,7 @@ Each version installs over the one before and keeps your data. The downloads are
 | [Version 7](#version-7) | The Web Novels shelf, more book formats, and Comics |
 | [Version 8](#version-8) | The name Lirivon, incognito mode, chapter lists that follow your reading, reading stats, covers for web novels, and dark mode |
 | [Version 9](#version-9) | Themes, one Settings screen, Refresh all, and what each web novel is about, less battery and memory use, read aloud that goes on, with Define and Translate, and pictures and tables in Reader Mode |
-| [Version 10](#version-10) | Footnotes, a progress line and your own fonts in books, folders that add new books, and series |
+| [Version 10](#version-10) | Footnotes, a progress line and your own fonts in books, folders that add new books, and series, and Back, Forward, Refresh, Define and Translate on web pages |
 
 > Up to version 7.6.0 the app was called NovelReader. Some things named below, such as the address bar and incognito tabs, were removed or replaced in a later version. [All features](https://github.com/arv-qa/LirivonReader/wiki/All-Features) lists what the app has now.
 
@@ -343,7 +343,7 @@ Each version installs over the one before and keeps your data. The downloads are
 
 ## Version 10
 
-### [10.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v10.0.0) · 30 December 2026 · latest
+### [10.0.0](https://github.com/arv-qa/LirivonReader/releases/tag/v10.0.0) · 30 December 2026
 
 **Books read the way you expect from a good e-reader.**
 
@@ -356,6 +356,13 @@ Each version installs over the one before and keeps your data. The downloads are
 - **Books with many chapters** open without a pause.
 - **[What a novel is about](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels)** shows four lines instead of one.
 - **Fixed:** a damaged book or an unusual web page could close the app.
+
+### [10.1.0](https://github.com/arv-qa/LirivonReader/releases/tag/v10.1.0) · 31 December 2026 · latest
+
+**Two things that were missing while you read on a novel's website.**
+
+- **[Back, Forward and Refresh](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#the-reading-view)** are three buttons at the top of the ⋮ menu of an open chapter.
+- **[Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word)** work in Clean Web and Normal Web too. Select a word or a sentence on the page, and they are in the menu over it.
 
 ---
 
