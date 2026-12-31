@@ -20,6 +20,7 @@ The user guide, [readme.html](readme.html), covers every feature and the version
 - **Your shelf** is a list or a grid of covers, with search, sorting and reading status. **Continue** goes back to the paragraph you stopped at. A novel's page says what it is about and whether it is ongoing or completed, when its site does. **Refresh all** updates every novel and marks those with a new chapter. **Edit address** keeps your place when a novel's site moves.
 - **Three ways to read:** Normal Web (default) shows the site as it is, Clean Web filters out ads and trackers, and Reader shows just the chapter text.
 - **Look up or translate** selected text with Google in all three modes, and go back, forward or refresh with the buttons in the page's menu.
+- **More room for the text:** the bar at the top goes away as you scroll down a chapter, and comes back when you scroll up.
 - **Download** a chapter or the whole novel to read offline, with the arrow in any of the three modes.
 - **Reader** shows the chapter with its pictures, italics and tables. It has themes, text settings, highlights, search, and read aloud that goes on from chapter to chapter, pauses for calls and follows the buttons on your headphones. Bookmarks, history and tabs cover all your novels.
 
@@ -71,7 +72,7 @@ A book whose text is locked by copy protection can't be opened.
 - **Themes:** five light and five dark, or the colours of your wallpaper on Android 12 and newer.
 - **Mode:** as your phone is, always light or always dark.
 - **Date and time formats,** as on the phone or your own choice.
-- **One Settings screen,** in the ⋮ menu of Web Novels and Books, also has reading stats, storage and backups, feedback and updates.
+- **One Settings screen,** in the ⋮ menu of Web Novels, Books and an open web novel chapter, also has reading stats, storage and backups, feedback and updates.
 
 ## Dark mode
 

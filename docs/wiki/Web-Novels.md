@@ -92,6 +92,7 @@ A chapter in [Clean Web or Normal Web](https://github.com/arv-qa/LirivonReader/w
 
 - **Previous and Next** go to the chapters beside this one. The bar between them shows the chapter, how far down it you are and, once the app knows [your pace](https://github.com/arv-qa/LirivonReader/wiki/Reading-Stats#time-left), how long the rest takes.
 - **At the top,** the arrow goes back to your shelf, <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/view_list.png" width="20" height="20" align="top" alt="Chapters button"> opens the novel's page, and the square with a number shows your tabs. Your phone's Back goes to the page before.
+- **More room for the text:** the bar at the top goes away as you scroll down, in all three modes. Scroll up a little to bring it back. The bar with Previous and Next stays.
 - **Look up a word:** press and hold it, then tap [Define or Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) in the menu over it.
 - **Your place saves itself** as you scroll, in all three modes. Only chapters of the novel move it.
 - **⋮** has three buttons at the top: Back and Forward, through the pages you opened in this tab, and Refresh. Below them are:
@@ -102,10 +103,11 @@ A chapter in [Clean Web or Normal Web](https://github.com/arv-qa/LirivonReader/w
   - Full screen
   - Add as a novel
   - Show Reader the chapter text, and Report a Reader problem
+  - [Settings](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance)
 
 | The menu of an open chapter |
 | :-: |
-| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/reading-menu.png" width="250" alt="Drawn preview: a chapter in Clean Web with its menu open, and Back, Forward and Refresh buttons at the top of it"> |
+| <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/reading-menu.png" width="250" alt="Drawn preview: a chapter in Clean Web with its menu open, and Back, Forward and Refresh buttons at the top of it and Settings at the end"> |
 
 ### Find in page
 

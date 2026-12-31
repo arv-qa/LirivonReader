@@ -1,6 +1,6 @@
 One place for how the app looks and for everything that isn't about a single novel or book.
 
-Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button">, then **Settings**, in Web Novels or Books. Both open the same screen.
+Tap <img src="https://raw.githubusercontent.com/wiki/arv-qa/LirivonReader/images/icons/more_vert.png" width="20" height="20" align="top" alt="More options button">, then **Settings**, in Web Novels, Books or an open chapter of a web novel. All open the same screen.
 
 | Settings | Appearance | Always dark, with Midnight |
 | :-: | :-: | :-: |

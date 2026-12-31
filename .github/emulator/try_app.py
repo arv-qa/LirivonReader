@@ -100,6 +100,15 @@ def bar_goes(words):
     see(words)
 
 
+def settings_and_back(words):
+    """Opens Settings from the menu of a chapter, and goes back to the chapter, whose bar at the top has [words]."""
+    tap("More options")
+    tap("Settings")
+    see("About and updates")
+    back()
+    see(words)
+
+
 def open_book(how):
     """Opens the book with [how], from the Books library. The phone sometimes doesn't tell what a page says until it is opened again."""
     for _ in range(5):
@@ -203,6 +212,7 @@ def try_app(apk):
     see("Justify the text")
     picture("2-reader-text")
     back()
+    settings_and_back("Find in chapter")
     tap("Back to the web page")
     bar_goes("Back to your novels")
     # The buttons in the page's menu. The tab had the first page before this one.
@@ -217,6 +227,7 @@ def try_app(apk):
     tap("More options")
     tap("Forward")
     see("LirivonReader", wait=60)
+    settings_and_back("Back to your novels")
     tap("Back to your novels")
 
     # Every screen that opens from Settings.
