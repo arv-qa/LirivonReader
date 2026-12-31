@@ -181,6 +181,18 @@ def try_app(apk):
     picture("2-reader-text")
     back()
     tap("Back to the web page")
+    # The buttons in the page's menu. The tab had the first page before this one.
+    tap("More options")
+    see("Forward", whole=True)
+    picture("2-menu")
+    tap("Refresh")
+    see("LirivonReader", wait=60)
+    tap("More options")
+    tap("Back")
+    see("Example Domain", wait=60)
+    tap("More options")
+    tap("Forward")
+    see("LirivonReader", wait=60)
     tap("Back to your novels")
 
     # Every screen that opens from Settings.

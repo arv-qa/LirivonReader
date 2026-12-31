@@ -6,12 +6,12 @@
 Free, open source, no account, and about 5 MB to download.</p>
 
 <p align="center">
-<a href="https://github.com/arv-qa/LirivonReader/releases/tag/v10.0.0"><img src="https://img.shields.io/badge/latest%20version-10.0.0-6750A4" alt="Latest version: 10.0.0"></a>
+<a href="https://github.com/arv-qa/LirivonReader/releases/tag/v10.1.0"><img src="https://img.shields.io/badge/latest%20version-10.1.0-6750A4" alt="Latest version: 10.1.0"></a>
 <img src="https://img.shields.io/badge/Android-10%20or%20newer-6750A4" alt="Android 10 or newer">
 <a href="https://github.com/arv-qa/LirivonReader/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-Apache%202.0-6750A4" alt="Licence: Apache 2.0"></a>
 </p>
 
-<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download version 10.0.0</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
+<p align="center"><a href="https://github.com/arv-qa/LirivonReader/releases/latest"><b>Download version 10.1.0</b></a> · <a href="https://github.com/arv-qa/LirivonReader/wiki/Getting-Started">How to install</a></p>
 
 | Welcome screen | Web Novels | Books | Comics |
 | :-: | :-: | :-: | :-: |
@@ -19,7 +19,7 @@ Free, open source, no account, and about 5 MB to download.</p>
 
 > Most pictures in this wiki are drawn previews of the app's design, not photos of a phone. The app on your phone may look a little different.
 
-**Latest version: [10.0.0](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-10), 30 December 2026.** Books have [footnotes over the page, a line with your progress](https://github.com/arv-qa/LirivonReader/wiki/Books#read-a-book) and [your own fonts](https://github.com/arv-qa/LirivonReader/wiki/Books#your-own-fonts). New books in your folders [add themselves](https://github.com/arv-qa/LirivonReader/wiki/Books#add-books), the library can be [grouped by series or author](https://github.com/arv-qa/LirivonReader/wiki/Books#your-library), and pages turn more easily.
+**Latest version: [10.1.0](https://github.com/arv-qa/LirivonReader/wiki/Updates#version-10), 31 December 2026.** An open chapter has [Back, Forward and Refresh buttons](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#the-reading-view) in its menu, and [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) work on text you select in Clean Web and Normal Web too.
 
 ## What it does
 
