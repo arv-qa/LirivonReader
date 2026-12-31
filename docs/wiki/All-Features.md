@@ -19,6 +19,7 @@ Everything Lirivon does, on one page.
 - Blocking of ads, trackers, pop-ups, forced redirects and floods of messages in Clean Web
 - [Tabs](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#tabs), background tabs and links opened by holding them
 - [Back, Forward and Refresh buttons](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#the-reading-view) in the menu of an open chapter
+- A bar at the top that [goes away as you scroll down](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#the-reading-view) and comes back when you scroll up, in all three modes
 - [Define and Translate](https://github.com/arv-qa/LirivonReader/wiki/Reader-Mode#look-up-a-word) for text selected on the page
 - Bookmarks, 90 days of history, find in page, desktop site and full screen
 - Clear error pages that say what to try
@@ -96,7 +97,7 @@ Everything Lirivon does, on one page.
 - [Ten themes](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#themes), five light and five dark, and your wallpaper's colours
 - Always light, always dark, or as your phone is
 - [Date and time formats](https://github.com/arv-qa/LirivonReader/wiki/Settings-and-Appearance#date-and-time)
-- One Settings screen for all of the app
+- One Settings screen for all of the app, which also opens from a web novel's chapter
 - [All your highlights](https://github.com/arv-qa/LirivonReader/wiki/Web-Novels#highlights) from novels and books in one list, which you can save as a file
 - [A check for new versions](https://github.com/arv-qa/LirivonReader/wiki/New-Versions-and-Feedback) once a day and each time you open the app or come back to it, offered on the welcome screen, and release notes after an update
 - Feedback and Reader reports by a GitHub form
