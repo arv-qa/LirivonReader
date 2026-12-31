@@ -47,12 +47,12 @@ def crashes():
     return [line for line in adb("logcat", "-b", "crash", "-d").splitlines() if "Process: " + APP in line or ">>> " + APP in line]
 
 
-def see(words, wait=30, whole=False):
-    """Waits until [words] are on the screen, as the [whole] of a text or a part, and says where."""
+def see(words, wait=30, whole=False, last=False):
+    """Waits until [words] are on the screen, as the [whole] of a text or a part, and says where: the first of them, or the [last]."""
     end = time.time() + wait
     while True:
         on_screen = nodes()
-        for text, x, y in on_screen:
+        for text, x, y in reversed(on_screen) if last else on_screen:
             if words == text or not whole and words in text:
                 print("saw", words, flush=True)
                 return x, y
@@ -66,8 +66,8 @@ def see(words, wait=30, whole=False):
             raise SystemExit(f"Not on the screen: {words}. There is: {[text for text, _, _ in on_screen]}")
 
 
-def tap(words, wait=30):
-    x, y = see(words, wait, whole=True)
+def tap(words, wait=30, last=False):
+    x, y = see(words, wait, whole=True, last=last)
     adb("shell", "input", "tap", str(x), str(y))
 
 
@@ -203,7 +203,8 @@ def try_app(apk):
     see("Add a novel")
     tap("Add", wait=5)
     for _ in range(5):
-        tap("Reader", wait=90)
+        # The page has the word too, and comes before the bar with the buttons.
+        tap("Reader", wait=90, last=True)
         if on_screen("Find in chapter", wait=20):
             break
     picture("2-reader")
